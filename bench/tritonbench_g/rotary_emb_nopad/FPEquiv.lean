@@ -1,35 +1,74 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.rotary_emb_nopad.Proofs.ProgramPair
-import bench.tritonbench_g.rotary_emb_nopad.Proofs.Native
 
-namespace VeriTile.Bench.Repairs.RotaryEmbNopad.FPEquiv
-open VeriTile Triton FP.Structural KernelInterface
+/-! Public rounded-real FP equivalence for one program of the uncached and cached rotary
+embedding kernels and their Q-address-CSE candidates.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.RotaryEmbNopad.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelInterface
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Actual complete uncached source pair, including both Q stores, shared
-coefficient reads and the conditional GQA-leader K branch. All original native
-payloads are admitted; only exact integer Q-address CSE is used. -/
-specification uncached_source_candidate_equivalence (rest : Algebra Native.Node)
-    (op : Native.Instructions) (g : Geometry) (p q : Nat)
-    (heads : ∀ key,0<g.request.heads key) :
-    PairIO.uncachedOriginal rest (Native.ops op Bool.false) g p q ≡[[]]
-    PairIO.uncachedSharedKernel rest (Native.ops op Bool.false) g p q := by
-  exact ProgramIO.Implementation.of_equivalent (PairIO.uncached _ _ g p q)
-    (PairIO.uncached_equivalent _ _ g p q heads)
+/-- The program `(pid0, pid1)` of the given source kernel. -/
+def job (kernel : ComputeKernel) (pid0 pid1 : Nat) : Invocation Ext where
+  kernel := kernel
+  backend := Exact.back
+  pids := fun ax => if ax = 0 then pid0 else pid1
+  setPids := fun ax => ax == 0 || ax == 1
 
-/-- Actual complete cached source pair, including early head return, signed
-metadata, all Q/cache outputs and K/exterior frames on the unchanged metadata
-domain. Numeric operations and cache-before-Q store order are identical. -/
-specification cached_source_candidate_equivalence (rest : Algebra Native.Node)
-    (op : Native.Instructions) (g : Geometry) (p q : Nat) (token : q<g.tokens) :
-    PairIO.cachedOriginal rest (Native.ops op Bool.true) g p q ≡[[]]
-    PairIO.cachedSharedKernel rest (Native.ops op Bool.true) g p q := by
-  exact ProgramIO.Implementation.of_equivalentOn (PairIO.cached _ _ g p q)
-    (PairIO.cached_equivalent _ _ g p q token)
+/-- The selected source kernel: cached or uncached, original or candidate. -/
+def sourceOf (cached shared : Bool) (g : Geometry) : ComputeKernel :=
+  match cached, shared with
+  | Bool.false, Bool.false => Kernels.rotary_embedding_kernel (Typed.uLayout g.request)
+  | Bool.false, Bool.true => Kernels.rotary_embedding_kernel_sharedKernel (Typed.uLayout g.request)
+  | Bool.true, Bool.false => Kernels.fused_rotary_embedding_kernel_v2Kernel (Typed.cLayout g.request)
+  | Bool.true, Bool.true =>
+    Kernels.fused_rotary_embedding_kernel_v2_sharedKernel (Typed.cLayout g.request)
 
-#print_fp_assumptions uncached_source_candidate_equivalence
-#print_fp_assumptions cached_source_candidate_equivalence
-#axiomsClean uncached_source_candidate_equivalence
-#axiomsClean cached_source_candidate_equivalence
+namespace IO.FP
+/-- The Q/K payloads and coefficients read by the program (and, cached, the
+context-length and page metadata), and the Q/K or Q/cache outputs it writes. -/
+def io (cached : Bool) (g : Geometry) (pid0 pid1 : Nat) : ProgramIO Ext Ext :=
+  match cached with
+  | Bool.false => ofMemory (RotationIO.uMemory Ext g pid0 pid1)
+  | Bool.true => ofMemory (RotationIO.cMemory Ext g pid0 pid1)
+
+/-- The existing conditions: positive head counts (uncached), or an in-range
+token and nonnegative metadata (cached). -/
+def admissible (cached : Bool) (g : Geometry) (pid0 pid1 : Nat) (xs : (io cached g pid0 pid1).Inputs) : Prop :=
+  match cached, xs with
+  | Bool.false, _ => ∀ key, 0 < g.request.heads key
+  | Bool.true, xs => pid1 < g.tokens ∧ RotationIO.MetadataDomain g xs
+end IO.FP
+
+section
+variable (cached : Bool) (g : Geometry) (pid0 pid1 : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io cached g pid0 pid1) (IO.FP.admissible cached g pid0 pid1) where
+  launches := fun _ => KernelLaunch.each [job (sourceOf cached Bool.false g) pid0 pid1]
+  outputPrecision := ((IO.FP.io cached g pid0 pid1).outputs.map (·.dtype))
+
+/-- The candidate shares the integer Q-address subexpressions. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io cached g pid0 pid1) (IO.FP.admissible cached g pid0 pid1) where
+  launches := fun _ => KernelLaunch.each [job (sourceOf cached Bool.true g) pid0 pid1]
+  outputPrecision := ((IO.FP.io cached g pid0 pid1).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original cached g pid0 pid1 ≡[R] candidate cached g pid0 pid1
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem cached g pid0 pid1 R
+
 end
-end VeriTile.Bench.Repairs.RotaryEmbNopad.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.RotaryEmbNopad.RoundedFP

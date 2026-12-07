@@ -73,7 +73,8 @@ def KernelLaunch.ofInvocations (kernel : ComputeKernel) (jobs : List (Invocation
   ⟨kernel, jobs.map fun job => programOf job job.arguments⟩
 
 /-- Each job of an existing schedule as its own launch of the job's kernel.
-Launches run in order, so this is used only for single-job schedules. -/
+Launches run in order, so this is used only for single-job schedules or when
+the host issues each job as its own launch. -/
 def KernelLaunch.each {β : Type} (jobs : List (Invocation β)) : List KernelLaunch :=
   jobs.map fun job => ⟨job.kernel, [programOf job]⟩
 

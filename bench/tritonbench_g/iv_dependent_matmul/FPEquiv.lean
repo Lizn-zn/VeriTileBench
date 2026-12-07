@@ -1,23 +1,59 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.iv_dependent_matmul.Proofs.ScheduleEquivalence
 
-namespace VeriTile.Bench.Repairs.IvDependentMatmulDotShape.FPEquiv
-open VeriTile.Triton FP.Structural
-open TritonBenchG.IvDependentMatmul FPValue
-open IvDependentMatmul
+/-! Public rounded-real FP equivalence for the live-carry matrix product under two of
+its pointer-stage schedules over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.IvDependentMatmulDotShape.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open TritonBenchG.IvDependentMatmul
+open FPValue
 open scoped VeriTile.Spec
 noncomputable section
-local instance : Inhabited Word := ⟨FP.Value.zero .fp32⟩
+set_option autoImplicit false
 
-/-- Compare two distinct existing pointer schedules over their complete native
-TF32 K8 grids. Both keep the same live FP32 carry, tail lanes, FP16 narrowing,
-FP32 store and exact input-cell contract. No numerical rewrite is assumed. -/
-specification kernel_native (rest : Algebra Word) (profile : Target.NativeProfile)
-    (g : Kernel.Geometry) (schedule : Kernels.Schedule) (different : schedule ≠ g.schedule)
-    (layout : IO.Layout g) (launchable : Index64.Launchable g.request) :
-    original rest profile g ≡[[]] pointerScheduled rest profile g schedule :=
-  ScheduleEquivalence.equivalent rest profile g schedule layout launchable
+/-- Every program of the complete grid of the live-carry kernel with pointer
+schedule `s`. -/
+def launch (g : Kernel.Geometry) (s : Kernels.Schedule) : KernelLaunch :=
+  .grid (Kernel.quotation s .accumulator g.request.parameters) (Whole.programs g.request)
 
-#print_fp_assumptions kernel_native
-#axiomsClean kernel_native
+namespace IO.FP
+/-- The A and B matrices and the FP32 output matrix. -/
+def io (g : Kernel.Geometry) (_schedule : Kernels.Schedule) : ProgramIO Ext Ext :=
+  windows (IO.matmulIO Exact.back .accumulator g)
+
+/-- The existing layout and 64-bit launch conditions, and a schedule other than
+the call's. -/
+def admissible (g : Kernel.Geometry) (schedule : Kernels.Schedule) (_xs : (io g schedule).Inputs) : Prop :=
+  Nonempty (IO.Layout g) ∧ IvDependentMatmul.Index64.Launchable g.request ∧ schedule ≠ g.schedule
+end IO.FP
+
+section
+variable (g : Kernel.Geometry) (schedule : Kernels.Schedule)
+
+/-- The live-carry kernel with the call's pointer schedule. -/
+def original : RoundedKernelPair.Program (IO.FP.io g schedule) (IO.FP.admissible g schedule) where
+  launches := fun _ => [launch g g.schedule]
+  outputPrecision := ((IO.FP.io g schedule).outputs.map (·.dtype))
+
+/-- The same kernel with another pointer schedule. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io g schedule) (IO.FP.admissible g schedule) where
+  launches := fun _ => [launch g schedule]
+  outputPrecision := ((IO.FP.io g schedule).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original g schedule ≡[R] candidate g schedule
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem g schedule R
+
 end
-end VeriTile.Bench.Repairs.IvDependentMatmulDotShape.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.IvDependentMatmulDotShape.RoundedFP

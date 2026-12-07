@@ -1,32 +1,59 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.bmm_optimized.Proofs.PairIO
-import VeriTile.Triton.Float.ClosedStructuralAudit
 
-/-! Full original/integer-CSE program equivalence under the retained live-FMA
-interpretation. The candidate exposes a shared quotient in group remainder
-calculation; all floating operations and native words are unchanged. -/
-namespace VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.Equivalence
-open VeriTile Triton FP.Structural BmmOptimized
+/-! Public rounded-real FP equivalence for the grouped batched matrix product and
+its shared quotient/remainder candidate over the complete three-axis grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open BmmOptimized
+open VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked
 open scoped VeriTile.Spec
 noncomputable section
 
-abbrev original {A : Type} (s : Shape) (c : Config) (p : Scalar A) (rest : Algebra A)
-    (ps : List Program) :=
-  ProgramIO.Implementation.original (Interface.io s c p rest ps) (fun _ => True)
+/-- A placeholder scalar backend; only the schedule's program ids are used. -/
+private def anyScalar : Scalar Ext := ⟨default, fun _ _ _ => default⟩
 
-abbrev quotientRemainder {A : Type} (s : Shape) (c : Config) (p : Scalar A) (rest : Algebra A)
-    (ps : List Program) :=
-  ProgramIO.Implementation.ofVariant (PairIO.candidate s c p rest ps) (fun _ => True)
+/-- The batched matrix product interface, launching every program of the grid. -/
+def sourceIO (s : Shape) (c : Config) :=
+  Interface.io s c anyScalar Exact.back (programs s c)
 
-/-- Exact complete launch equivalence. No numerical rewrite, finite guard or
-experimental rule is needed; the actual FMA order and output observer are shared. -/
-specification quotient_remainder_equiv {A : Type} [Inhabited A]
-    (s : Shape) (c : Config) (p : Scalar A) (rest : Algebra A)
-    (ps : List Program) (order : ps.Perm (programs s c)) :
-    original s c p rest ps ≡[[]] quotientRemainder s c p rest ps := by
-  exact ProgramIO.Implementation.of_equivalent (PairIO.candidate s c p rest ps)
-    (PairIO.equivalent s c p rest ps order)
+namespace IO.FP
+/-- The flattened `A` and `B` batches and the flattened output `O`. -/
+def io (s : Shape) (c : Config) : ProgramIO Ext Ext :=
+  windows (sourceIO s c)
 
-#print_fp_assumptions quotient_remainder_equiv closed_structural
-#axiomsClean quotient_remainder_equiv
+/-- No discrete input condition beyond the shapes. -/
+def admissible (s : Shape) (c : Config) (_xs : (io s c).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (s : Shape) (c : Config)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io s c) (IO.FP.admissible s c) where
+  launches := fun xs => [.ofJobs (Source.kernel (Source.parameters s c)) ((sourceIO s c).schedule xs)]
+  outputPrecision := ((IO.FP.io s c).outputs.map (·.dtype))
+
+/-- The candidate computes the group quotient once and reuses it for the remainder. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io s c) (IO.FP.admissible s c) where
+  launches := fun xs => [.ofJobs (Source.quotientRemainder (Source.parameters s c)) ((sourceIO s c).schedule xs)]
+  outputPrecision := ((IO.FP.io s c).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original s c ≡[R] candidate s c
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem s c R
+
 end
-end VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.Equivalence
+
+end
+end VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.RoundedFP

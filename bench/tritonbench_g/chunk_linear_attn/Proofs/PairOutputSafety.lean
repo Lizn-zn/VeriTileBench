@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_linear_attn.Proofs.PairOutput
 import bench.tritonbench_g.chunk_linear_attn.Proofs.PairOutputAccess
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkLinearAttn.PairOutput
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -14,19 +15,20 @@ theorem range_safe (M : Algebra α) (D : DotPrimitive α) (p : Parameters) (scal
     (hh : Head p pid s) (capacity : StageSafety.OutputCapacity p bounds)
     (head : pid.z < p.B*p.H) (time : pid.y < p.NT) :
     Safety.rangeSafe (engine (withDot M D)) bounds "i_k" 0 (keyBlocks p) 1 (parts p scale).body s := by
-  let invariant := fun (_ : Nat) (t : State α) =>
-    OutputReady p pid input t ∧ ∃ values, HasOutput p values t ∧ Head p pid t
-  apply Safety.rangeSafe_of_invariant _ _ _ _ _ _ invariant
-  · intro n _ t ⟨ready,values,available,offset⟩
-    exact body_safe M D p scale bounds pid input t ready offset values available n capacity head time
-  · intro n _ t ⟨ready,values,available,offset⟩ u ran
-    let actual := outputBody M D p scale pid input t n values ready available
-    rw [body_run M D p scale pid input t n ready offset] at ran
-    have same : actual.val=u := Option.some.inj (actual.property.symm.trans ran)
-    subst u
-    have next := outputBody_ready M D p scale pid input t n values ready available
-    exact ⟨next.1,_,next.2,body_head M D p scale pid input t n values ready available offset⟩
-  · exact ⟨ctx,a,ha,hh⟩
+  inline_lets =>
+    let invariant := fun (_ : Nat) (t : State α) =>
+      OutputReady p pid input t ∧ ∃ values, HasOutput p values t ∧ Head p pid t
+    apply Safety.rangeSafe_of_invariant _ _ _ _ _ _ invariant
+    · intro n _ t ⟨ready,values,available,offset⟩
+      exact body_safe M D p scale bounds pid input t ready offset values available n capacity head time
+    · intro n _ t ⟨ready,values,available,offset⟩ u ran
+      let actual := outputBody M D p scale pid input t n values ready available
+      rw [body_run M D p scale pid input t n ready offset] at ran
+      have same : actual.val=u := Option.some.inj (actual.property.symm.trans ran)
+      subst u
+      have next := outputBody_ready M D p scale pid input t n values ready available
+      exact ⟨next.1,_,next.2,body_head M D p scale pid input t n values ready available offset⟩
+    · exact ⟨ctx,a,ha,hh⟩
 
 theorem source_safe (M : Algebra α) (D : DotPrimitive α) (p : Parameters) (scale : ℝ)
     (bounds : RegionName → Nat) (s : State α) (capacity : StageSafety.OutputCapacity p bounds)

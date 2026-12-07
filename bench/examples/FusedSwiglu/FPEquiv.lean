@@ -1,35 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.FusedSwiglu.IO
-import bench.examples.FusedSwiglu.Contract
 import bench.examples.FusedSwiglu.Kernels
-import bench.examples.FusedSwiglu.Proofs.FP
-import VeriTile.Triton.DSL
-import VeriTile.Triton.Float.StructuralIO
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
 
-/-! FP equivalence of the sources in Kernels.lean.
-The IO contracts and required numerical domains are stated below; detailed
-execution and scalar derivations are in Proofs/FP.lean. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.FusedSwigluFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.FusedSwiglu.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.FusedSwiglu.Kernels
-open VeriTile Triton
-open FP.Structural
-
-set_option maxHeartbeats 1200000
-
 open scoped VeriTile.Spec
+noncomputable section
 
-/-- Both original kernels compute the same numerical expression on active
-lanes. Dimensions are arbitrary, including zero and partial blocks. -/
-specification swiglu_equiv (n B : Nat) : fusedIO n B ≡[R] unfusedIO n B := by
-  apply Spec.FloatingPoint.ofStructural (lhs := fusedIO n B) (rhs := unfusedIO n B)
-    (structural := MaskedIO₂Equiv) rfl rfl
-  exact Execution.equivalent n B
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "X"⟩, ⟨.real, [B], "Y"⟩]
+  outputs := [⟨.bf16, [B], "OUT"⟩]
+  scratch := [⟨.bf16, [B], "S"⟩]
+  buffers := ["X", "Y", "OUT", "S"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-#print_fp_assumptions swiglu_equiv
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n B : Nat) (_vals : (io α n B).Inputs) : Prop :=
+  True
+end IO.FP
 
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (n B : Nat)
 
-end VeriTile.Bench.Examples.FusedSwigluFPEquiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (swiglu_unfused "X" "Y" "S" "OUT" n B)]
+  outputPrecision := [.bf16]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (swiglu_fusedKernel "X" "Y" "OUT" n B)]
+  outputPrecision := [.bf16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n B ≡[R] candidate n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n B R
+end
+
+end
+end VeriTile.Bench.Examples.FusedSwiglu.RoundedFP

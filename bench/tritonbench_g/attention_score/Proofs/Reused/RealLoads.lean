@@ -1,5 +1,9 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.RealTiles
 import VeriTile.Triton.Semantics.BlockPtrEval
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! Actual Q/K/M memory reads after precision erasure. The input view refers
 only to initial input cells. Checked blocks yield zero outside N/NK; unchecked
@@ -60,8 +64,7 @@ theorem key_load (s : BlockState) (Q K M : RegionName)
     BlockState.readMemValue_real, BlockState.defaultCarrier]
   all_goals split_ifs <;> rfl
 
-theorem signed_row_lt (row lane stop : Nat) :
-    ((row:Int)+(lane:Int)<(stop:Int)) ↔ row+lane<stop := by omega
+alias signed_row_lt := VeriTile.Bench.Lemmas.IntCast.add_lt_iff
 
 theorem normalizer_load (s : BlockState) (Q K M : RegionName)
     (B D N baseQ baseK baseM sqm sqk skn skk row : Nat)

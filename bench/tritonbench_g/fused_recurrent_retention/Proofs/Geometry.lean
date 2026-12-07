@@ -1,4 +1,8 @@
 import bench.tritonbench_g.fused_recurrent_retention.Proofs.Arithmetic
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.FusedRecurrentRetention
 noncomputable section
 open scoped BigOperators
@@ -28,32 +32,22 @@ theorem owner_bound (n w i : Nat) (hi : i<n) : i/w<tileCount n w := by
 theorem owner_reconstruct (w i : Nat) : (i/w)*w+i%w=i := by
   simpa only [Nat.mul_comm,Nat.add_comm] using Nat.mod_add_div i w
 
-theorem pair_index_injective (n a b a' b' : Nat) (hb : b<n) (hb' : b'<n)
-    (he : a*n+b=a'*n+b') : a=a' ∧ b=b' := by
-  have ha : a=a' := by
-    rcases lt_trichotomy a a' with h|h|h
-    · have hm := Nat.mul_le_mul_right n (Nat.succ_le_of_lt h)
-      nlinarith
-    · exact h
-    · have hm := Nat.mul_le_mul_right n (Nat.succ_le_of_lt h)
-      nlinarith
-  exact ⟨ha,by simpa only [ha,Nat.add_left_cancel_iff] using he⟩
 
 theorem partialOffset_injective (s : Shape) (width split head time channel split' head' time' channel' : Nat)
     (hh : head<s.BH) (hh' : head'<s.BH) (ht : time<s.T) (ht' : time'<s.T)
     (hc : channel<width) (hc' : channel'<width)
     (he : partialOffset s width split head time channel=partialOffset s width split' head' time' channel') :
     split=split' ∧ head=head' ∧ time=time' ∧ channel=channel' := by
-  obtain ⟨he,hc⟩ := pair_index_injective width _ _ _ _ hc hc' he
-  obtain ⟨he,ht⟩ := pair_index_injective s.T _ _ _ _ ht ht' he
-  obtain ⟨hs,hh⟩ := pair_index_injective s.BH _ _ _ _ hh hh' he
+  obtain ⟨he,hc⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := width) hc hc' he
+  obtain ⟨he,ht⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.T) ht ht' he
+  obtain ⟨hs,hh⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.BH) hh hh' he
   exact ⟨hs,hh,ht,hc⟩
 
 theorem stateOffset_injective (s : Shape) (h k v h' k' v' : Nat)
     (hk : k<s.DK) (hk' : k'<s.DK) (hv : v<s.DV) (hv' : v'<s.DV)
     (he : stateOffset s h k v=stateOffset s h' k' v') : h=h' ∧ k=k' ∧ v=v' := by
-  obtain ⟨he,hv⟩ := pair_index_injective s.DV _ _ _ _ hv hv' he
-  obtain ⟨hh,hk⟩ := pair_index_injective s.DK _ _ _ _ hk hk' he
+  obtain ⟨he,hv⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.DV) hv hv' he
+  obtain ⟨hh,hk⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.DK) hk hk' he
   exact ⟨hh,hk,hv⟩
 
 theorem sum_chunks (count width : Nat) (f : Nat → ℝ) :

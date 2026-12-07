@@ -1,4 +1,5 @@
 import bench.tritonbench_g.reversed_cumsum_scalar.Proofs.FPStep
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ReversedCumsumScalar.FPExecution
 open VeriTile.Triton FP.Structural FPProgram FPValues
@@ -144,24 +145,25 @@ def Post (M : Algebra α) (scan : ScanBackend α) (h : Call) (c : Config) (posit
 theorem source_correct (M : Algebra α) (scan : ScanBackend α) (h : Call) (layout : Geometry.OutputLayout h)
     (c : Config) (positive : 0<c.BT) (u : State α) (hr : u.pids 0<h.B*h.H) :
     ∃ v, FP.Structural.exec (machine M scan) (Kernels.chunk_global_reversed_cumsum_scalar_kernel h c) u=some v ∧ Post M scan h c positive u v := by
-  have hi : (1-(1-(Geometry.chunks h c:Int))).toNat=Geometry.chunks h c := by omega
-  obtain ⟨v,he,inv⟩ := loop_executes M scan u h layout c positive (u.pids 0) hr _
-    (1-(Geometry.chunks h c:Int)) (initial M u) (by simpa only [hi] using invariant M scan h c u)
-  refine ⟨v,?_,?_,inv.frame⟩
-  · change run (machine M scan) (Kernels.chunk_global_reversed_cumsum_scalar_kernel h c).surfaceBody u=some v
-    rw [source_body,body,run_append,init_executes]
-    simp only [Option.bind_some,run,statement_eval,he]
-    rfl
-  · intro time ht
-    have qi : time/c.BT<Geometry.chunks h c := (Nat.div_lt_iff_lt_mul positive).mpr
-      (ht.trans_le (Geometry.chunks_cover h c positive))
-    let i : Fin c.BT := ⟨time%c.BT,Nat.mod_lt _ positive⟩
-    have eq : time/c.BT*c.BT+i.val=time := by
-      dsimp only [i]
-      rw [Nat.mul_comm]
-      exact Nat.div_add_mod time c.BT
-    have out := inv.output (time/c.BT) (Nat.zero_le _) qi i (by simpa [eq] using ht)
-    simpa only [eq] using out
+  inline_lets =>
+    have hi : (1-(1-(Geometry.chunks h c:Int))).toNat=Geometry.chunks h c := by omega
+    obtain ⟨v,he,inv⟩ := loop_executes M scan u h layout c positive (u.pids 0) hr _
+      (1-(Geometry.chunks h c:Int)) (initial M u) (by simpa only [hi] using invariant M scan h c u)
+    refine ⟨v,?_,?_,inv.frame⟩
+    · change run (machine M scan) (Kernels.chunk_global_reversed_cumsum_scalar_kernel h c).surfaceBody u=some v
+      rw [source_body,body,run_append,init_executes]
+      simp only [Option.bind_some,run,statement_eval,he]
+      rfl
+    · intro time ht
+      have qi : time/c.BT<Geometry.chunks h c := (Nat.div_lt_iff_lt_mul positive).mpr
+        (ht.trans_le (Geometry.chunks_cover h c positive))
+      let i : Fin c.BT := ⟨time%c.BT,Nat.mod_lt _ positive⟩
+      have eq : time/c.BT*c.BT+i.val=time := by
+        dsimp only [i]
+        rw [Nat.mul_comm]
+        exact Nat.div_add_mod time c.BT
+      have out := inv.output (time/c.BT) (Nat.zero_le _) qi i (by simpa [eq] using ht)
+      simpa only [eq] using out
 
 #print axioms iteration
 #print axioms loop_executes

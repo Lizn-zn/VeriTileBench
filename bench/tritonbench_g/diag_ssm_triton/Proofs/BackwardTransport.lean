@@ -3,6 +3,7 @@ import VeriTile.Triton.Semantics.Integer
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_RealReference
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_Erasure
 import VeriTile.Triton.Memory.FlattenTolerant
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.BackwardTransport
 open VeriTile.Triton
@@ -201,26 +202,27 @@ theorem loop_related (p : BackwardLayout) (base : BlockState) (length start : Na
       stepForRangeAux "i" start length 1
         (RealReference.diagSsmBackwardLoopBody p.s p.y p.gx p.gy length p.batch p.dim p.B) b=some y ∧
       Related p base x y := by
-  by_cases active : start<length
-  · have activeInt : (start : Int)<length := by exact_mod_cast active
-    rw [stepForRangeIntAux.step_lt (by decide) activeInt,stepForRangeAux.step_lt (by decide) active]
-    obtain ⟨carried,ha,hb⟩:=related.carried
-    obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
-    obtain ⟨transition,hla,hlb⟩:=related.transition
-    let nextA:=sourceNext p base length start active a carried accumulated transition related.sourceColumns related.sourceMask ha hga hla
-    let nextB:=modelNext p base length start active b carried accumulated transition related.modelColumns related.modelMask hb hgb hlb
-    have nextRelated : Related p base nextA.val nextB.val :=
-      next_related p base length start active a b carried accumulated transition related ha hb hga hgb hla hlb
-    obtain ⟨x,y,hx,hy,hr⟩:=loop_related p base length (start+1) (by omega) nextA.val nextB.val nextRelated
-    refine ⟨x,y,?_,?_,hr⟩
-    · rw [nextA.property]
-      simpa only [Option.bind_some,Nat.cast_add,Nat.cast_one] using hx
-    · rw [nextB.property]
-      simpa only [Option.bind_some] using hy
-  · have done : length≤start := by omega
-    have doneInt : (length : Int)≤start := by exact_mod_cast done
-    rw [stepForRangeIntAux.step_ge (by decide) doneInt,stepForRangeAux.step_ge (by decide) done]
-    exact ⟨a,b,rfl,rfl,related⟩
+  inline_lets =>
+    by_cases active : start<length
+    · have activeInt : (start : Int)<length := by exact_mod_cast active
+      rw [stepForRangeIntAux.step_lt (by decide) activeInt,stepForRangeAux.step_lt (by decide) active]
+      obtain ⟨carried,ha,hb⟩:=related.carried
+      obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
+      obtain ⟨transition,hla,hlb⟩:=related.transition
+      let nextA:=sourceNext p base length start active a carried accumulated transition related.sourceColumns related.sourceMask ha hga hla
+      let nextB:=modelNext p base length start active b carried accumulated transition related.modelColumns related.modelMask hb hgb hlb
+      have nextRelated : Related p base nextA.val nextB.val :=
+        next_related p base length start active a b carried accumulated transition related ha hb hga hgb hla hlb
+      obtain ⟨x,y,hx,hy,hr⟩:=loop_related p base length (start+1) (by omega) nextA.val nextB.val nextRelated
+      refine ⟨x,y,?_,?_,hr⟩
+      · rw [nextA.property]
+        simpa only [Option.bind_some,Nat.cast_add,Nat.cast_one] using hx
+      · rw [nextB.property]
+        simpa only [Option.bind_some] using hy
+    · have done : length≤start := by omega
+      have doneInt : (length : Int)≤start := by exact_mod_cast done
+      rw [stepForRangeIntAux.step_ge (by decide) doneInt,stepForRangeAux.step_ge (by decide) done]
+      exact ⟨a,b,rfl,rfl,related⟩
 termination_by length-start
 decreasing_by omega
 

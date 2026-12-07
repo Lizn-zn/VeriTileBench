@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_leakyrelu.Proofs.SourceIO
 import VeriTile.Triton.Float.ScalarOps
+import bench.support.FP.PortTable
 
 /-! A countermodel of unconditional equivalence for the actual source pair.
 
@@ -87,11 +88,11 @@ def b (k : Nat) : Word :=
 
 theorem a_tf32_exact (k : Nat) : tf32 (a k) = a k := by
   unfold a
-  split_ifs <;> decide +kernel
+  split_ifs <;> kernel_decide
 
 theorem b_tf32_exact (k : Nat) : tf32 (b k) = b k := by
   unfold b
-  split_ifs <;> decide +kernel
+  split_ifs <;> kernel_decide
 
 def initial : State Word where
   regs := fun _ _ _ => none
@@ -102,11 +103,11 @@ def initial : State Word where
 
 theorem original_value : Whole.reference numbers request initial 0 0 =
     FP.Value.ofBits .fp32 0x3d000000 := by
-  decide +kernel
+  kernel_decide
 
 theorem contracted_value : Whole.Contracted.reference fusedNumbers request initial 0 0 =
     FP.Value.ofBits .fp32 0x3c800000 := by
-  decide +kernel
+  kernel_decide
 
 theorem values_different : Whole.reference numbers request initial 0 0 ≠
     Whole.Contracted.reference fusedNumbers request initial 0 0 := by

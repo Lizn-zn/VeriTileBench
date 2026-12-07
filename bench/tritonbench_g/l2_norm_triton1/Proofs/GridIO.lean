@@ -2,6 +2,10 @@ import bench.tritonbench_g.l2_norm_triton1.IO
 import bench.tritonbench_g.l2_norm_triton1.Proofs.AccessSafety
 import bench.tritonbench_g.l2_norm_triton1.Proofs.Kernel
 import VeriTile.Triton.Float.ProgramEquivalence
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.L2NormTriton1.GridIO
 open VeriTile.Triton FP.Structural
@@ -35,11 +39,6 @@ theorem candidateSchedule_succ {α : Type} (A : Algebra α) (rows N B : Nat) (ep
 def Outside (rows N : Nat) (region : RegionName) (offset : Nat) : Prop :=
   region ≠ "Y" ∨ rows * N ≤ offset
 
-theorem prior_row (N rows row col : Nat) (hr : row < rows) (hc : col < N) :
-    row * N + col < rows * N := by
-  have h := Nat.mul_le_mul_right N (Nat.succ_le_of_lt hr)
-  simp only [Nat.succ_mul] at h
-  omega
 
 /-- Successful execution of the entire row grid, source-derived scalar values,
 and the exact exterior cell frame. Inputs remain those of the original state. -/
@@ -73,7 +72,7 @@ theorem grid_execution {α : Type} [Inhabited α] (A : Algebra α)
       · have before : row < rows := by omega
         have unchanged := Tile.frame A N B rows eps middle "Y" (row * N + col)
           (Or.inr (fun j active => by
-            have bound := prior_row N rows row col before hc
+            have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (m := N) (n := rows) (a := row) (b := col) before hc
             omega))
         rw [unchanged, values row col before hc hb]
     · intro r o outside

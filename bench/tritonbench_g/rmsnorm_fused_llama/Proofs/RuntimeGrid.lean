@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rmsnorm_fused_llama.Proofs.RuntimeRow
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsnormFusedLlama.RuntimeGrid
 open VeriTile Triton FP.Structural
@@ -40,13 +41,14 @@ theorem block_read (A : Algebra α) (s : State α) (X Y W : RegionName)
     (row N B : Nat) (eps : α) (hNB : N≤B) (k : Nat) (hk : k<N) :
     (RuntimeRow.block A s X Y W row N B eps).mem Y (row*N+k)=
       .mk .real (RuntimeRow.value A s X W row N B eps k) := by
-  let i : TileIndex [B] := ⟨⟨k,lt_of_lt_of_le hk hNB⟩,PUnit.unit⟩
-  exact State.masked_scatter_readback Y (fun i : TileIndex [B] => row*N+i.1.val)
-    (fun i => Cell.mk .real (RuntimeRow.value A s X W row N B eps i.1.val))
-    (fun i => i.1.val<N) s i hk (by
-      intro a b h
-      have hval : a.1=b.1 := Fin.ext (Nat.add_left_cancel h)
-      cases a; cases b; simp_all)
+  inline_lets =>
+    let i : TileIndex [B] := ⟨⟨k,lt_of_lt_of_le hk hNB⟩,PUnit.unit⟩
+    exact State.masked_scatter_readback Y (fun i : TileIndex [B] => row*N+i.1.val)
+      (fun i => Cell.mk .real (RuntimeRow.value A s X W row N B eps i.1.val))
+      (fun i => i.1.val<N) s i hk (by
+        intro a b h
+        have hval : a.1=b.1 := Fin.ext (Nat.add_left_cancel h)
+        cases a; cases b; simp_all)
 
 theorem block_frame (A : Algebra α) (s : State α) (X Y W : RegionName)
     (row N B : Nat) (eps : α) (R : RegionName) (o : Nat)

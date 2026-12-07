@@ -52,7 +52,7 @@ theorem grid_unique (p : Parameters) (guard : Guard p) (s : State α) :
     have h2:=Nat.div_add_mod byy p.heads
     rw [hz,hh] at h1
     omega
-  obtain ⟨hx,hr⟩:=block_unique p.bm ax bx i.1.val j.1.val i.1.isLt j.1.isLt hn
+  obtain ⟨hx,hr⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := p.bm) (a := ax) (b := bx) (x := i.1.val) (y := j.1.val) i.1.isLt j.1.isLt hn
   refine ⟨by simp [hx,hy,ha0,hb0],?_⟩
   rcases i with ⟨ir,id,⟨⟩⟩
   rcases j with ⟨jr,jd,⟨⟩⟩

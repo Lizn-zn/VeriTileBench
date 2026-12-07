@@ -1,4 +1,8 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Mathematical_RealSetup
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! Values of the two actual contraction loads. The K-tail predicate
 is retained even in the last partial block; row and column masking are
@@ -14,8 +18,7 @@ def LimitAt (s : BlockState) (length : Nat) : Prop :=
   ∃ raw : Int, s.regs .int [] "chunk_size_limit"=some (Tile.scalar raw) ∧ raw.toNat=length
 
 private theorem nat_lt_signed (i : Nat) (raw : Int) : (i : Int)<raw ↔ i<raw.toNat := by omega
-private theorem nat_lt_signed_sub (i K used : Nat) :
-    (i : Int)<(K : Int)-(used : Int) ↔ i<K-used := by omega
+private alias nat_lt_signed_sub := VeriTile.Bench.Lemmas.IntCast.lt_sub_iff
 
 def remaining (BK K : Nat) : Op .int [] :=
   .sub .int .nil (.castNatToInt (.constNat K))

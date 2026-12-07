@@ -1,4 +1,5 @@
 import bench.tritonbench_g.layer_norm_fwd.Proofs.AliasMemory
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.LayerNormFwd.AliasGrid
 open VeriTile.Triton
@@ -147,17 +148,18 @@ theorem grid_return (q : HostReturn.Request) (r : Regions) (stride : Strides)
         HostReturn.oracle (HostReturn.flags q pHost) r stride M N eps p (pull a initial template) ∧
       (∀ i : Fin a.capacity, (∀ k, Writes (HostReturn.flags q pHost) r stride M N k →
         a.address k ≠ i.val) → physical i = initial i) := by
-  let f := HostReturn.flags q pHost
-  obtain ⟨final,hrun,hpost⟩ := WholeGrid.original_correct f r stride M N eps p block hBlock
-    hN hsep hg (pull a initial template)
-  let physical := runPhysical a initial (events f r stride M N final)
-  have hpull := source_trace_pull a initial template final f r stride M N eps p hf hpost
-  refine ⟨final,physical,hrun,hpull,hpost,?_,?_⟩
-  · rw [hpull]
-    exact HostReturn.observe_eq_oracle f r stride M N eps p _ _ hg hsep hpost
-  · intro i hi
-    exact trace_frame a initial (events f r stride M N final) i
-      (fun e he => Ne.symm (hi e.key (events_written f r stride M N final e he)))
+  inline_lets =>
+    let f := HostReturn.flags q pHost
+    obtain ⟨final,hrun,hpost⟩ := WholeGrid.original_correct f r stride M N eps p block hBlock
+      hN hsep hg (pull a initial template)
+    let physical := runPhysical a initial (events f r stride M N final)
+    have hpull := source_trace_pull a initial template final f r stride M N eps p hf hpost
+    refine ⟨final,physical,hrun,hpull,hpost,?_,?_⟩
+    · rw [hpull]
+      exact HostReturn.observe_eq_oracle f r stride M N eps p _ _ hg hsep hpost
+    · intro i hi
+      exact trace_frame a initial (events f r stride M N final) i
+        (fun e he => Ne.symm (hi e.key (events_written f r stride M N final e he)))
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

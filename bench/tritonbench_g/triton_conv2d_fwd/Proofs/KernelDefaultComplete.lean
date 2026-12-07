@@ -1,4 +1,5 @@
 import bench.tritonbench_g.triton_conv2d_fwd.Proofs.KernelDefaultLoops
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.Conv2d.KernelDefault
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.KcacheCopyTriton.TypedCopy (masked_scatter_memory masked_readback_active)
@@ -50,22 +51,23 @@ theorem correctness {α : Type} [Inhabited α] (M : Algebra α) (D : Dot α)
       outputOffset p initial i = outputOffset p initial j → i = j) :
     ∃ final, FP.Structural.exec (backend M D) (source p) initial = some final ∧
       final.mem = (written M D p initial).mem ∧ Post p initial final (outputValue M D p initial) := by
-  let start := preludeExecution M D p initial
-  obtain ⟨mid, hm, hc, ha⟩ := heightLoop M D p initial start.val _
-    (preludeContext M D p initial).1 (preludeContext M D p initial).2
-  let finish := epilogueExecution M D p initial mid hc ha
-  refine ⟨finish.val, ?_, epilogueMemory M D p initial mid hc ha, ?_, ?_⟩
-  · change run (backend M D) (source p).surfaceBody initial = some finish.val
-    rw [decomposition, run_append, run_append, start.property]
-    simp only [Option.bind_some]
-    rw [hm]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    exact masked_readback_active _ _ _ _ _ i hi hw
-  · intro r o hframe
-    rw [epilogueMemory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
+  inline_lets =>
+    let start := preludeExecution M D p initial
+    obtain ⟨mid, hm, hc, ha⟩ := heightLoop M D p initial start.val _
+      (preludeContext M D p initial).1 (preludeContext M D p initial).2
+    let finish := epilogueExecution M D p initial mid hc ha
+    refine ⟨finish.val, ?_, epilogueMemory M D p initial mid hc ha, ?_, ?_⟩
+    · change run (backend M D) (source p).surfaceBody initial = some finish.val
+      rw [decomposition, run_append, run_append, start.property]
+      simp only [Option.bind_some]
+      rw [hm]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      exact masked_readback_active _ _ _ _ _ i hi hw
+    · intro r o hframe
+      rw [epilogueMemory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
 
 #axiomsClean epilogueExecution
 #axiomsClean epilogueMemory

@@ -1,29 +1,60 @@
-import bench.tritonbench_g.cosine_compute.Proofs.ReaderFP
-import bench.tritonbench_g.cosine_compute.Proofs.Rewrite
-import VeriTile.Triton.Float.ProfiledMemory
-import VeriTile.Meta.StatementAudit
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.cosine_compute.IO
+import bench.tritonbench_g.cosine_compute.Kernels
 
-namespace VeriTile.Bench.Repairs.CosineCompute.FPEquiv
-open VeriTile.Triton FP.ProfiledMemory
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.CosineCompute.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.CosineCompute
 open scoped VeriTile.Spec
 noncomputable section
 
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
-def original (n : Nat) : Program where
-  kernel := originalKernel n
-  domain := []
-def indexCommuted (n : Nat) : Program where
-  kernel := candidateKernel n
-  domain := []
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [blockSize], "a"⟩]
+  outputs := [⟨.real, [blockSize], "b"⟩]
+  scratch := []
+  buffers := ["a", "b"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- Both actual kernels succeed and have equal complete typed memories. Only
-integer indexing changes; no numerical law or finite-input guard is needed. -/
-specification index_commuted_equiv (n : Nat) : original n ≡[assumptions] indexCommuted n :=
-  ReaderProof.index_commuted_equiv n
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n : Nat) (_vals : (io α n).Inputs) : Prop :=
+  True
+end IO.FP
 
-#print_fp_assumptions index_commuted_equiv
-#axiomsClean index_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (n : Nat)
+
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (originalKernel n)]
+  outputPrecision := [.real]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (candidateKernel n)]
+  outputPrecision := [.real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n ≡[R] candidate n
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n R
 end
-end VeriTile.Bench.Repairs.CosineCompute.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.CosineCompute.RoundedFP

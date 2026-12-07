@@ -1,6 +1,7 @@
 import bench.tritonbench_g.max_reduction.Proofs.Native
 import bench.tritonbench_g.max_reduction.Proofs.Address
 import bench.tritonbench_g.max_reduction.Proofs.Real
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MaxReduction.Compute
 open VeriTile.Triton
@@ -102,27 +103,28 @@ theorem dimension_real (input : Nat → ℝ) (N K j width : Nat)
     ∃ (answer : ℝ) (index : Nat),dimension real plan.tree (fun i => (input i : WithBot ℝ)) N K j=
       ((answer : WithBot ℝ),indexStore index) ∧
       RealModel.IsLeastArgmax (fun n => input (j/K*N*K+n*K+j%K)) N answer index := by
-  obtain ⟨answer,index,he,hs⟩ := RealModel.indexed_correct
-    (fun n => input (j/K*N*K+n*K+j%K)) N width hn cover plan
-  have ho := observe_tree plan.tree
-    (fun n => (if n<N then (input (j/K*N*K+n*K+j%K) : WithBot ℝ) else ⊥,n))
-  have hv : (fun i => observe (if i<N then (input (j/K*N*K+i*K+j%K) : WithBot ℝ) else ⊥,i))=
-      (fun i => if i<N then some (input (j/K*N*K+i*K+j%K),i) else none) := by
-    funext i; split_ifs <;> rfl
-  rw [hv] at ho
-  change _=RealModel.indexed plan.tree (fun n => input (j/K*N*K+n*K+j%K)) N at ho
-  rw [he] at ho
-  let p := plan.tree.eval realCombine
-    (fun n => (if n<N then (input (j/K*N*K+n*K+j%K) : WithBot ℝ) else ⊥,n))
-  have hp : observe p=some (answer,index) := ho
-  have hp' : p=((answer : WithBot ℝ),index) := by
-    rcases p with ⟨value,idx⟩
-    cases value with
-    | bot => simp [observe] at hp
-    | coe value => simpa [observe] using hp
-  refine ⟨answer,index,?_,hs⟩
-  change (p.1,indexStore p.2)=_
-  rw [hp']
+  inline_lets =>
+    obtain ⟨answer,index,he,hs⟩ := RealModel.indexed_correct
+      (fun n => input (j/K*N*K+n*K+j%K)) N width hn cover plan
+    have ho := observe_tree plan.tree
+      (fun n => (if n<N then (input (j/K*N*K+n*K+j%K) : WithBot ℝ) else ⊥,n))
+    have hv : (fun i => observe (if i<N then (input (j/K*N*K+i*K+j%K) : WithBot ℝ) else ⊥,i))=
+        (fun i => if i<N then some (input (j/K*N*K+i*K+j%K),i) else none) := by
+      funext i; split_ifs <;> rfl
+    rw [hv] at ho
+    change _=RealModel.indexed plan.tree (fun n => input (j/K*N*K+n*K+j%K)) N at ho
+    rw [he] at ho
+    let p := plan.tree.eval realCombine
+      (fun n => (if n<N then (input (j/K*N*K+n*K+j%K) : WithBot ℝ) else ⊥,n))
+    have hp : observe p=some (answer,index) := ho
+    have hp' : p=((answer : WithBot ℝ),index) := by
+      rcases p with ⟨value,idx⟩
+      cases value with
+      | bot => simp [observe] at hp
+      | coe value => simpa [observe] using hp
+    refine ⟨answer,index,?_,hs⟩
+    change (p.1,indexStore p.2)=_
+    rw [hp']
 
 #axiomsClean scalar_local
 #axiomsClean dimension_local

@@ -1,6 +1,7 @@
 import bench.tritonbench_g.spinning_lock_reduction.Proofs.Mathematical_Kernels
 import bench.tritonbench_g.spinning_lock_reduction.Proofs.Mathematical_Completion
 import bench.tritonbench_g.spinning_lock_reduction.Proofs.Mathematical_SourceCorrect
+import bench.support.FP.KernelReplay
 
 noncomputable section
 open Classical
@@ -32,21 +33,22 @@ theorem ready_source_backend (b : Backend V) (hadd : b.add b.zero b.zero = b.zer
     (h : HostArgs) (buffers : HostBuffers h) (schedule : List Nat)
     (mem : Memory V) (ready : PublishedReady b h.config mem) :
     ∃ result, FreshFacts b h buffers schedule mem result := by
-  let result : WrapperResult V := ⟨(run b h.config schedule (initial b mem)).1,
-    (run b h.config schedule (initial b mem)).2, none⟩
-  have hz := run_zeroInvariant b hadd h.config schedule (initial b mem)
-    (initial_readyInvariant b h.config mem ready)
-  refine ⟨result, ⟨launch_execution b h schedule mem,
-    original_control_trace b h.config schedule mem, rfl, hz.acc, hz.ready,
-    ?_, ?_, ?_, ?_, ?_⟩⟩
-  · exact run_zero_output b hadd h.config schedule (initial b mem)
+  inline_lets =>
+    let result : WrapperResult V := ⟨(run b h.config schedule (initial b mem)).1,
+      (run b h.config schedule (initial b mem)).2, none⟩
+    have hz := run_zeroInvariant b hadd h.config schedule (initial b mem)
       (initial_readyInvariant b h.config mem ready)
-  · exact run_in_bounds h buffers b schedule (initial b mem) (fun _ => True.intro)
-  · intro a ⟨p, l, he⟩
-    obtain ⟨hp, hl, hm, ha⟩ := run_output_origin h.config b schedule (initial b mem) p l a he
-    exact ⟨p, hp, l, hl, hm, ha⟩
-  · exact completed_footprint h b schedule mem
-  · exact full_schedule_frame b h.config schedule mem
+    refine ⟨result, ⟨launch_execution b h schedule mem,
+      original_control_trace b h.config schedule mem, rfl, hz.acc, hz.ready,
+      ?_, ?_, ?_, ?_, ?_⟩⟩
+    · exact run_zero_output b hadd h.config schedule (initial b mem)
+        (initial_readyInvariant b h.config mem ready)
+    · exact run_in_bounds h buffers b schedule (initial b mem) (fun _ => True.intro)
+    · intro a ⟨p, l, he⟩
+      obtain ⟨hp, hl, hm, ha⟩ := run_output_origin h.config b schedule (initial b mem) p l a he
+      exact ⟨p, hp, l, hl, hm, ha⟩
+    · exact completed_footprint h b schedule mem
+    · exact full_schedule_frame b h.config schedule mem
 
 theorem fresh_source_backend (b : Backend V) (hadd : b.add b.zero b.zero = b.zero)
     (h : HostArgs) (buffers : HostBuffers h) (schedule : List Nat)

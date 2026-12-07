@@ -1,5 +1,9 @@
 import VeriTile.Triton.Math.IntegerIndex
 import bench.tritonbench_g.attention_kernel.Proofs.Entry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionKernel.Whole001.Source
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 noncomputable section
@@ -66,10 +70,7 @@ structure Context (M : Algebra α) (p : Parameters) (initial : State α)
   normalizer : current.regs .real [p.bm] "l_i"=some (fun i=>a.normalizer i.1)
   value : current.regs .real [p.bm,p.dim] "acc"=some a.value
 
-private theorem projected_mod (x b : Nat) :
-    (x : Int)-((b*(x/b) : Nat) : Int)=((x%b : Nat) : Int) := by
-  have h := Nat.mod_add_div x b
-  omega
+private alias projected_mod := VeriTile.Bench.Lemmas.IntCast.sub_natCast_mul_div_eq_mod
 
 theorem entry_context (M : Algebra α) (dot : Dot α) (p : Parameters) (s : State α) :
     Context M p s 0 (initialAcc M p) (entry M dot p s).val := by

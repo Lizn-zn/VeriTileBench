@@ -33,40 +33,9 @@ abbrev TensorBinding {B heads : Nat} (c : Context) (x : TensorInputs B heads c.H
 noncomputable abbrev attention {B heads : Nat} (c : Context) (x : TensorInputs B heads c.H c.D) :=
   HostResult.expected c x
 
-theorem attention_fp16_source (c : Context) (Out : RegionName) (soz soh som son : Nat)
-    (hD : 0 < c.D) (hN : 0 < c.N)
-    (hSP : c.causal = Bool.true → c.SP ≤ c.initial.pids 0 * 64)
-    (hout : Postamble.ActiveInjective (c.initial.pids 0 * 64) c.H 64 c.D som son)
-    (hundef : ∀ rg o, c.initial.undef rg o = 0) :
-    ∃ sf, exec (TypedSource.repaired c.Q c.K c.V Out c.scale
-      c.sqz c.sqh c.sqm c.sqk c.skz c.skh c.skn c.skk c.svz c.svh c.svk c.svn
-      soz soh som son c.NH c.H c.N c.SP 64 64 c.D c.causal).eraseDType.toAlgKernel c.initial = some sf ∧
-      (∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-        sf.readMem Out (alOutOffset c.initial c.NH soz soh som son 64 idx) = RealKernel.target c idx) ∧
-      (∀ r o, (r ≠ Out ∨ ∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-        o ≠ alOutOffset c.initial c.NH soz soh som son 64 idx) → sf.mem r o = c.initial.mem r o) := by
-  exact RealKernel.execution c Out soz soh som son hD hN hSP hout hundef
+alias attention_fp16_source := VeriTile.Bench.Repairs.AttentionLlama.RealKernel.execution
 
-theorem attention_e5m2_source (c : Context) (Out : RegionName) (soz soh som son : Nat)
-    (hD : 0 < c.D) (hN : 0 < c.N)
-    (hSP : c.causal = Bool.true → c.SP ≤ c.initial.pids 0 * 64)
-    (hout : Postamble.ActiveInjective (c.initial.pids 0 * 64) c.H 64 c.D som son)
-    (hQK : c.Q ≠ c.K) (hQV : c.Q ≠ c.V) (hOK : Out ≠ c.K) (hOV : Out ≠ c.V)
-    (hundef : ∀ rg o, c.initial.undef rg o = 0)
-    (hK : BytesFrom c.K c.initial (alBase c.initial c.NH c.skz c.skh) c.skn c.skk 0
-      (FP8RealSetup.stop c.initial c.N c.SP 64 c.causal) c.N 64 c.D)
-    (hV : BytesFrom c.V c.initial (alBase c.initial c.NH c.svz c.svh) c.svk c.svn 0
-      (FP8RealSetup.stop c.initial c.N c.SP 64 c.causal) c.N 64 c.D) :
-    ∃ sf, exec (TypedSource.repairedFP8 c.Q c.K c.V Out c.scale
-      c.sqz c.sqh c.sqm c.sqk c.skz c.skh c.skn c.skk c.svz c.svh c.svk c.svn
-      soz soh som son c.NH c.H c.N c.SP 64 64 c.D c.causal).eraseDType.toAlgKernel c.initial = some sf ∧
-      (∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-        sf.readMem Out (alOutOffset c.initial c.NH soz soh som son 64 idx) =
-          VeriTile.Bench.Repairs.AttentionLlama.RealKernel.target (FP8Kernel.view c) idx) ∧
-      (∀ r o, (r ≠ Out ∨ ∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-        o ≠ alOutOffset c.initial c.NH soz soh som son 64 idx) →
-          sf.mem r o = c.initial.mem r o) := by
-  exact FP8Kernel.execution c Out soz soh som son hD hN hSP hout hQK hQV hOK hOV hundef hK hV
+alias attention_e5m2_source := VeriTile.Bench.Repairs.AttentionLlama.FP8Kernel.execution
 
 def outputAddress {B : Nat} (c : Context) (base soz soh som son : Nat)
     (i : Index B c.NH c.H c.D) : Nat :=
@@ -160,22 +129,7 @@ theorem attention_e5m2_tensor (B : Nat) (c : Context) (Out : RegionName)
   exact ⟨result,ByteHostResult.returned_values_and_frame c Out layout.soz layout.soh layout.som layout.son
     x binding domain result hD hN hSP layout.blockInjective hQK hQV hOK hOV hu _ layout.injective memory⟩
 
-theorem attention_fp16_access_safe (bounds : RegionBounds) (c : Context) (Out : RegionName) (soz soh som son : Nat)
-    (hD : 0 < c.D) (hN : 0 < c.N)
-    (hSP : c.causal = Bool.true → c.SP ≤ c.initial.pids 0 * 64)
-    (hundef : ∀ rg o, c.initial.undef rg o = 0)
-    (hQ : ∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-      alBase c.initial c.NH c.sqz c.sqh+(c.initial.pids 0*64+idx.1.val)*c.sqm+idx.2.1.val*c.sqk < bounds c.Q)
-    (hK : ∀ k, k < c.N → ∀ d : Fin c.D,
-      alBase c.initial c.NH c.skz c.skh+k*c.skn+d.val*c.skk < bounds c.K)
-    (hV : ∀ k, k < c.N → ∀ d : Fin c.D,
-      alBase c.initial c.NH c.svz c.svh+k*c.svk+d.val*c.svn < bounds c.V)
-    (hO : ∀ idx : TileIndex [64,c.D], alActive c.initial c.H 64 idx →
-      alOutOffset c.initial c.NH soz soh som son 64 idx < bounds Out) :
-    (TypedSource.repaired c.Q c.K c.V Out c.scale c.sqz c.sqh c.sqm c.sqk
-      c.skz c.skh c.skn c.skk c.svz c.svh c.svk c.svn soz soh som son
-      c.NH c.H c.N c.SP 64 64 c.D c.causal).eraseDType.toAlgKernel.TraceSafe bounds c.initial := by
-  exact AccessSafety.complete bounds c Out soz soh som son hD hN hSP hundef hQ hK hV hO
+alias attention_fp16_access_safe := VeriTile.Bench.Repairs.AttentionLlama.AccessSafety.complete
 
 /-- Byte-source address safety has no finite-byte or numerical premise. -/
 theorem attention_e5m2_access_safe

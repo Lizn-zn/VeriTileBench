@@ -1,4 +1,5 @@
 import bench.tritonbench_g.layer_norm_triton.Proofs.Composition
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.LayerNormTriton.Execution
 open VeriTile.Bench.Repairs.LayernormFwdTriton
@@ -52,15 +53,16 @@ theorem twoLaunch_dx_real (plan : Plan N B) (last : FinalPlan)
       RealProof.Spec.gradient N (E.rows x N m Memory.realAPI (i.val/N))
         (E.rows dy N m Memory.realAPI (i.val/N)) (E.vector w m Memory.realAPI)
         (E.saved Memory.realAPI r mu m (i.val/N)).mean (E.saved Memory.realAPI r mu m (i.val/N)).inverse (i.val%N) := by
-  let after := p.buffers.run Memory.realAPI (groupValues RealProof.ops plan Memory.realAPI p x w dy r mu m) first m
-  have preserved := run_input q.buffers Memory.realAPI
-    (finalValues RealProof.ops last Memory.realAPI q (min G M) (p.buffers.output 1) (p.buffers.output 2) after)
-    second after (p.buffers.output 0) same apart i
-  apply preserved.trans
-  rw [p.buffers.owned 0]
-  have h := run_readback p.buffers Memory.realAPI (groupValues RealProof.ops plan Memory.realAPI p x w dy r mu m)
-    first hfirst m 0 i
-  exact h.trans (RealProof.backward_real plan _ _ _ _ _)
+  inline_lets =>
+    let after := p.buffers.run Memory.realAPI (groupValues RealProof.ops plan Memory.realAPI p x w dy r mu m) first m
+    have preserved := run_input q.buffers Memory.realAPI
+      (finalValues RealProof.ops last Memory.realAPI q (min G M) (p.buffers.output 1) (p.buffers.output 2) after)
+      second after (p.buffers.output 0) same apart i
+    apply preserved.trans
+    rw [p.buffers.owned 0]
+    have h := run_readback p.buffers Memory.realAPI (groupValues RealProof.ops plan Memory.realAPI p x w dy r mu m)
+      first hfirst m 0 i
+    exact h.trans (RealProof.backward_real plan _ _ _ _ _)
 
 #axiomsClean forward_stored_real
 #axiomsClean forward_saved_real

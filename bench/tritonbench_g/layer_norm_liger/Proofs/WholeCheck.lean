@@ -9,44 +9,15 @@ open Logical ClosedFP
 noncomputable section
 set_option maxHeartbeats 5000000
 set_option maxRecDepth 24000
-theorem forward_logical (rest : Algebra ℝ) (p : Forward.Parameters) (s : State ℝ)
-    (hb : p.columns≤p.block) (hmy : p.mean≠p.y) (hmr : p.mean≠p.rstd) (hry : p.rstd≠p.y) :
-    ∃ t, FP.Structural.exec (withSum (algebra rest) sumPrimitive) (Forward.kernel p) s=some t ∧
-      t.mem p.mean (Forward.meanOffset p s)=.mk .real (mean p.columns (rowX p s)) ∧
-      t.mem p.rstd (Forward.rstdOffset p s)=.mk .real (rstd p.columns p.epsilon (rowX p s)) ∧
-      (∀ i : TileIndex [p.block], i.1.val<p.columns →
-        t.mem p.y (Forward.outputOffset p s i)=.mk .real
-          (y p.columns p.epsilon (rowX p s) (weight p s) (bias p s) i.1.val)) ∧
-      (∀ r o, Forward.Outside p s r o → t.mem r o=s.mem r o) := Logical.forward_all_exec rest p s hb hmy hmr hry
+alias forward_logical := VeriTile.Bench.Repairs.LayerNormLiger.Logical.forward_all_exec
 
-theorem backward_logical (rest : Algebra ℝ) (p : Backward.Parameters) (s : State ℝ)
-    (fresh : FreshDX p) (hwd : p.dw≠p.db) (hxd : p.dx≠p.dw) (hxb : p.dx≠p.db)
-    (hb : p.columns≤p.block) (hs : p.columns≤p.dxStride) :
-    ∃ t, FP.Structural.exec (withSum (algebra rest) sumPrimitive) (Backward.kernel p) s = some t ∧
-      (∀ i : TileIndex [p.block], i.1.val<p.columns →
-        t.mem p.dw (s.pids 0*p.dwStride+i.1.val)=.mk .real (groupDW p s i.1.val) ∧
-        t.mem p.db (s.pids 0*p.dbStride+i.1.val)=.mk .real (groupDB p s i.1.val)) ∧
-      (∀ row, Backward.start p s≤row → row<Backward.stop p s →
-        ∀ i : TileIndex [p.block], i.1.val<p.columns →
-          t.mem p.dx (row*p.dxStride+i.1.val)=.mk .real (rowDX p s row i.1.val)) := Logical.backward_exec rest p s fresh hwd hxd hxb hb hs
+alias backward_logical := VeriTile.Bench.Repairs.LayerNormLiger.Logical.backward_exec
 
-theorem host_dw (p : Backward.Parameters) (s : State ℝ) (programs : Nat)
-    (hp : 0<programs) (hr : 0<p.rows)
-    (hq : p.rowsPerProgram=Launch.rowsPerProgram p.rows programs) (i : Nat) :
-    (∑ pid ∈ Finset.range programs, groupDW p (atPid s pid) i) =
-      dw p.rows (fun row => bx p (saved p s) row) (fun row => bdy p (saved p s) row)
-        (fun row => Backward.mean p (saved p s) row) (fun row => Backward.rstd p (saved p s) row) i := Logical.host_dw p s programs hp hr hq i
+alias host_dw := VeriTile.Bench.Repairs.LayerNormLiger.Logical.host_dw
 
-theorem host_db (p : Backward.Parameters) (s : State ℝ) (programs : Nat)
-    (hp : 0<programs) (hr : 0<p.rows)
-    (hq : p.rowsPerProgram=Launch.rowsPerProgram p.rows programs) (i : Nat) :
-    (∑ pid ∈ Finset.range programs, groupDB p (atPid s pid) i) =
-      db p.rows (fun row => bdy p (saved p s) row) i := Logical.host_db p s programs hp hr hq i
+alias host_db := VeriTile.Bench.Repairs.LayerNormLiger.Logical.host_db
 
-theorem coverage (p : Backward.Parameters) (s : State ℝ) (programs row : Nat)
-    (hp : 0<programs) (hr : row<p.rows)
-    (hq : p.rowsPerProgram=Launch.rowsPerProgram p.rows programs) :
-    ∃! pid, pid<programs ∧ Backward.start p (atPid s pid)≤row ∧ row<Backward.stop p (atPid s pid) := Logical.dx_coverage p s programs row hp hr hq
+alias coverage := VeriTile.Bench.Repairs.LayerNormLiger.Logical.dx_coverage
 
 theorem forward_bits [Inhabited (FP.Value .fp32)] (rest : Algebra (FP.Value .fp32))
     (cfg : FP.Config) (literal : ℝ → FP.Value .fp32) (rsqrt32 : FP.Value .fp32 → FP.Value .fp32)

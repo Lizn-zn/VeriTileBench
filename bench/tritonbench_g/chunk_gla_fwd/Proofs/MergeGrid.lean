@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.SplitGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.MergeGrid
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
@@ -70,38 +71,39 @@ theorem readback (c : Shape) (s : BlockState) (hu : s.undef=fun _ _ => 0)
     (result c s hu).readMem "attention" (h.val*c.T*c.BT+t.val*c.BT+j.val)=
       ∑ f ∈ Finset.range (Geometry.ceilDiv c.K c.BK),
         s.readMem "scratch" (((f*c.heads+h.val)*c.T+t.val)*16+j.val%16) := by
-  let q := owner c h t
-  let i := lane c t j
-  have hi : RealMergeProgram.active (layout c) (launchIndex c q) i := DiagonalGeometry.owner_active c h t j hsame
-  have hen : RealMergeProgram.enabled (layout c) (launchIndex c q) := by
-    have ht := hi.1
-    unfold RealMergeProgram.enabled
+  inline_lets =>
+    let q := owner c h t
+    let i := lane c t j
+    have hi : RealMergeProgram.active (layout c) (launchIndex c q) i := DiagonalGeometry.owner_active c h t j hsame
+    have hen : RealMergeProgram.enabled (layout c) (launchIndex c q) := by
+      have ht := hi.1
+      unfold RealMergeProgram.enabled
+      omega
+    have hw : (frames c s hu q).writes ("attention",RealMergeProgram.outputAddress (layout c) (launchIndex c q) i) :=
+      ⟨rfl,hen,i,hi,rfl⟩
+    have hm := Kernel.mergeFrames_mem_written (disjoint c s hu) q _ _ hw
+    have hv := (perProgram c s hu q).choose_spec.2.1 i hi
+    change (frames c s hu q).final.readMem _ _ = _ at hv
+    have hv' : (result c s hu).readMem "attention" (RealMergeProgram.outputAddress (layout c) (launchIndex c q) i)=
+        RealMergeProgram.expected (layout c) (launchIndex c q) (s.readMem "scratch") i := by
+      unfold result BlockState.readMem
+      rw [hm]
+      exact hv
+    rw [source_address] at hv'
+    dsimp only [q,i] at hv'
+    rw [DiagonalGeometry.owner_address c h t j hsame] at hv'
+    rw [hv']
+    apply Finset.sum_congr rfl
+    intro f _
+    congr 1
+    have hr := DiagonalGeometry.owner_row c h t j
+    change _=t.val at hr
+    simp only [RealMergeProgram.inputAddress,layout,launchIndex]
+    change (h.val+f*c.heads)*c.T*16+(DiagonalGeometry.row c (DiagonalGeometry.launchIndex c q) i.1.val)*16+i.2.1.val= _
+    dsimp only [q,i]
+    rw [DiagonalGeometry.owner_row]
+    simp only [lane,Nat.add_mul]
     omega
-  have hw : (frames c s hu q).writes ("attention",RealMergeProgram.outputAddress (layout c) (launchIndex c q) i) :=
-    ⟨rfl,hen,i,hi,rfl⟩
-  have hm := Kernel.mergeFrames_mem_written (disjoint c s hu) q _ _ hw
-  have hv := (perProgram c s hu q).choose_spec.2.1 i hi
-  change (frames c s hu q).final.readMem _ _ = _ at hv
-  have hv' : (result c s hu).readMem "attention" (RealMergeProgram.outputAddress (layout c) (launchIndex c q) i)=
-      RealMergeProgram.expected (layout c) (launchIndex c q) (s.readMem "scratch") i := by
-    unfold result BlockState.readMem
-    rw [hm]
-    exact hv
-  rw [source_address] at hv'
-  dsimp only [q,i] at hv'
-  rw [DiagonalGeometry.owner_address c h t j hsame] at hv'
-  rw [hv']
-  apply Finset.sum_congr rfl
-  intro f _
-  congr 1
-  have hr := DiagonalGeometry.owner_row c h t j
-  change _=t.val at hr
-  simp only [RealMergeProgram.inputAddress,layout,launchIndex]
-  change (h.val+f*c.heads)*c.T*16+(DiagonalGeometry.row c (DiagonalGeometry.launchIndex c q) i.1.val)*16+i.2.1.val= _
-  dsimp only [q,i]
-  rw [DiagonalGeometry.owner_row]
-  simp only [lane,Nat.add_mul]
-  omega
 
 theorem unwritten (c : Shape) (s : BlockState) (hu : s.undef=fun _ _ => 0)
     (r : RegionName) (off : Nat)

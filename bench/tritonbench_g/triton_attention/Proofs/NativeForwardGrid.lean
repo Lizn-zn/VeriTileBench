@@ -1,6 +1,7 @@
 import bench.tritonbench_g.triton_attention.Proofs.NativeForwardLoop
 import bench.tritonbench_g.triton_attention.Proofs.NativeGraphMemory
 import bench.tritonbench_g.triton_attention.Proofs.ForwardGridStores
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.TritonAttentionScalarABI.Native.Selected
 open VeriTile Triton FP.Structural Source
 open VeriTile.Bench.Repairs.TritonAttention.Whole001
@@ -109,71 +110,72 @@ theorem forwardStep_values (one : Bool) (c : Shape) (scale : ℝ)
       .mk .fp32 ((Target.forward c one scale (input c μ) owners).denominator i.1.val i.2.1.val) ∧
     store one .forward c scale owners (Grid.forwardProgram c i) mem "M" (rowOffset c i.1 i.2.1)=
       .mk .fp32 ((Target.forward c one scale (input c μ) owners).maximum i.1.val i.2.1.val) := by
-  let pid:=Grid.forwardProgram c i
-  let s:=Grid.entry (Grid.forwardGrid c) pid (embed mem)
-  let lane:=Grid.forwardLane c scale i
-  have hp:=Grid.forwardProgram_legal c i
-  have hq:=entry_readyQ c scale pid mem μ hi
-  have hkv:=entry_readyKV c scale pid mem μ hi hp
-  have blocks : forwardBlocks (forwardParameters c scale) s=pid.1+1 := by
-    simp [forwardBlocks,forwardStop,forwardParameters,s,Grid.entry,Grid.ids]
-  have hn : pid.1+1≤c.blocks := by have:=hp.1;change pid.1<c.blocks at this;omega
-  have hlo (col : Fin c.dim) : AccAt c scale one
-      (forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s))
-      lane.1 col (Target.rounds c one scale (input c μ) pid.2 (forwardQueryRow (forwardParameters c scale) s lane.1) col.val (pid.1+1)) := by
-    rw [blocks]
-    exact forwardRounds_native c scale one s (input c μ) pid.2 hq lane.1 col (pid.1+1)
-      (by intro b hb;exact hkv b (by omega))
-  obtain ⟨final,he,hm,ho,hl,hmax,_⟩:=forwardCorrectness (algebraScalar one .forward) (modelScalar one .forward)
-    (forwardParameters c scale) s (by change 0<128;decide)
-    (by dsimp [forwardStop,forwardParameters];exact dvd_mul_left 128 _)
-    (by simp [forwardParameters]) (by simp [forwardParameters]) (by simp [forwardParameters]) (offset_injective _ _)
-  have hin : (forwardOutPointer (forwardParameters c scale) s).inBounds (TileShape.indexToList _ lane) [0,1]=Bool.true := by
-    unfold forwardOutPointer forwardQPointer
-    dsimp only [s]
-    rw [Grid.forwardHead_eq]
-    simp only [TileShape.blockPtr_inBounds_2d_offsets_index,Nat.zero_add]
-    apply decide_eq_true
+  inline_lets =>
+    let pid:=Grid.forwardProgram c i
+    let s:=Grid.entry (Grid.forwardGrid c) pid (embed mem)
+    let lane:=Grid.forwardLane c scale i
+    have hp:=Grid.forwardProgram_legal c i
+    have hq:=entry_readyQ c scale pid mem μ hi
+    have hkv:=entry_readyKV c scale pid mem μ hi hp
+    have blocks : forwardBlocks (forwardParameters c scale) s=pid.1+1 := by
+      simp [forwardBlocks,forwardStop,forwardParameters,s,Grid.entry,Grid.ids]
+    have hn : pid.1+1≤c.blocks := by have:=hp.1;change pid.1<c.blocks at this;omega
+    have hlo (col : Fin c.dim) : AccAt c scale one
+        (forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s))
+        lane.1 col (Target.rounds c one scale (input c μ) pid.2 (forwardQueryRow (forwardParameters c scale) s lane.1) col.val (pid.1+1)) := by
+      rw [blocks]
+      exact forwardRounds_native c scale one s (input c μ) pid.2 hq lane.1 col (pid.1+1)
+        (by intro b hb;exact hkv b (by omega))
+    obtain ⟨final,he,hm,ho,hl,hmax,_⟩:=forwardCorrectness (algebraScalar one .forward) (modelScalar one .forward)
+      (forwardParameters c scale) s (by change 0<128;decide)
+      (by dsimp [forwardStop,forwardParameters];exact dvd_mul_left 128 _)
+      (by simp [forwardParameters]) (by simp [forwardParameters]) (by simp [forwardParameters]) (offset_injective _ _)
+    have hin : (forwardOutPointer (forwardParameters c scale) s).inBounds (TileShape.indexToList _ lane) [0,1]=Bool.true := by
+      unfold forwardOutPointer forwardQPointer
+      dsimp only [s]
+      rw [Grid.forwardHead_eq]
+      simp only [TileShape.blockPtr_inBounds_2d_offsets_index,Nat.zero_add]
+      apply decide_eq_true
+      constructor
+      · simpa [forwardParameters,Grid.entry,Grid.ids,Nat.add_assoc] using
+          Grid.row_bound c pid.2 pid.1 lane.1.val hp.2 hp.1 lane.1.isLt
+      · exact lane.2.1.isLt
+    have hout:=ho lane hin
+    have hlv:=hl (lane.1,())
+    have hmv:=hmax (lane.1,())
+    rw [hm] at hout hlv hmv
+    change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "Out" (forwardOffset (forwardParameters c scale) s lane)=_ at hout
+    change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "L" (forwardRowOffset (forwardParameters c scale) s (lane.1,()))=_ at hlv
+    change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "M" (forwardRowOffset (forwardParameters c scale) s (lane.1,()))=_ at hmv
+    dsimp only [s,pid,lane] at hout hlv hmv
+    rw [Grid.forward_target_offset] at hout
+    rw [Grid.forward_target_row] at hlv hmv
     constructor
-    · simpa [forwardParameters,Grid.entry,Grid.ids,Nat.add_assoc] using
-        Grid.row_bound c pid.2 pid.1 lane.1.val hp.2 hp.1 lane.1.isLt
-    · exact lane.2.1.isLt
-  have hout:=ho lane hin
-  have hlv:=hl (lane.1,())
-  have hmv:=hmax (lane.1,())
-  rw [hm] at hout hlv hmv
-  change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "Out" (forwardOffset (forwardParameters c scale) s lane)=_ at hout
-  change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "L" (forwardRowOffset (forwardParameters c scale) s (lane.1,()))=_ at hlv
-  change Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "M" (forwardRowOffset (forwardParameters c scale) s (lane.1,()))=_ at hmv
-  dsimp only [s,pid,lane] at hout hlv hmv
-  rw [Grid.forward_target_offset] at hout
-  rw [Grid.forward_target_row] at hlv hmv
-  constructor
-  · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "Out" (offset c i))=_
-    rw [hout]
-    change Cell.mk .fp32 (Target.half (lowerScalar one .forward
-      ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).numerator (lane.1,i.2.2,())
-        (storeOwner c owners "Out" (offset c i)))))=_
-    rw [storeOwner_out,(hlo i.2.2).2.2.1,replica_val]
-    simp only [Target.forward]
-    congr 3 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
-  constructor
-  · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "L" (rowOffset c i.1 i.2.1))=_
-    rw [hlv]
-    change Cell.mk .fp32 (lowerScalar one .forward
-      ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).denominator (lane.1,())
-        (storeOwner c owners "L" (rowOffset c i.1 i.2.1))))=_
-    rw [storeOwner_l,(hlo ⟨0,c.dim_pos⟩).2.1,replica_val]
-    simp only [Target.forward]
-    congr 2 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
-  · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "M" (rowOffset c i.1 i.2.1))=_
-    rw [hmv]
-    change Cell.mk .fp32 (lowerScalar one .forward
-      ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).maximum (lane.1,())
-        (storeOwner c owners "M" (rowOffset c i.1 i.2.1))))=_
-    rw [storeOwner_m,(hlo ⟨0,c.dim_pos⟩).1,replica_val]
-    simp only [Target.forward]
-    congr 2 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
+    · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "Out" (offset c i))=_
+      rw [hout]
+      change Cell.mk .fp32 (Target.half (lowerScalar one .forward
+        ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).numerator (lane.1,i.2.2,())
+          (storeOwner c owners "Out" (offset c i)))))=_
+      rw [storeOwner_out,(hlo i.2.2).2.2.1,replica_val]
+      simp only [Target.forward]
+      congr 3 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
+    constructor
+    · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "L" (rowOffset c i.1 i.2.1))=_
+      rw [hlv]
+      change Cell.mk .fp32 (lowerScalar one .forward
+        ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).denominator (lane.1,())
+          (storeOwner c owners "L" (rowOffset c i.1 i.2.1))))=_
+      rw [storeOwner_l,(hlo ⟨0,c.dim_pos⟩).2.1,replica_val]
+      simp only [Target.forward]
+      congr 2 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
+    · change mapCell _ (Grid.forwardStep (modelScalar one .forward) c scale pid (embed mem) "M" (rowOffset c i.1 i.2.1))=_
+      rw [hmv]
+      change Cell.mk .fp32 (lowerScalar one .forward
+        ((forwardRounds (modelScalar one .forward) (forwardParameters c scale) s (forwardBlocks (forwardParameters c scale) s)).maximum (lane.1,())
+          (storeOwner c owners "M" (rowOffset c i.1 i.2.1))))=_
+      rw [storeOwner_m,(hlo ⟨0,c.dim_pos⟩).1,replica_val]
+      simp only [Target.forward]
+      congr 2 <;> simp [s,pid,lane,Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,forwardQueryRow,forwardParameters,Nat.div_add_mod']
 
 #axiomsClean forwardStep_values
 end

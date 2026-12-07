@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fifth_order_sph_harmonics.Proofs.SourceBridge
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Physical
 open VeriTile.Triton FP.Structural Packing Storage
@@ -53,31 +54,32 @@ theorem complete (M : Algebra Word) (d : Grid.Direction) (p : Parameters) (b : B
     (∀ q,(∀ r,r<p.rows → ∀ c : Fin (Grid.channels d),∀ k : Fin 4,
       q≠b.destination+4*Grid.offset p d r c.val+k.val) →
       (launch M d p b heap).bytes q=heap q) := by
-  have projection:=SourceBridge.run_projection M d p b.destination (List.range (Grid.blocks p)) heap
-    ⟨backed d p b heap,heap⟩ (initial_image d p b heap).symm
-  obtain ⟨t,run,values,frame⟩:=Grid.launch_correct M d p (backed d p b heap) fit
-  have eq : t=(launch M d p b heap).logical := Option.some.inj (run.symm.trans projection.1)
-  subst t
-  refine ⟨projection.1,?_,?_⟩
-  · intro r hr c k
-    rw [show (launch M d p b heap).bytes=image (Grid.output d) b.destination
-      (SourceBridge.extent p d) heap (launch M d p b heap).logical.mem from projection.2]
-    rw [image_byte _ _ _ _ _ _ (offset_bounded p d fit r hr c) k,values r hr c,Cell.read_same]
-  · intro q outside
-    rw [show (launch M d p b heap).bytes=image (Grid.output d) b.destination
-      (SourceBridge.extent p d) heap (launch M d p b heap).logical.mem from projection.2]
-    by_cases inside : b.destination≤q ∧ q<b.destination+4*SourceBridge.extent p d
-    · let i:=(q-b.destination)/4
-      let k:Fin 4:=⟨(q-b.destination)%4,Nat.mod_lt _ (by omega)⟩
-      have hi:i<SourceBridge.extent p d := by dsimp [i];omega
-      have address:b.destination+4*i+k.val=q := by dsimp [i,k];omega
-      rw [←address,image_byte _ _ _ _ _ i hi k,frame]
-      · rw [backed_output]
-        rfl
-      · right
-        intro r hr c same
-        exact outside r hr c k (by rw [←same];exact address.symm)
-    · exact image_frame _ _ _ _ _ q (by omega)
+  inline_lets =>
+    have projection:=SourceBridge.run_projection M d p b.destination (List.range (Grid.blocks p)) heap
+      ⟨backed d p b heap,heap⟩ (initial_image d p b heap).symm
+    obtain ⟨t,run,values,frame⟩:=Grid.launch_correct M d p (backed d p b heap) fit
+    have eq : t=(launch M d p b heap).logical := Option.some.inj (run.symm.trans projection.1)
+    subst t
+    refine ⟨projection.1,?_,?_⟩
+    · intro r hr c k
+      rw [show (launch M d p b heap).bytes=image (Grid.output d) b.destination
+        (SourceBridge.extent p d) heap (launch M d p b heap).logical.mem from projection.2]
+      rw [image_byte _ _ _ _ _ _ (offset_bounded p d fit r hr c) k,values r hr c,Cell.read_same]
+    · intro q outside
+      rw [show (launch M d p b heap).bytes=image (Grid.output d) b.destination
+        (SourceBridge.extent p d) heap (launch M d p b heap).logical.mem from projection.2]
+      by_cases inside : b.destination≤q ∧ q<b.destination+4*SourceBridge.extent p d
+      · let i:=(q-b.destination)/4
+        let k:Fin 4:=⟨(q-b.destination)%4,Nat.mod_lt _ (by omega)⟩
+        have hi:i<SourceBridge.extent p d := by dsimp [i];omega
+        have address:b.destination+4*i+k.val=q := by dsimp [i,k];omega
+        rw [←address,image_byte _ _ _ _ _ i hi k,frame]
+        · rw [backed_output]
+          rfl
+        · right
+          intro r hr c same
+          exact outside r hr c k (by rw [←same];exact address.symm)
+      · exact image_frame _ _ _ _ _ q (by omega)
 
 /-- Source-state inputs and the evolving byte heap agree after any complete
 launch whenever the destination stores are physically disjoint from that read. -/

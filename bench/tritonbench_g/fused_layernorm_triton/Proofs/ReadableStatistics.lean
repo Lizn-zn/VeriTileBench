@@ -1,6 +1,10 @@
 import bench.tritonbench_g.fused_layernorm_triton.Proofs.SourcePieces
 import bench.tritonbench_g.fused_layernorm_triton.Proofs.Mathematical_WholeGeometry
 import VeriTile.Triton.Float.Control
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.FusedLayernormTriton.ReadableStatistics
 open VeriTile.Triton FP.Structural
@@ -39,15 +43,12 @@ private theorem signed_address (a d r : Nat) :
   rw [←Int.natCast_mul,←Int.natCast_add]
   exact Int.toNat_natCast _
 
-private theorem signed_column (k b j d : Nat) :
-    ((k : Int)*(b : Int)+(j : Int) < (d : Int)) ↔ k*b+j<d := by norm_cast
+private alias signed_column := VeriTile.Bench.Lemmas.IntCast.mul_add_lt_iff
 
 private theorem signed_column_le (k b j d : Nat) :
     ((d : Int) ≤ (k : Int)*(b : Int)+(j : Int)) ↔ d≤k*b+j := by norm_cast
 
-private theorem signed_offset (k b j d r : Nat) :
-    ((k : Int)*(b : Int)+(j : Int)+(d : Int)*(r : Int)).toNat = k*b+j+d*r := by
-  simp only [←Int.natCast_mul,←Int.natCast_add,Int.toNat_natCast]
+private alias signed_offset := VeriTile.Bench.Lemmas.IntCast.mul_add_add_mul_toNat
 
 def zeroLanes (M : Algebra α) (B : Nat) : Fin B → WelfordTriple α := fun _ =>
   ⟨M.literal (some .fp32) .real 0,M.literal (some .fp32) .real 0,M.literal (some .fp32) .real 0⟩

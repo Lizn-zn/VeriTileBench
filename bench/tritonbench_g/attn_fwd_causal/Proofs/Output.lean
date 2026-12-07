@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attn_fwd_causal.Proofs.Loop
 import bench.tritonbench_g.attn_fwd_causal.Proofs.Scatter
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.AttnFwdCausal.Source
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open Scatter (masked_scatter_memory masked_readback_active)
@@ -56,21 +57,22 @@ normalization, final half cast and masked stores, executes from current memory. 
 theorem source_memory (M : Algebra α) (dot : Dot α) (p : Parameters) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M dot)) (kernel p) s=some t ∧
       t.mem=(written M p s (accumulated M dot p s)).mem := by
-  let start:=entry M dot p s
-  obtain ⟨mid,hm,row,hc⟩:=loopAt M dot p s start.val 0 (s.pids 0*128) (initialAcc M) (entry_context M dot p s)
-  let reset:=middleExec M dot p s mid row (prefixAcc M dot p s) hc
-  obtain ⟨last,hl,lastrow,hlc⟩:=loopAt M dot p s reset.val (s.pids 0*128) (stop p s)
-    (prefixAcc M dot p s) (middle_context M dot p s mid row _ hc)
-  let finish:=postExec M dot p s last lastrow (accumulated M dot p s) hlc
-  refine ⟨finish.val,?_,post_memory M dot p s last lastrow _ hlc⟩
-  have hfirst : step (engine (withDot M dot)) (firstStatement p) start.val=some mid :=
-    (first_step M dot p s start.val 0 _ (entry_context M dot p s)).trans hm
-  have hsecond : step (engine (withDot M dot)) (secondStatement p) reset.val=some last :=
-    (second_step M dot p s mid row _ hc).trans hl
-  change run (engine (withDot M dot)) (kernel p).surfaceBody s=some finish.val
-  rw [source_body]
-  simp only [List.append_assoc,run_append,start.property,Option.bind_some,List.singleton_append,run,
-    hfirst,reset.property,hsecond,finish.property,bind]
+  inline_lets =>
+    let start:=entry M dot p s
+    obtain ⟨mid,hm,row,hc⟩:=loopAt M dot p s start.val 0 (s.pids 0*128) (initialAcc M) (entry_context M dot p s)
+    let reset:=middleExec M dot p s mid row (prefixAcc M dot p s) hc
+    obtain ⟨last,hl,lastrow,hlc⟩:=loopAt M dot p s reset.val (s.pids 0*128) (stop p s)
+      (prefixAcc M dot p s) (middle_context M dot p s mid row _ hc)
+    let finish:=postExec M dot p s last lastrow (accumulated M dot p s) hlc
+    refine ⟨finish.val,?_,post_memory M dot p s last lastrow _ hlc⟩
+    have hfirst : step (engine (withDot M dot)) (firstStatement p) start.val=some mid :=
+      (first_step M dot p s start.val 0 _ (entry_context M dot p s)).trans hm
+    have hsecond : step (engine (withDot M dot)) (secondStatement p) reset.val=some last :=
+      (second_step M dot p s mid row _ hc).trans hl
+    change run (engine (withDot M dot)) (kernel p).surfaceBody s=some finish.val
+    rw [source_body]
+    simp only [List.append_assoc,run_append,start.property,Option.bind_some,List.singleton_append,run,
+      hfirst,reset.property,hsecond,finish.property,bind]
 
 theorem readback (M : Algebra α) (p : Parameters) (s : State α) (a : Acc α)
     (i : TileIndex [128,128]) (hi : active p s i)

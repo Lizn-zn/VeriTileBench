@@ -1,5 +1,6 @@
 import bench.tritonbench_g.triton_matmul.Proofs.SourceBodyInvariant
 import bench.tritonbench_g.triton_matmul.Proofs.SourceRange
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.Source
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.TritonMatmul.FPValue
@@ -16,14 +17,15 @@ theorem loopExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α
     (ha : HasAcc p (fun _=>M.literal (some .fp32) .real 0) current) :
     ∃ t,rangeInt (backend M D) "k" 0 (p.numKBlocks : Int) 1 (iteration p st) current=some t ∧
       Context p initial t ∧ HasAcc p (accumulation M D p st initial) t := by
-  let I:=fun (_ : Nat) (a : CIndex p→α) (s : State α)=>Context p initial s ∧ HasAcc p a s
-  exact nat_range_values (backend M D) "k" (iteration p st) (update M D p st initial)
-    I (fun a s=>Context p initial s ∧ HasAcc p a s) 0 p.numKBlocks 1 _ current
-    (by
-      intro k a s h hk
-      let t:=bodyExecution M D p st initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D p st initial s k a h.1 h.2⟩)
-    (by intro n a s h;exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I:=fun (_ : Nat) (a : CIndex p→α) (s : State α)=>Context p initial s ∧ HasAcc p a s
+    exact nat_range_values (backend M D) "k" (iteration p st) (update M D p st initial)
+      I (fun a s=>Context p initial s ∧ HasAcc p a s) 0 p.numKBlocks 1 _ current
+      (by
+        intro k a s h hk
+        let t:=bodyExecution M D p st initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D p st initial s k a h.1 h.2⟩)
+      (by intro n a s h;exact h) ⟨ctx,ha⟩
 
 def epilogueExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (p : Parameters) (st : Storage) (initial current : State α)

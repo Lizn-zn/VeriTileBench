@@ -3,6 +3,9 @@ import VeriTile.Triton
 import VeriTile.Examples.FlashAttention1
 import VeriTile.Examples.AttentionForwardClosedForm
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-! Cast-free mathematical execution for the fp16 K/V source. The two
 surfaces inline the causal flag, retain explicit zero padding and keep all
@@ -286,13 +289,7 @@ theorem al_evalOp_remap {dtype outShape inShape}
       let v ← evalOp a s; some (Tile.remap map v)) := by
   simp [evalOp]
 
-/-- Eval helper for the `>=` causal predicate (`Op.ge`), which has no
-dedicated `@[simp]` form. -/
-theorem al_evalOp_ge {dtype a b shape} (h : ComparableDType dtype)
-    (bc : Broadcast a b shape) (x : Op dtype a) (y : Op dtype b) (s : BlockState) :
-    evalOp (.ge h bc x y) s = (do
-      let vx ← evalOp x s; let vy ← evalOp y s; some (Tile.cop h.ge bc vx vy)) := by
-  simp [evalOp]
+alias al_evalOp_ge := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ge
 
 /-- **Row mask eval** (`(offs_m[:, None] < H)` broadcast over a `[BM, S2]`
 tile via `remap`): `mask[r, c] = decide (gm r < H)`. Shared by the `q`

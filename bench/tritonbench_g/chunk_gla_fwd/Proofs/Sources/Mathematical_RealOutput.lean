@@ -3,6 +3,13 @@ import bench.tritonbench_g.chunk_gla_fwd.Proofs.Sources.Mathematical_Kernels
 import VeriTile.Triton
 import VeriTile.Triton.Semantics.BlockPadding
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Complete real execution of the output consumer, over an independent
 initial-memory gated contraction. This repairs the old body decomposition:
@@ -358,14 +365,7 @@ private theorem cgf_load_bp_2d (rg : RegionName) (s : BlockState) (name : RegNam
   · simp only [h, decide_false, if_false, BlockState.defaultCarrier]
     rfl
 
-/-- Scalar `name * c`. -/
-theorem cgf_mulConst_eval (s : BlockState) (name : RegName) (val c : Nat)
-    (hr : s.regs .nat [] name = some (Tile.scalar val)) :
-    evalOp (Op.mul .nat Broadcast.nil (Op.ref .nat [] name) (Op.constNat c)) s
-      = some (Tile.scalar (val * c)) := by
-  rw [evalOp_mul]
-  simp only [evalOp_ref, evalOp_constNat, hr, Option.bind_eq_bind, Option.bind_some]
-  rfl
+alias cgf_mulConst_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_constNat
 
 /-- The `p_h` base: `i_bh * s_h_h + i_t * K * V`, all scalar `nat` steps. -/
 theorem cgf_hBase_eval (s : BlockState) (s_h_h K V : Nat) (ibh it : Nat)
@@ -421,15 +421,7 @@ private theorem cgf_exp_eval {sh : TileShape} (x : Op .real sh) (t : BlockState)
   simp only [evalOp, hx]
   rfl
 
-/-- `tl.where(m, x, other)`. -/
-private theorem cgf_where_eval {dtype : TileDType} {sh : TileShape}
-    (c : Op .bool sh) (x y : Op dtype sh) (t : BlockState)
-    (vc : Tile .bool sh) (vx vy : Tile dtype sh)
-    (hc : evalOp c t = some vc) (hx : evalOp x t = some vx)
-    (hy : evalOp y t = some vy) :
-    evalOp (Op.where c x y) t = some (Tile.select vc vx vy) := by
-  rw [evalOp_where, hc, hx, hy]
-  rfl
+private alias cgf_where_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_where_of_eval
 
 /-- Scalar fill (the `where`'s broadcast `0.0`). -/
 private theorem cgf_broadcast_eval {dtype : TileDType} (e : Op dtype [])
@@ -440,15 +432,7 @@ private theorem cgf_broadcast_eval {dtype : TileDType} (e : Op dtype [])
   simp only [evalOp, hv]
   rfl
 
-/-- Evaluation unfolding for the `≥` comparison op. -/
-private theorem cgf_ge_def {dtype : TileDType} {a b shape : TileShape}
-    (h : ComparableDType dtype) (bc : Broadcast a b shape)
-    (x : Op dtype a) (y : Op dtype b) (s : BlockState) :
-    evalOp (.ge h bc x y) s = (do
-      let vx ← evalOp x s
-      let vy ← evalOp y s
-      some (Tile.cop h.ge bc vx vy)) := by
-  simp [evalOp]
+private alias cgf_ge_def := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ge
 
 /-- The loop guard `i_k >= 0` on `nat` scalars is `true`. -/
 private theorem cgf_geGuard_eval (t : BlockState) (kb : Nat)
@@ -459,22 +443,9 @@ private theorem cgf_geGuard_eval (t : BlockState) (kb : Nat)
   simp only [evalOp, evalOp_ref, hk, evalOp_constNat]
   rfl
 
-/-- `Stmt.ifThen`'s step equation (well-founded recursion, so named). -/
-private theorem cgf_ifThen_step (cond : Op .bool []) (body : List Stmt)
-    (t : BlockState) :
-    stepStmt (Stmt.ifThen cond body) t
-      = (evalOp cond t).bind
-          (fun c => if c.data PUnit.unit then stepStmts body t else some t) := by
-  unfold stepStmt
-  cases evalOp cond t <;> rfl
+private alias cgf_ifThen_step := VeriTile.Bench.Lemmas.TritonDSL.stepStmt_ifThen
 
-/-- A `WithBot ℝ` sum of `some`s is `some` of the real sum. -/
-private theorem cgf_withBot_sum_some {N : Nat} (g : Fin N → ℝ) :
-    @Finset.sum (Fin N) (WithBot ℝ) _ Finset.univ (fun k => (some (g k) : WithBot ℝ))
-      = some (Finset.univ.sum g) := by
-  show (Finset.univ.sum fun k => ((g k : ℝ) : WithBot ℝ))
-    = ((Finset.univ.sum g : ℝ) : WithBot ℝ)
-  exact (WithBot.coe_sum Finset.univ g).symm
+private alias cgf_withBot_sum_some := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some
 
 /-- 2D dot element collapse for all-`some` operands. -/
 private theorem cgf_dot2d_elem {M K N : Nat} (a : Tile .real [M, K])
@@ -621,11 +592,7 @@ causal mask, and the partial sum, and that is all. `i ≤ numKB` is included bec
 `forRangeDyn_inv` concludes only `stop ≤ final`; the two together pin
 `final = numKB K BK`. -/
 
-/-- `setReg` leaves memory alone, at function level (a deep tower's `t.mem = s.mem`
-overruns `whnf` as a single `rfl`; nine cheap rewrites do not). -/
-private theorem cgf_setReg_mem {dtype : TileDType} {sh : TileShape}
-    (s : BlockState) (nm : RegName) (v : Tile dtype sh) :
-    (s.setReg nm dtype sh v).mem = s.mem := rfl
+private alias cgf_setReg_mem := VeriTile.Bench.Lemmas.TritonDSL.setReg_mem
 
 /-- The state carried across K blocks. -/
 noncomputable def cgfInv (s0 : BlockState) (q g h : RegionName)

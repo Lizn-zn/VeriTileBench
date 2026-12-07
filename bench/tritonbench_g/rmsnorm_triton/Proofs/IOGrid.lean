@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rmsnorm_triton.Proofs.IORow
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsnormTriton.RmsIO
 open VeriTile.Triton
@@ -36,51 +37,52 @@ def rowAddress (g : Geometry) (b m k : Nat) : Nat :=
       (∀ (r : RegionName) address,
         (∀ bm ∈ jobs, r≠"out" ∨ ∀ k : Fin g.width,
           address≠rowAddress g bm.1 bm.2 k.val) → final.mem r address=s.mem r address) := by
-  induction jobs generalizing s with
-  | nil => exact ⟨s,rfl,by simp,fun _ _ _ => rfl⟩
-  | cons bm rest ih =>
-    have hbm := valid bm (by simp)
-    let q := index g bm.1 bm.2 hbm.1 hbm.2
-    obtain ⟨t,ran,values,frame⟩ := row_run g unique s vals inputs bm.1 bm.2 hbm.1 hbm.2
-    have ti : (io g).RegionalInputs t vals :=
-      input_frame g s t vals inputs (fun r address different => frame r address (Or.inl different))
-    obtain ⟨final,ranRest,restValues,restFrame⟩ :=
-      ih (fun other member => valid other (by simp [member])) t ti
-    refine ⟨final,?_,?_,?_⟩
-    · simp only [List.map_cons,runAlgorithmSchedule,ran,Option.bind_some]
-      exact ranRest
-    · intro out member k
-      by_cases done : (batch g out.val,row g out.val)∈rest
-      · exact restValues out done k
-      have atHead : (batch g out.val,row g out.val)=bm := by
-        simpa only [List.mem_cons,done,or_false] using member
-      have sameIndex : out=q := by
-        apply Fin.ext
-        have h := congrArg Prod.fst atHead
-        have h' := congrArg Prod.snd atHead
-        change out.val=bm.1*g.rows+bm.2
-        rw [←h,←h']
-        exact (Nat.div_add_mod' out.val g.rows).symm
-      have untouched : final.mem "out" (outputAddress g out.val k.val)=
-          t.mem "out" (outputAddress g out.val k.val) := by
-        apply restFrame
-        intro other otherMem
-        right
-        intro j equal
-        have ho := valid other (by simp [otherMem])
-        let r := index g other.1 other.2 ho.1 ho.2
-        have eq' : outputAddress g out.val k.val=outputAddress g r.val j.val := by
-          simpa [r,outputAddress,rowAddress] using equal
-        have qr := (unique_coordinates g unique out r k j eq').1
-        apply done
-        simpa [qr,r] using otherMem
-      rw [BlockState.readMem,untouched]
-      change t.readMem "out" (outputAddress g out.val k.val)=target g vals out k
-      exact sameIndex.symm ▸ values k
-    · intro r address outside
-      rw [restFrame r address (fun other member => outside other (by simp [member]))]
-      apply frame
-      simpa [outputAddress,rowAddress] using outside bm (by simp)
+   inline_lets =>
+    induction jobs generalizing s with
+    | nil => exact ⟨s,rfl,by simp,fun _ _ _ => rfl⟩
+    | cons bm rest ih =>
+      have hbm := valid bm (by simp)
+      let q := index g bm.1 bm.2 hbm.1 hbm.2
+      obtain ⟨t,ran,values,frame⟩ := row_run g unique s vals inputs bm.1 bm.2 hbm.1 hbm.2
+      have ti : (io g).RegionalInputs t vals :=
+        input_frame g s t vals inputs (fun r address different => frame r address (Or.inl different))
+      obtain ⟨final,ranRest,restValues,restFrame⟩ :=
+        ih (fun other member => valid other (by simp [member])) t ti
+      refine ⟨final,?_,?_,?_⟩
+      · simp only [List.map_cons,runAlgorithmSchedule,ran,Option.bind_some]
+        exact ranRest
+      · intro out member k
+        by_cases done : (batch g out.val,row g out.val)∈rest
+        · exact restValues out done k
+        have atHead : (batch g out.val,row g out.val)=bm := by
+          simpa only [List.mem_cons,done,or_false] using member
+        have sameIndex : out=q := by
+          apply Fin.ext
+          have h := congrArg Prod.fst atHead
+          have h' := congrArg Prod.snd atHead
+          change out.val=bm.1*g.rows+bm.2
+          rw [←h,←h']
+          exact (Nat.div_add_mod' out.val g.rows).symm
+        have untouched : final.mem "out" (outputAddress g out.val k.val)=
+            t.mem "out" (outputAddress g out.val k.val) := by
+          apply restFrame
+          intro other otherMem
+          right
+          intro j equal
+          have ho := valid other (by simp [otherMem])
+          let r := index g other.1 other.2 ho.1 ho.2
+          have eq' : outputAddress g out.val k.val=outputAddress g r.val j.val := by
+            simpa [r,outputAddress,rowAddress] using equal
+          have qr := (unique_coordinates g unique out r k j eq').1
+          apply done
+          simpa [qr,r] using otherMem
+        rw [BlockState.readMem,untouched]
+        change t.readMem "out" (outputAddress g out.val k.val)=target g vals out k
+        exact sameIndex.symm ▸ values k
+      · intro r address outside
+        rw [restFrame r address (fun other member => outside other (by simp [member]))]
+        apply frame
+        simpa [outputAddress,rowAddress] using outside bm (by simp)
 
  theorem complete_run (g : Geometry) (unique : OutputUnique g.parameters)
     (work : Schedule g.parameters) (s : BlockState) (vals : (io g).Ctx)

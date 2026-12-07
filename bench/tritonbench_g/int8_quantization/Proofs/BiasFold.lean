@@ -1,6 +1,7 @@
 import bench.tritonbench_g.int8_quantization.Proofs.IOBindings
 import VeriTile.Triton.Float.ProgramEquivalenceSyntax
 import VeriTile.Triton.Float.ScalarBackend
+import bench.support.FP.PortTable
 
 namespace VeriTile.Bench.Repairs.Int8Quantization.BiasFold
 open VeriTile.Triton FP.Structural Revision002
@@ -121,10 +122,10 @@ def model (rest : Algebra (FP.Value .fp32)) : Algebra (FP.Value .fp32) :=
   FP.Software.scalarFP32 { rest with literal := foldedLiteral rest }
 
 theorem half_times_one : FP.mul .ieeeValue (FP.Value.ofBits .fp32 0x3f000000)
-    (FP.Value.ofBits .fp32 0x3f800000) = FP.Value.ofBits .fp32 0x3f000000 := by decide +kernel
+    (FP.Value.ofBits .fp32 0x3f800000) = FP.Value.ofBits .fp32 0x3f000000 := by kernel_decide
 
 theorem half_times_neg_one : FP.mul .ieeeValue (FP.Value.ofBits .fp32 0x3f000000)
-    (FP.Value.ofBits .fp32 0xbf800000) = FP.Value.ofBits .fp32 0xbf000000 := by decide +kernel
+    (FP.Value.ofBits .fp32 0xbf800000) = FP.Value.ofBits .fp32 0xbf000000 := by kernel_decide
 
 theorem model_signs (rest : Algebra (FP.Value .fp32)) : HalfSigns (model rest) := by
   constructor <;>

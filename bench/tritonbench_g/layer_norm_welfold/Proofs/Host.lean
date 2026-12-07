@@ -32,12 +32,7 @@ def ReturnedCorrect {α : Type} [Inhabited α] (M : Algebra α) (eq32 : α → �
   ret.tensors = (outputTensor a S D, X, meanTensor a S, inverseTensor a S) ∧
   GridEffect M s ret.state X.region W.region Bias.region a.output a.mean a.inverse D last.block last.tree (List.range S)
 
-theorem inverse_view_alias (a : Allocations) (S : Nat) :
-    (inverseTensor a S).region = (inverseBacking a S).region ∧
-    (inverseTensor a S).dtype = .fp32 ∧ (inverseTensor a S).shape = [S,1] ∧
-    (inverseTensor a S).strides = [1,1] ∧ (inverseTensor a S).storageOffset = 0 ∧
-    (∀ row (col : Fin 1), row * 1 + col.val * S = row * 1 + col.val * 1) := by
-  exact ⟨rfl, rfl, rfl, rfl, rfl, fun row col => statistics_reinterpret S row col⟩
+alias inverse_view_alias := VeriTile.Bench.TritonBenchG.FusedLayernormTriton.Whole.inverse_view_alias
 
 theorem host_complete {α : Type} [Inhabited α] (M : Algebra α) (eq32 : α → α → Bool)
     (s : State α) (X W Bias : Tensor) (a : Allocations) (S D : Nat)

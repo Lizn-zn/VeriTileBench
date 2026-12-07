@@ -80,21 +80,21 @@ theorem quantize_weight_bytes (s : Shape) (hs : s.Valid) (a : Arithmetic Word) (
     (quantizeBytes s a order initial scratch).weights (4*(p*s.n+n)+i.val)=
       encode (weightSpec s a order (load initial) p n) i := by
   simp only [quantizeBytes]
-  rw [serialize32_bytes _ _ _ _ (rowMajor_bound _ _ _ _ hp hn),quantize_result s hs a order (load initial) p n hp hn]
+  rw [serialize32_bytes _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hp hn),quantize_result s hs a order (load initial) p n hp hn]
 
 theorem quantize_scale_bytes (s : Shape) (hs : s.Valid) (a : Arithmetic Word) (order : ReductionOrder s.group)
     (initial : Bytes) (scratch : Fin 3 → Nat → Byte) (g n : Nat) (hg : g<s.k/s.group) (hn : n<s.n) (i : Fin 4) :
     (quantizeBytes s a order initial scratch).scales (4*(g*s.n+n)+i.val)=
       encode (scale s a order (load initial) g n) i := by
   simp only [quantizeBytes]
-  rw [serialize32_bytes _ _ _ _ (rowMajor_bound _ _ _ _ hg hn),quantize_scales s hs a order (load initial) g n hn]
+  rw [serialize32_bytes _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hg hn),quantize_scales s hs a order (load initial) g n hn]
 
 theorem quantize_zero_bytes (s : Shape) (hs : s.Valid) (a : Arithmetic Word) (order : ReductionOrder s.group)
     (initial : Bytes) (scratch : Fin 3 → Nat → Byte) (g p : Nat) (hg : g<s.k/s.group) (hp : p<s.n/8) (i : Fin 4) :
     (quantizeBytes s a order initial scratch).zeros (4*(g*(s.n/8)+p)+i.val)=
       encode (zeroSpec s a order (load initial) g p) i := by
   simp only [quantizeBytes]
-  rw [serialize32_bytes _ _ _ _ (rowMajor_bound _ _ _ _ hg hp),quantize_zeros s hs a order (load initial) g p hp]
+  rw [serialize32_bytes _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hg hp),quantize_zeros s hs a order (load initial) g p hp]
 
 theorem quantize_caller_frame (s : Shape) (a : Arithmetic Word) (order : ReductionOrder s.group)
     (initial : Bytes) (scratch : Fin 3 → Nat → Byte) :

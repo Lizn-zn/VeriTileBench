@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.BlockWordExecution
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.BlockWord
 open VeriTile.Bench.TritonBenchG.IntScaledMatmul
 open VeriTile.Triton FP.Structural
@@ -96,26 +97,27 @@ theorem correctness {α : Type} [Inhabited α] (M : Algebra α)
       outputOffset p initial i = outputOffset p initial j → i = j) :
     ∃ final, FP.Structural.exec (backend M) (source p) initial = some final ∧
       Post p initial final (outputValue p initial) := by
-  let start := preludeExecution M p initial
-  obtain ⟨mid, hm, hi⟩ := loopExecution M p hBK initial start.val 0 (by omega)
-    (preludeInvariant M p initial)
-  simp only [Nat.zero_mul] at hm
-  let finish := epilogueExecution M p initial mid hi
-  refine ⟨finish.val, ?_, ?_, ?_⟩
-  · change run (backend M) (source p).surfaceBody initial = some finish.val
-    rw [source_decomposition, run_append, run_append, start.property]
-    have hsingle (s : State α) :
-        run (backend M) [.forRangeDyn "k" (.constNat 0) (.constNat p.inner) (.constNat p.blockInner) (body p)] s =
-          FP.Structural.range (backend M) "k" 0 p.inner p.blockInner (body p) s := by
-      simp [run, step, evalOp_unfold]
-    simp only [Option.bind_some, hsingle, hm]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    exact masked_readback_active _ _ _ _ _ i hi hw
-  · intro r o hframe
-    rw [epilogueMemory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
+  inline_lets =>
+    let start := preludeExecution M p initial
+    obtain ⟨mid, hm, hi⟩ := loopExecution M p hBK initial start.val 0 (by omega)
+      (preludeInvariant M p initial)
+    simp only [Nat.zero_mul] at hm
+    let finish := epilogueExecution M p initial mid hi
+    refine ⟨finish.val, ?_, ?_, ?_⟩
+    · change run (backend M) (source p).surfaceBody initial = some finish.val
+      rw [source_decomposition, run_append, run_append, start.property]
+      have hsingle (s : State α) :
+          run (backend M) [.forRangeDyn "k" (.constNat 0) (.constNat p.inner) (.constNat p.blockInner) (body p)] s =
+            FP.Structural.range (backend M) "k" 0 p.inner p.blockInner (body p) s := by
+        simp [run, step, evalOp_unfold]
+      simp only [Option.bind_some, hsingle, hm]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      exact masked_readback_active _ _ _ _ _ i hi hw
+    · intro r o hframe
+      rw [epilogueMemory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
 
 #axiomsClean loopExecution
 #axiomsClean epilogueExecution

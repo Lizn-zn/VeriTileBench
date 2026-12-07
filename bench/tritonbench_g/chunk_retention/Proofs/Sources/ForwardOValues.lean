@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.ForwardOSource
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.ForwardOSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel
@@ -59,14 +60,15 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale 
     ∃ t, range (engine (withDot M D)) "i_k" 0 c.keyBlocks 1 (parts c scale).body current=some t ∧
       Context M c initial t ∧
         HasAcc c (accumulated M D c initial).1 (accumulated M D c initial).2 t := by
-  let I := fun (_ : Nat) (a : Accum c α) (s : State α) => Context M c initial s ∧ HasAcc c a.1 a.2 s
-  exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c initial)
-    I (fun a s => Context M c initial s ∧ HasAcc c a.1 a.2 s) 0 c.keyBlocks 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D c scale initial s k a.1 a.2 h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : Accum c α) (s : State α) => Context M c initial s ∧ HasAcc c a.1 a.2 s
+    exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c initial)
+      I (fun a s => Context M c initial s ∧ HasAcc c a.1 a.2 s) 0 c.keyBlocks 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D c scale initial s k a.1 a.2 h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 #specNonCircular accumulated avoiding [run,FP.Structural.exec]
 #axiomsClean bodyContext

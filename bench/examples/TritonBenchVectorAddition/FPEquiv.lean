@@ -1,43 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.TritonBenchVectorAddition.IO
-import bench.examples.TritonBenchVectorAddition.Contract
 import bench.examples.TritonBenchVectorAddition.Kernels
-import VeriTile.Triton.Float.RewriteTactics
-import VeriTile.Meta.StatementAudit
 
-/-! TritonBenchVectorAddition: contextual FP equivalence from the shared strict FP32 add_commute.
-The loaded x/y operands must be finite, including masked undefined lanes
-whose arithmetic is evaluated; the store mask is preserved.
-The domain is evaluated at the actual rewrite site; experimental dimensions
-are not restrictions on these symbolic kernels. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.TritonBenchVectorAdditionFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.TritonBenchVectorAddition.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.TritonBenchVectorAddition.Kernels
-open VeriTile Triton FP.Structural FP.GuardedRewrite
 open scoped VeriTile.Spec
+noncomputable section
 
-/-- Finite operands after the original common prefix. -/
-def additionSite (nElements blockSize : Nat) : Site where
-  before := Source.prefixBefore (add_kernel nElements blockSize).surfaceBody "output"
-  shape := [blockSize]
-  left := .ref .real [blockSize] "x"
-  right := .ref .real [blockSize] "y"
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩, ⟨.real, [B], "y"⟩]
+  outputs := [⟨.real, [B], "output"⟩]
+  scratch := []
+  buffers := ["x", "y", "output"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (nElements blockSize : Nat) : Program where
-  kernel := add_kernel nElements blockSize
-  domain := [additionSite nElements blockSize]
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n B : Nat) (_vals : (io α n B).Inputs) : Prop :=
+  True
+end IO.FP
 
-def optimized (nElements blockSize : Nat) : Program :=
-  { original nElements blockSize with kernel := add_commuted_kernel nElements blockSize }
+section
+variable (n B : Nat)
 
-/-- Under the finite-operand contract, every successful run is preserved,
-including all registers and memory; failed surrounding executions also agree. -/
-specification vector_addition_equiv (nElements blockSize : Nat) :
-    original nElements blockSize ≡[([] : Spec.Assumptions FP.GuardedFragment)] optimized nElements blockSize := by
-  split_equiv
-  all_goals solve_fp
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (add_kernel n B)]
+  outputPrecision := [.real]
 
-#print_fp_assumptions vector_addition_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (add_commuted_kernel n B)]
+  outputPrecision := [.real]
 
-end VeriTile.Bench.Examples.TritonBenchVectorAdditionFPEquiv
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n B ≡[R] candidate n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n B R
+end
+
+end
+end VeriTile.Bench.Examples.TritonBenchVectorAddition.RoundedFP

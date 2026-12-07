@@ -1,19 +1,16 @@
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_FP4Bits
 import VeriTile.Triton.Core.Reshape
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.TritonBenchG.Fp4ToBf16.FPValue
 open VeriTile.Triton
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 
-private theorem flatMap_length {α β : Type} (l : List α) (f : α → List β)
-    (k : Nat) (h : ∀ a ∈ l, (f a).length = k) : (l.flatMap f).length = l.length*k := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    simp only [List.flatMap_cons, List.length_append, List.length_cons]
-    rw [h a (by simp), ih (by intro a ha; exact h a (by simp [ha]))]
-    simp [Nat.add_mul, Nat.add_comm]
+private alias flatMap_length := VeriTile.Bench.Lemmas.Numerics.flatMap_length_const
 
 private theorem flatMap_get {α β : Type} (l : List α) (f : α → List β)
     (k : Nat) (h : ∀ a ∈ l, (f a).length = k)

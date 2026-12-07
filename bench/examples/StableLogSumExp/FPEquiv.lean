@@ -1,59 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.StableLogSumExp.IO
-import bench.examples.StableLogSumExp.Contract
 import bench.examples.StableLogSumExp.Kernels
-import bench.examples.StableLogSumExp.Proofs.FP
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
 
-/-!
-FP equivalence of optimizedLSEKernel and the unchanged directLSEKernel in
-Kernels.lean. Both use tl.log and libdevice.exp and store a scalar bf16 result.
-The conditional optimized preserves the product-log fallback near one and
-the log-exp fallback near zero and outside the cancellation interval.
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-The contract records the finite/positive/nonzero intermediate operands used
-by the scalar derivation, an arbitrary shared reduction schedule, and support
-for fp32 comparisons. Branch outcomes are unrestricted. The row length is
-symbolic. The specification includes successful execution and a memory frame.
+set_option linter.unusedVariables false
 
-Proofs/Unconditional.lean retains a scalar countermodel showing why the
-fallback branches cannot be removed under the admitted numerical rules.
--/
-
-noncomputable section
-namespace VeriTile.Bench.Examples.StableLogSumExpFPEquiv
+namespace VeriTile.Bench.Examples.StableLogSumExp.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.StableLogSumExp.Kernels
-open VeriTile Triton
-open StableLogSumExpFPContract
 open scoped VeriTile.Spec
-open StableLogSumExpFPExecution
-open SoftmaxStableFPContract (rowExpressions center rowPlan)
-open _root_.VeriTile.Triton.FP.Equational (Schedules)
-open FP.GuardExpression
+noncomputable section
 
-/-- Reference kernel under the common FP contract. Both programs use these
-numerical-domain checks and comparison requirements; only the optimized
-source uses the comparisons, and either Boolean result is allowed. -/
-def original (x y : RegionName) (B : Nat) : FP.Kernel₁ where
-  io := directIO x y B
-  profile := FP.fp32
-  domain := requirements x B
-  comparisons := [.lt .fp32 .real, .le .fp32 .real]
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩]
+  outputs := [⟨.bf16, [1], "y"⟩]
+  scratch := []
+  buffers := ["x", "y"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- Same IO layout, precision and preconditions, with the optimized source. -/
-def optimized (x y : RegionName) (B : Nat) : FP.Kernel₁ :=
-  { original x y B with io := optimizedIO x y B }
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (B : Nat) (_vals : (io α B).Inputs) : Prop :=
+  0 < B
+end IO.FP
 
-/-- Actual source-to-source equivalence from the fixed strict scalar theory
-and the numerical relaxations in `R`, including the conditional log rules. -/
-specification logsumexp_equiv (B : Nat) (hB : 0 < B) (R : FP.LogSumExp.Rules) :
-    optimized "x" "y" B ≡[R] original "x" "y" B := by
-  apply Spec.FloatingPoint.ofNumerical (lhs := optimized "x" "y" B)
-    (rhs := original "x" "y" B) (structural := fun _ _ => False) rfl rfl
-  exact candidate_equivalent B hB R
+section
+variable (B : Nat)
 
-#print_fp_assumptions logsumexp_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (direct_log_sum_expKernel "x" "y" B)]
+  outputPrecision := [.bf16]
 
-end VeriTile.Bench.Examples.StableLogSumExpFPEquiv
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (guarded_log_sum_expKernel "x" "y" B)]
+  outputPrecision := [.bf16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original B ≡[R] candidate B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem B R
+end
+
+end
+end VeriTile.Bench.Examples.StableLogSumExp.RoundedFP

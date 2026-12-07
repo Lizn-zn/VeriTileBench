@@ -2,6 +2,7 @@ import bench.tritonbench_g.diag_ssm_triton.Proofs.ForwardTransport
 import bench.tritonbench_g.diag_ssm_triton.Proofs.SignedRealLoop
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_ForwardIO
 import VeriTile.Triton.Memory.TraceProofs
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.RealForwardSafety
 open VeriTile.Triton ForwardTransport
@@ -83,32 +84,33 @@ theorem body_safe (p : ForwardLayout) (base : BlockState) (length n : Nat) (boun
 
 theorem trace_safe (p : ForwardLayout) (length : Nat) (u : BlockState) (bounds : RegionBounds)
     (hb : ForwardIO.Bounds p u length bounds) : (source p length).TraceSafe bounds u := by
-  unfold Kernel.TraceSafe
-  rw [source_code]
-  apply TraceProofs.append_safe _ u (prefix_safe p length u bounds hb)
-  intro a he
-  have arun := (setup p length u).property
-  have same : a=(setup p length u).val := Option.some.inj (he.symm.trans arun)
-  subst a
-  refine Stmt.TraceSafeList.cons_intro ?_ (fun _ _ => Stmt.TraceSafeList.nil_intro)
-  simp only [Stmt.TraceSafe,Op.SafeAt.eq_def,true_and,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
-  let P := fun a=>∃ b, Related p u a b
-  have hs := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.safe bounds "t" length (body p) P ?_ ?_
-    0 (Nat.zero_le _) _ ⟨_,setup_related p length u⟩
-  · simpa only [Nat.cast_zero] using hs
-  · intro n a bound ha
-    obtain ⟨b,related⟩:=ha
-    exact body_safe p u length n bound a b related bounds hb
-  · intro n a next bound ha he
-    obtain ⟨b,related⟩:=ha
-    obtain ⟨carried,hca,hcb⟩:=related.carried
-    obtain ⟨transition,hla,hlb⟩:=related.transition
-    let sa:=sourceNext p u n a carried transition related.sourceColumns related.sourceMask hca hla
-    let sb:=modelNext p u n b carried transition related.modelColumns related.modelMask hcb hlb
-    have observed := next_related p u n a b carried transition related hca hcb hla hlb
-    have same : next=sa.val := Option.some.inj (he.symm.trans sa.property)
-    subst next
-    exact ⟨sb.val,observed⟩
+  inline_lets =>
+    unfold Kernel.TraceSafe
+    rw [source_code]
+    apply TraceProofs.append_safe _ u (prefix_safe p length u bounds hb)
+    intro a he
+    have arun := (setup p length u).property
+    have same : a=(setup p length u).val := Option.some.inj (he.symm.trans arun)
+    subst a
+    refine Stmt.TraceSafeList.cons_intro ?_ (fun _ _ => Stmt.TraceSafeList.nil_intro)
+    simp only [Stmt.TraceSafe,Op.SafeAt.eq_def,true_and,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
+    let P := fun a=>∃ b, Related p u a b
+    have hs := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.safe bounds "t" length (body p) P ?_ ?_
+      0 (Nat.zero_le _) _ ⟨_,setup_related p length u⟩
+    · simpa only [Nat.cast_zero] using hs
+    · intro n a bound ha
+      obtain ⟨b,related⟩:=ha
+      exact body_safe p u length n bound a b related bounds hb
+    · intro n a next bound ha he
+      obtain ⟨b,related⟩:=ha
+      obtain ⟨carried,hca,hcb⟩:=related.carried
+      obtain ⟨transition,hla,hlb⟩:=related.transition
+      let sa:=sourceNext p u n a carried transition related.sourceColumns related.sourceMask hca hla
+      let sb:=modelNext p u n b carried transition related.modelColumns related.modelMask hcb hlb
+      have observed := next_related p u n a b carried transition related hca hcb hla hlb
+      have same : next=sa.val := Option.some.inj (he.symm.trans sa.property)
+      subst next
+      exact ⟨sb.val,observed⟩
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

@@ -2,6 +2,10 @@ import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
 import VeriTile.Triton.Semantics.WholeReduction
 import VeriTile.Triton.Semantics.BlockPadding
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Partial real execution lemmas and masked mathematical accessors.
 
@@ -858,13 +862,7 @@ noncomputable def cbdDkTile (s : BlockState) (v dh : RegionName)
   Tile.mat fun r e =>
     some (dkAcc s v dh s_v_h s_v_t s_h_h s_h_t T K V BT BK BV NT r.val e.val)
 
-/-- A `WithBot ℝ` sum of `some`s is the `some` of the `ℝ` sum. -/
-private theorem cbd_coe_sum1 {n : Nat} (f : Fin n → ℝ) :
-    (@Finset.sum (Fin n) (WithBot ℝ) _ Finset.univ fun e => (some (f e) : WithBot ℝ))
-      = some (∑ e : Fin n, f e) := by
-  show (Finset.univ.sum fun e => ((f e : ℝ) : WithBot ℝ)) = _
-  rw [← WithBot.coe_sum]
-  rfl
+private alias cbd_coe_sum1 := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some_apply
 
 /-- A `WithBot ℝ` double sum of pointwise products collapses to the `ℝ` double sum.
 The real flattening identity exposes these two mathematical index sums. -/

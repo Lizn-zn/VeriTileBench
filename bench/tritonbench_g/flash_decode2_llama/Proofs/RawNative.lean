@@ -62,11 +62,11 @@ theorem carry_shape (s : State Term) (masked : Bool) (H S D BD n : Nat) :
     ∀ k,accumulatorShape (shape ((values algebra s masked H S D BD n).a k))=Bool.true := by
   cases n <;> simp [values,FlashDecode2.initial,zero,next,add,FlashDecode2.mul,algebra,shape,accumulatorShape]
 
-theorem max_term (a b : Term) : maximum algebra a b=.binary (some .fp32) .real .max a b := rfl
-theorem sub_term (a b : Term) : sub algebra a b=.binary (some .fp32) .real .sub a b := rfl
-theorem mul_term (a b : Term) : FlashDecode2.mul algebra a b=.binary (some .fp32) .real .mul a b := rfl
-theorem add_term (a b : Term) : add algebra a b=.binary (some .fp32) .real .add a b := rfl
-theorem exp_term (a : Term) : exponential algebra a=.unary (some .fp32) .exp a := rfl
+alias max_term := VeriTile.Bench.Repairs.FlashDecode2Llama.KernelNative.max_term
+alias sub_term := VeriTile.Bench.Repairs.FlashDecode2Llama.KernelNative.sub_term
+alias mul_term := VeriTile.Bench.Repairs.FlashDecode2Llama.KernelNative.mul_term
+alias add_term := VeriTile.Bench.Repairs.FlashDecode2Llama.KernelNative.add_term
+alias exp_term := VeriTile.Bench.Repairs.FlashDecode2Llama.KernelNative.exp_term
 
 theorem eval_max (p : Ops) (g : KernelInterface.Geometry) (a b : Term) :
     eval (lower p) (schedule g) (.binary (some .fp32) .real .max a b)=

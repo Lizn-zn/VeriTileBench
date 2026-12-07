@@ -1,4 +1,8 @@
 import bench.tritonbench_g.fifth_order_sph_harmonics.Proofs.Contract
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Native
 set_option maxHeartbeats 3000000
@@ -21,8 +25,7 @@ theorem lane_bounds (n b width col pid lane : Nat)
   norm_num at grid ⊢
   exact ⟨by omega,by omega,by omega⟩
 
-theorem signed64 (n : Nat) (bound : n<2^63) : (BitVec.ofNat 64 n).toInt=(n : Int) :=
-  BitVec.toInt_ofInt_eq_self (w:=64) (n:=(n : Int)) (by decide) (by omega) (by norm_num;omega)
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_pow63
 
 theorem widened (n : Nat) (bound : n<2^31) :
     (BitVec.ofNat 32 n).signExtend 64=BitVec.ofNat 64 n := by

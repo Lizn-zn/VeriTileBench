@@ -1,5 +1,6 @@
 import bench.tritonbench_g.diag_ssm_triton.Proofs.BackwardFinal
 import bench.tritonbench_g.diag_ssm_triton.Proofs.FlatBackwardTransport
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.FlatBackwardFinal
 open VeriTile.Triton FlatBackwardTransport
 open BackwardTransport (Related columns mask)
@@ -89,27 +90,28 @@ theorem runs_related (A : FlatAlloc) (p : BackwardLayout) (length : Nat) (u : Bl
     ∃ a b, exec (source A p length) u=some a ∧
       exec (A.flattenKernel (RealReference.diag_ssm_backward_kernel p.s p.l p.y p.gs p.gx p.gl p.gy
         length p.batch p.dim p.B).toAlgKernel) u=some b ∧ a.ObsAgree b := by
-  let a0:=setup A p length u
-  let b0:=modelSetup A p u
-  have initial : Related p u a0.val b0.val := setup_related A p length u
-  obtain ⟨a,b,ha,hb,related⟩:=loop_related A p u length 0 (Nat.zero_le _) a0.val b0.val initial
-  simp only [Nat.cast_zero] at ha
-  obtain ⟨carried,hca,hcb⟩:=related.carried
-  obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
-  let lastA:=sourceLast A p length u a carried accumulated related.sourceColumns related.sourceMask hca hga
-  let lastB:=modelLast A p u b carried accumulated related.modelColumns related.modelMask hcb hgb
-  have observed : lastA.val.ObsAgree lastB.val := last_related A p length u a b carried accumulated related hca hcb hga hgb
-  refine ⟨lastA.val,lastB.val,?_,?_,observed⟩
-  · unfold exec
-    rw [source_code,ProgramRewrite.append,ProgramRewrite.append,a0.property]
-    simp only [FlatAlloc.flattenKernel,FlatAlloc.flattenStmts,FlatAlloc.flattenStmt,FlatAlloc.flattenOp,FlatAlloc.flattenAccess,FlatAlloc.flattenMask,FlatAlloc.shiftBroadcast,stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
-    rw [ha]
-    simpa only [Option.bind_some] using lastA.property
-  · unfold exec
-    change stepStmts (A.flattenStmts (RealReference.diag_ssm_backward_kernel p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B).toAlgKernel.body) u=some lastB.val
-    rw [RealReference.diag_ssm_backward_kernel_toAlg_body]
-    simp only [RealReference.diagSsmBackwardProjectedBody,FlatAlloc.flattenStmts_append,FlatAlloc.flattenKernel,FlatAlloc.flattenStmts,FlatAlloc.flattenStmt,FlatAlloc.flattenOp,FlatAlloc.flattenAccess,FlatAlloc.flattenMask,FlatAlloc.shiftBroadcast,ProgramRewrite.append,b0.property,
-      stepStmts,stepStmt,Option.bind_some,hb,lastB.property]
+  inline_lets =>
+    let a0:=setup A p length u
+    let b0:=modelSetup A p u
+    have initial : Related p u a0.val b0.val := setup_related A p length u
+    obtain ⟨a,b,ha,hb,related⟩:=loop_related A p u length 0 (Nat.zero_le _) a0.val b0.val initial
+    simp only [Nat.cast_zero] at ha
+    obtain ⟨carried,hca,hcb⟩:=related.carried
+    obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
+    let lastA:=sourceLast A p length u a carried accumulated related.sourceColumns related.sourceMask hca hga
+    let lastB:=modelLast A p u b carried accumulated related.modelColumns related.modelMask hcb hgb
+    have observed : lastA.val.ObsAgree lastB.val := last_related A p length u a b carried accumulated related hca hcb hga hgb
+    refine ⟨lastA.val,lastB.val,?_,?_,observed⟩
+    · unfold exec
+      rw [source_code,ProgramRewrite.append,ProgramRewrite.append,a0.property]
+      simp only [FlatAlloc.flattenKernel,FlatAlloc.flattenStmts,FlatAlloc.flattenStmt,FlatAlloc.flattenOp,FlatAlloc.flattenAccess,FlatAlloc.flattenMask,FlatAlloc.shiftBroadcast,stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
+      rw [ha]
+      simpa only [Option.bind_some] using lastA.property
+    · unfold exec
+      change stepStmts (A.flattenStmts (RealReference.diag_ssm_backward_kernel p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B).toAlgKernel.body) u=some lastB.val
+      rw [RealReference.diag_ssm_backward_kernel_toAlg_body]
+      simp only [RealReference.diagSsmBackwardProjectedBody,FlatAlloc.flattenStmts_append,FlatAlloc.flattenKernel,FlatAlloc.flattenStmts,FlatAlloc.flattenStmt,FlatAlloc.flattenOp,FlatAlloc.flattenAccess,FlatAlloc.flattenMask,FlatAlloc.shiftBroadcast,ProgramRewrite.append,b0.property,
+        stepStmts,stepStmt,Option.bind_some,hb,lastB.property]
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

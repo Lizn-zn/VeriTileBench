@@ -1,5 +1,9 @@
 import bench.tritonbench_g.fused_activation.Proofs.Mathematical_Kernels
 import VeriTile.Triton
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.FusedActivation
 open VeriTile.Triton
@@ -220,8 +224,6 @@ theorem fused_add_mul_activation_kernel_flattenOk
 
 set_option maxHeartbeats 3000000
 
-private theorem optional_add_comm (a b : Option ℝ) :
-    Option.map₂ (fun x y => x + y) a b = Option.map₂ (fun x y => x + y) b a :=
-  Option.map₂_comm add_comm
+private alias optional_add_comm := VeriTile.Bench.Lemmas.Numerics.option_map₂_add_comm
 
 end VeriTile.Bench.TritonBenchG.FusedActivation

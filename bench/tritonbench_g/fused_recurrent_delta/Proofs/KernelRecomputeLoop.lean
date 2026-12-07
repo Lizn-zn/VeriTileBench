@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelRecomputeReferenceMemory
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.KernelRecomputeLoop
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite KernelProgram KernelRegisters KernelBackwardRegisters
 open KernelRecomputeReferenceMemory (carry)
@@ -18,19 +19,20 @@ theorem iteration (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv 
     (inv : Holds M s f scale bh iv initial n u) :
     ∃ v,run (engine M) (second s f scale).body u=some v ∧
       Holds M s f scale bh iv initial (n+1) v := by
-  let h := carry M s f bh iv initial n
-  let result := KernelBackwardStep.recompute M s f scale bh iv n h u inv.regs
-  obtain ⟨next,dk,dq⟩ := KernelRecomputeReferenceMemory.step_values M s f scale bh iv initial u n inv.memory
-  refine ⟨result.val,result.property,⟨by omega,?_,?_⟩⟩
-  · simpa only [h,next] using KernelRecomputeValues.registers M s f scale bh iv n h u inv.regs
-  · change (KernelBackwardStep.recompute M s f scale bh iv n h u inv.regs).val.mem=_
-    rw [KernelRecomputeMemory.memory]
-    dsimp only [h] at *
-    rw [dk,dq]
-    unfold KernelRecomputeReferenceMemory.memory KernelBackwardMemory.keyStore
-    apply KernelStore.masked_mem
-    apply KernelStore.masked_mem
-    exact inv.memory
+  inline_lets =>
+    let h := carry M s f bh iv initial n
+    let result := KernelBackwardStep.recompute M s f scale bh iv n h u inv.regs
+    obtain ⟨next,dk,dq⟩ := KernelRecomputeReferenceMemory.step_values M s f scale bh iv initial u n inv.memory
+    refine ⟨result.val,result.property,⟨by omega,?_,?_⟩⟩
+    · simpa only [h,next] using KernelRecomputeValues.registers M s f scale bh iv n h u inv.regs
+    · change (KernelBackwardStep.recompute M s f scale bh iv n h u inv.regs).val.mem=_
+      rw [KernelRecomputeMemory.memory]
+      dsimp only [h] at *
+      rw [dk,dq]
+      unfold KernelRecomputeReferenceMemory.memory KernelBackwardMemory.keyStore
+      apply KernelStore.masked_mem
+      apply KernelStore.masked_mem
+      exact inv.memory
 
 theorem bind_holds (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat)
     (initial : State α) (n : Nat) (u : State α) (inv : Holds M s f scale bh iv initial n u) :

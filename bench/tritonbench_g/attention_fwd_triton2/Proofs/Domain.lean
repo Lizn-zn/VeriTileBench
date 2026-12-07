@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_fwd_triton2.Proofs.Engine
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionFwdTriton2.Whole001.Whole
 open VeriTile.Triton Source
 
@@ -63,11 +67,9 @@ theorem sourceintegerbounds (p : Parameters) (g : Guard p)
     (lt_trans (stride_term_lt p s hs) g.signed)
   exact ⟨bound,by omega,by exact_mod_cast bound⟩
 
-theorem query_lane_bound (N pid r : Nat) (hp : pid<(N+127)/128) (hr : r<128) :
-    pid*128+r<N+128 := by omega
+alias query_lane_bound := VeriTile.Bench.Lemmas.IndexBounds.block_lane_lt_padded_128
 
-theorem loop_lane_bound (N start n : Nat) (hs : start<N) (hn : n<128) :
-    start+n<N+128 ∧ start+64<N+128 := by omega
+alias loop_lane_bound := VeriTile.Bench.Lemmas.IndexBounds.loop_lane_lt_padded_128
 
 theorem head_decode (p : Parameters) (hz : Nat) (hhz : hz<p.batches*p.heads) :
     0<p.heads ∧ hz/p.heads<p.batches ∧ hz%p.heads<p.heads := by

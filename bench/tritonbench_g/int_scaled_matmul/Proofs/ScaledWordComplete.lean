@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.ScaledWordExecution
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.ScaledWord
 open VeriTile.Bench.TritonBenchG.IntScaledMatmul
 open VeriTile.Triton FP.Structural FP.IntegerConversion
@@ -16,48 +17,49 @@ theorem loopExecution (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word 
     (h : Invariant p initial k current) :
     ∃ final, FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner
       (body p) current=some final ∧ OutputReady p initial final := by
-  have finished (k : Nat) (current : State Word) (hk : k≤p.steps)
-      (h : Invariant p initial k current) (stopped : p.inner≤k*p.blockInner) : OutputReady p initial current := by
-    have equal : accumulation p initial p.steps=accumulation p initial k := by
-      funext i
-      exact stopped_accumulation p initial heven k hk stopped i
-    exact ⟨h.memory,h.undefined,h.pidm,h.pidn,by simpa only [equal] using h.acc,h.rows,h.columns⟩
-  have aux : ∀ n k (current : State Word),p.steps-k=n → k≤p.steps →
-      Invariant p initial k current →
-      ∃ final, FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner
-        (body p) current=some final ∧ OutputReady p initial final := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih=>
-      intro k current hn hk h
-      by_cases zero : p.blockInner=0
-      · refine ⟨current,?_,finished k current hk h ?_⟩
-        · rw [FP.Structural.rangeInt,if_pos zero]
-        · simpa [zero] using cover
-      by_cases live : Revision001.ScaledWord.mirror p k<0
-      · have active : k*p.blockInner<p.inner := by
-          have hx : (k*p.blockInner:Int)<(p.inner:Int) := by
-            simpa only [Revision001.ScaledWord.mirror,sub_lt_zero] using live
-          exact_mod_cast hx
-        have less : k<p.steps := by
-          by_contra hn
-          have le:=Nat.mul_le_mul_right p.blockInner (Nat.le_of_not_gt hn)
-          omega
-        let next:=bodyExecution rest cfg u p initial current k h
-        have nextInvariant:=bodyInvariant rest cfg u p initial current k h
-        obtain ⟨final,ran,ready⟩ := ih (p.steps-(k+1)) (by omega) (k+1) next.val rfl (by omega) nextInvariant
-        refine ⟨final,?_,ready⟩
-        rw [FP.Structural.rangeInt,if_neg zero,if_pos live,next.property]
-        have step : Revision001.ScaledWord.mirror p k+(p.blockInner:Int)=Revision001.ScaledWord.mirror p (k+1) := by
-          simp [Revision001.ScaledWord.mirror,Nat.add_mul]
-          ring
-        simpa only [step] using ran
-      · refine ⟨current,?_,finished k current hk h ?_⟩
-        · rw [FP.Structural.rangeInt,if_neg zero,if_neg live]
-        · have hx : (p.inner:Int)≤(k*p.blockInner:Int) := by
-            simpa only [Revision001.ScaledWord.mirror,not_lt,sub_nonneg] using live
-          exact_mod_cast hx
-  exact aux _ _ _ rfl hk h
+  inline_lets =>
+    have finished (k : Nat) (current : State Word) (hk : k≤p.steps)
+        (h : Invariant p initial k current) (stopped : p.inner≤k*p.blockInner) : OutputReady p initial current := by
+      have equal : accumulation p initial p.steps=accumulation p initial k := by
+        funext i
+        exact stopped_accumulation p initial heven k hk stopped i
+      exact ⟨h.memory,h.undefined,h.pidm,h.pidn,by simpa only [equal] using h.acc,h.rows,h.columns⟩
+    have aux : ∀ n k (current : State Word),p.steps-k=n → k≤p.steps →
+        Invariant p initial k current →
+        ∃ final, FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner
+          (body p) current=some final ∧ OutputReady p initial final := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | h n ih=>
+        intro k current hn hk h
+        by_cases zero : p.blockInner=0
+        · refine ⟨current,?_,finished k current hk h ?_⟩
+          · rw [FP.Structural.rangeInt,if_pos zero]
+          · simpa [zero] using cover
+        by_cases live : Revision001.ScaledWord.mirror p k<0
+        · have active : k*p.blockInner<p.inner := by
+            have hx : (k*p.blockInner:Int)<(p.inner:Int) := by
+              simpa only [Revision001.ScaledWord.mirror,sub_lt_zero] using live
+            exact_mod_cast hx
+          have less : k<p.steps := by
+            by_contra hn
+            have le:=Nat.mul_le_mul_right p.blockInner (Nat.le_of_not_gt hn)
+            omega
+          let next:=bodyExecution rest cfg u p initial current k h
+          have nextInvariant:=bodyInvariant rest cfg u p initial current k h
+          obtain ⟨final,ran,ready⟩ := ih (p.steps-(k+1)) (by omega) (k+1) next.val rfl (by omega) nextInvariant
+          refine ⟨final,?_,ready⟩
+          rw [FP.Structural.rangeInt,if_neg zero,if_pos live,next.property]
+          have step : Revision001.ScaledWord.mirror p k+(p.blockInner:Int)=Revision001.ScaledWord.mirror p (k+1) := by
+            simp [Revision001.ScaledWord.mirror,Nat.add_mul]
+            ring
+          simpa only [step] using ran
+        · refine ⟨current,?_,finished k current hk h ?_⟩
+          · rw [FP.Structural.rangeInt,if_neg zero,if_neg live]
+          · have hx : (p.inner:Int)≤(k*p.blockInner:Int) := by
+              simpa only [Revision001.ScaledWord.mirror,not_lt,sub_nonneg] using live
+            exact_mod_cast hx
+    exact aux _ _ _ rfl hk h
 
 def epilogueExecution (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (p : Parameters) (initial current : State Word)
@@ -131,20 +133,21 @@ theorem executionMemory (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Wor
     (cover : p.inner≤p.steps*p.blockInner) (initial : State Word) (hd : InputDefined cfg p initial) :
     ∃ final, FP.Structural.exec (backend rest cfg u) (source p) initial = some final ∧
       final.mem = (written cfg p initial).mem := by
-  let start := preludeExecution rest cfg u p initial
-  obtain ⟨mid, hm, hi⟩ := loopExecution rest cfg u p heven cover initial start.val 0 (by omega)
-    (preludeInvariant rest cfg u p initial)
-  let finish := epilogueExecution rest cfg u p initial mid hi
-  refine ⟨finish.val, ?_, epilogueMemory rest cfg u p initial mid hi hd⟩
-  change run (backend rest cfg u) (source p).surfaceBody initial = some finish.val
-  rw [show (source p).surfaceBody = prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p from rfl,
-    run_append, run_append, start.property]
-  have hsingle (s : State Word) :
-      run (backend rest cfg u) [Revision001.ScaledWord.statement p] s =
-        FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p 0) 0 p.blockInner (body p) s := by
-    simpa [run] using Revision001.ScaledWord.statement_step (backend rest cfg u) p s
-  simp only [Option.bind_some, hsingle, hm]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution rest cfg u p initial
+    obtain ⟨mid, hm, hi⟩ := loopExecution rest cfg u p heven cover initial start.val 0 (by omega)
+      (preludeInvariant rest cfg u p initial)
+    let finish := epilogueExecution rest cfg u p initial mid hi
+    refine ⟨finish.val, ?_, epilogueMemory rest cfg u p initial mid hi hd⟩
+    change run (backend rest cfg u) (source p).surfaceBody initial = some finish.val
+    rw [show (source p).surfaceBody = prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p from rfl,
+      run_append, run_append, start.property]
+    have hsingle (s : State Word) :
+        run (backend rest cfg u) [Revision001.ScaledWord.statement p] s =
+          FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p 0) 0 p.blockInner (body p) s := by
+      simpa [run] using Revision001.ScaledWord.statement_step (backend rest cfg u) p s
+    simp only [Option.bind_some, hsingle, hm]
+    exact finish.property
 
 theorem correctness (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (p : Parameters) (heven : p.even=Bool.true → p.inner=p.steps*p.blockInner)

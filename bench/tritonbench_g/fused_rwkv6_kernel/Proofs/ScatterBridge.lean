@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.Context
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.FusedRwkv6Kernel_Execution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.Source
 open VeriTile Triton FP.Structural FusedRwkv6Kernel
@@ -47,16 +48,17 @@ theorem region_ht (r : FusedRwkv6Kernel.Region) : regionName r="ht" ↔ r=.ht :=
 theorem row_hit (c : Shape) (s : State α) (n : Nat) (r : FusedRwkv6Kernel.Region) (b : Nat) :
     (∃ i∈TileShape.allIndices [c.BV],valueMask c s i.1=Bool.true ∧ regionName r="o" ∧
       b=outputBase c s i.1+visit c n*c.V) ↔ PartialWrite c (program s) n r b := by
-  constructor
-  · rintro ⟨i,_,ha,hr,hb⟩
-    refine ⟨(region_o r).mp hr,i.1.val,i.1.isLt,?_,?_⟩
-    · simpa [valueMask,valueIndex,program] using ha
-    · exact hb.trans (output_address c s n i)
-  · rintro ⟨hr,l,hl,ha,hb⟩
-    let i : TileIndex [c.BV] := (⟨l,hl⟩,())
-    refine ⟨i,TileShape.mem_allIndices _ i,?_,(region_o r).mpr hr,?_⟩
-    · simpa [valueMask,valueIndex,program,i] using ha
-    · exact hb.trans (output_address c s n i).symm
+  inline_lets =>
+    constructor
+    · rintro ⟨i,_,ha,hr,hb⟩
+      refine ⟨(region_o r).mp hr,i.1.val,i.1.isLt,?_,?_⟩
+      · simpa [valueMask,valueIndex,program] using ha
+      · exact hb.trans (output_address c s n i)
+    · rintro ⟨hr,l,hl,ha,hb⟩
+      let i : TileIndex [c.BV] := (⟨l,hl⟩,())
+      refine ⟨i,TileShape.mem_allIndices _ i,?_,(region_o r).mpr hr,?_⟩
+      · simpa [valueMask,valueIndex,program,i] using ha
+      · exact hb.trans (output_address c s n i).symm
 
 /-- Readback of the actual DSL row scatter equals the already-proved logical
 masked store once the reduction primitive has been instantiated. -/

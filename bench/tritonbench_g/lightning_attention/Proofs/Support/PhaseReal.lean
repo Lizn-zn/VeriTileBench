@@ -1,5 +1,6 @@
 import bench.tritonbench_g.lightning_attention.Proofs.Support.PhaseRealTiles
 import bench.tritonbench_g.lightning_attention.Proofs.Support.PhasePrograms
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LightningAttention.KernelOnly.Real
 open VeriTile Triton FP.Structural
 noncomputable section
@@ -10,58 +11,62 @@ theorem forward_output (d : Host.Dimensions) (hc : Host.Contract d) (m : Memory 
     afterForward d m "output" (head.val*d.N*d.E+time.val*d.E+feature.val)=
       .mk .real (Target.output (logicalQ d.parameters head.val m) (logicalK d.parameters head.val m)
         (logicalV d.parameters head.val m) time feature) := by
-  let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
-  let t : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
-  let channel := feature.val/d.BM
-  let c : Fin d.BM := ⟨feature.val%d.BM,Nat.mod_lt _ (Host.bm_positive d hc)⟩
-  let pid : PID := ⟨head.val,channel⟩
-  let i : TileIndex [64,d.BM] := (t,c,())
-  have ht : n.val*64+t.val=time.val := by simpa only [n,t,Nat.mul_comm] using Nat.div_add_mod time.val 64
-  have hf : channel*d.BM+c.val=feature.val := by simpa only [channel,c,Nat.mul_comm] using Nat.div_add_mod feature.val d.BM
-  have htime : n.val*64+i.1.val<d.N := by change n.val*64+t.val<d.N;rw [ht];exact time.isLt
-  have h := forward_output_tile d hc m pid ⟨head.isLt,channel_owner d hc feature⟩ n i htime
-  rw [Geometry.fwd_address] at h
-  dsimp only [pid,i,Host.Dimensions.parameters] at h
-  simpa [ht,hf,Geometry.dense,Nat.add_mul,Nat.add_assoc] using h
+  inline_lets =>
+    let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
+    let t : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
+    let channel := feature.val/d.BM
+    let c : Fin d.BM := ⟨feature.val%d.BM,Nat.mod_lt _ (Host.bm_positive d hc)⟩
+    let pid : PID := ⟨head.val,channel⟩
+    let i : TileIndex [64,d.BM] := (t,c,())
+    have ht : n.val*64+t.val=time.val := by simpa only [n,t,Nat.mul_comm] using Nat.div_add_mod time.val 64
+    have hf : channel*d.BM+c.val=feature.val := by simpa only [channel,c,Nat.mul_comm] using Nat.div_add_mod feature.val d.BM
+    have htime : n.val*64+i.1.val<d.N := by change n.val*64+t.val<d.N;rw [ht];exact time.isLt
+    have h := forward_output_tile d hc m pid ⟨head.isLt,channel_owner d hc feature⟩ n i htime
+    rw [Geometry.fwd_address] at h
+    dsimp only [pid,i,Host.Dimensions.parameters] at h
+    simpa [ht,hf,Geometry.dense,Nat.add_mul,Nat.add_assoc] using h
 
 theorem backward_query (d : Host.Dimensions) (hc : Host.Contract d) (m : Memory ℝ)
     (head : Fin (d.B*d.H)) (time : Fin d.N) (feature : Fin d.D) :
     backwardMemory d m "queryGradient" (head.val*d.N*d.D+time.val*d.D+feature.val)=
       .mk .real (Target.dq (logicalK d.parameters head.val m) (logicalV d.parameters head.val m)
         (logicalG d.parameters head.val m) time feature) := by
-  let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
-  let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
-  have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
-  have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
-  have h := backward_query_tile d hc m head.val head.isLt n (lane,feature,()) htime
-  dsimp only at h
-  simpa only [ht] using h
+  inline_lets =>
+    let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
+    let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
+    have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
+    have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
+    have h := backward_query_tile d hc m head.val head.isLt n (lane,feature,()) htime
+    dsimp only at h
+    simpa only [ht] using h
 
 theorem backward_key (d : Host.Dimensions) (hc : Host.Contract d) (m : Memory ℝ)
     (head : Fin (d.B*d.H)) (time : Fin d.N) (feature : Fin d.D) :
     backwardMemory d m "keyGradient" (head.val*d.N*d.D+time.val*d.D+feature.val)=
       .mk .real (Target.dk (logicalQ d.parameters head.val m) (logicalV d.parameters head.val m)
         (logicalG d.parameters head.val m) time feature) := by
-  let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
-  let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
-  have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
-  have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
-  have h := backward_key_tile d hc m head.val head.isLt n (feature,lane,()) htime
-  dsimp only at h
-  simpa only [ht] using h
+  inline_lets =>
+    let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
+    let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
+    have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
+    have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
+    have h := backward_key_tile d hc m head.val head.isLt n (feature,lane,()) htime
+    dsimp only at h
+    simpa only [ht] using h
 
 theorem backward_value (d : Host.Dimensions) (hc : Host.Contract d) (m : Memory ℝ)
     (head : Fin (d.B*d.H)) (time : Fin d.N) (feature : Fin d.E) :
     backwardMemory d m "valueGradient" (head.val*d.N*d.E+time.val*d.E+feature.val)=
       .mk .real (Target.dv (logicalQ d.parameters head.val m) (logicalK d.parameters head.val m)
         (logicalG d.parameters head.val m) time feature) := by
-  let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
-  let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
-  have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
-  have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
-  have h := backward_value_tile d hc m head.val head.isLt n (lane,feature,()) htime
-  dsimp only at h
-  simpa only [ht] using h
+  inline_lets =>
+    let n : Fin d.NT := ⟨time.val/64,time_owner d time⟩
+    let lane : Fin 64 := ⟨time.val%64,Nat.mod_lt _ (by decide)⟩
+    have ht : n.val*64+lane.val=time.val := by simpa only [n,lane,Nat.mul_comm] using Nat.div_add_mod time.val 64
+    have htime : n.val*64+lane.val<d.N := by rw [ht];exact time.isLt
+    have h := backward_value_tile d hc m head.val head.isLt n (lane,feature,()) htime
+    dsimp only at h
+    simpa only [ht] using h
 
 
 structure ForwardPost (d : Host.Dimensions) (input result : Memory ℝ) : Prop where

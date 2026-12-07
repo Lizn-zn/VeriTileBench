@@ -1,5 +1,9 @@
 import VeriTile.Triton.Semantics.Integer
 import bench.tritonbench_g.bmm_chunk_bwd.Proofs.Sources.Mathematical_RealMath
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! Pure signed index identities for the original casts and cdiv loops.
 Negative chunk limits stay signed; converting the loop count or an active-lane
@@ -45,19 +49,14 @@ theorem head_cast (a b : Nat) :
     (a : Int) - (a / b : Nat) * (b : Int) = (a - a / b * b : Nat) := by
   rw [← Int.natCast_mul, Nat.cast_sub (Nat.div_mul_le_self a b)]
 
-theorem remainder_cast (a b : Nat) :
-    (a : Int) - (b : Int) * ((a : Int) / b) = (a % b : Nat) := by
-  rw [← Int.emod_def, Int.natCast_emod]
+alias remainder_cast := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 theorem head_sub_cast (a b : Nat) :
     (a : Int) - (a / b * b : Nat) = (a - a / b * b : Nat) := by
   rw [Int.natCast_mul]
   exact head_cast a b
 
-theorem remainder_sub_cast (a b : Nat) :
-    (a : Int) - (b * (a / b) : Nat) = (a % b : Nat) := by
-  rw [Int.natCast_mul, Int.natCast_ediv]
-  exact remainder_cast a b
+alias remainder_sub_cast := VeriTile.Bench.Lemmas.IntCast.sub_natCast_mul_div_eq_mod
 
 theorem source_min (x y : Int) : (if x < y then x else y) = min x y := by
   split_ifs with h

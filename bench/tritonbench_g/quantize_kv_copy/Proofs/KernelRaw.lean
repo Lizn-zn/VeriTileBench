@@ -1,5 +1,6 @@
 import bench.tritonbench_g.quantize_kv_copy.Proofs.KernelGridResult
 import bench.tritonbench_g.quantize_kv_copy.Proofs.KernelModelResult
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.QuantizeKvCopy.KernelRaw
 open VeriTile.Triton FP.Structural Kernel KernelModels
@@ -32,23 +33,24 @@ theorem whole {α : Type} [Inhabited α] (op : Ops α) (p : Parameters) (n : Nat
       Kernel.scale op p (KernelGrid.atProgram p initial pid) g=scales pid g.val) :
     ∃ final,KernelGrid.run op p (List.range n) initial=some final ∧
       Result p n dest codes scales initial final := by
-  let order := List.range n
-  refine ⟨KernelGridResult.finalState op p order initial,KernelGridResult.run_finalState op p order initial,?_,?_,?_⟩
-  · intro pid g c hp hg hc
-    let i : TileIndex [p.block,8] := (⟨g,lt_of_lt_of_le hg covers⟩,⟨c,hc⟩,PUnit.unit)
-    have result := KernelGridResult.final_code op p initial n dest metadata_read unique order
-      (fun _ hp => List.mem_range.mp hp) List.nodup_range pid (List.mem_range.mpr hp) i hg
-    rw [code_law pid i hp hg] at result
-    exact result
-  · intro pid g hp hg
-    let i : TileIndex [p.block] := (⟨g,lt_of_lt_of_le hg covers⟩,PUnit.unit)
-    have result := KernelGridResult.final_scale op p initial n dest metadata_read unique order
-      (fun _ hp => List.mem_range.mp hp) List.nodup_range pid (List.mem_range.mpr hp) i hg
-    rw [scale_law pid i.1 hp hg] at result
-    exact result
-  · intro r o codes_miss scales_miss
-    exact KernelGridResult.final_frame op p initial n dest metadata_read order
-      (fun _ hp => List.mem_range.mp hp) r o codes_miss scales_miss initial ⟨fun _ => rfl,fun _ => rfl⟩
+  inline_lets =>
+    let order := List.range n
+    refine ⟨KernelGridResult.finalState op p order initial,KernelGridResult.run_finalState op p order initial,?_,?_,?_⟩
+    · intro pid g c hp hg hc
+      let i : TileIndex [p.block,8] := (⟨g,lt_of_lt_of_le hg covers⟩,⟨c,hc⟩,PUnit.unit)
+      have result := KernelGridResult.final_code op p initial n dest metadata_read unique order
+        (fun _ hp => List.mem_range.mp hp) List.nodup_range pid (List.mem_range.mpr hp) i hg
+      rw [code_law pid i hp hg] at result
+      exact result
+    · intro pid g hp hg
+      let i : TileIndex [p.block] := (⟨g,lt_of_lt_of_le hg covers⟩,PUnit.unit)
+      have result := KernelGridResult.final_scale op p initial n dest metadata_read unique order
+        (fun _ hp => List.mem_range.mp hp) List.nodup_range pid (List.mem_range.mpr hp) i hg
+      rw [scale_law pid i.1 hp hg] at result
+      exact result
+    · intro r o codes_miss scales_miss
+      exact KernelGridResult.final_frame op p initial n dest metadata_read order
+        (fun _ hp => List.mem_range.mp hp) r o codes_miss scales_miss initial ⟨fun _ => rfl,fun _ => rfl⟩
 
 /-- Raw source input reads and signed destination indices only. -/
 structure Reads {α : Type} [Inhabited α] (p : Parameters) (n : Nat) (dest : Nat → Nat)

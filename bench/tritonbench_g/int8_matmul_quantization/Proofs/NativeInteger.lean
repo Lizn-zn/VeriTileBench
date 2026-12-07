@@ -1,4 +1,8 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.GemmIdeal
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.I32Safe
 open VeriTile.Triton KernelExecution
@@ -15,14 +19,7 @@ theorem native_add_exact (x y : BitVec 32) (h : Fits32 (x.toInt+y.toInt)) :
       rw [BitVec.ofInt_add, BitVec.ofInt_toInt, BitVec.ofInt_toInt]
     _ = _ := encode_exact _ h
 
-private theorem option_sum (xs : List (Option α)) (f : α → Int) :
-    ((xs.filterMap id).map f).sum = (xs.map (fun x => (x.map f).getD 0)).sum := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    cases x <;> simpa only [List.filterMap_cons, id_eq, Option.map_none, Option.map_some,
-      Option.getD_none, Option.getD_some, List.map_cons, List.sum_cons, zero_add,
-      add_right_inj] using ih
+private alias option_sum := VeriTile.Bench.Lemmas.Numerics.filterMap_sum_eq_getD_sum
 
 theorem instruction_total_terms (kind : ISA) (lanes : Fin 32 → Option (Fin BK))
     (xs ys : Fin BK → Byte) (old : BitVec 32) :

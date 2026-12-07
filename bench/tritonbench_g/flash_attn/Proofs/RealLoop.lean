@@ -1,4 +1,5 @@
 import bench.tritonbench_g.flash_attn.Proofs.RealStep
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FlashAttn.KernelReal
 open VeriTile Triton FP.Structural ActualSource
@@ -27,28 +28,29 @@ theorem accumulated_row (x : Layout) (hs : x.shape.Valid) (m : Memory ℝ) (scal
     (pid head : Nat) (i : Fin 128) (col : Fin x.shape.dim) (active : pid*128+i.val<x.shape.length) :
     RowEq x (ActualSource.accumulated algebra dot (parameters x) (state x m pid head) (some scale)) i col
       (OnlineMath.running (Spec.pairs x m scale (head/x.shape.heads) (head%x.shape.heads) (pid*128+i.val) col.val)) := by
-  let I:=fun n a=>RowEq x a i col (OnlineMath.running
-    (Real.prefixPairs x m scale (head/x.shape.heads) (head%x.shape.heads) (pid*128+i.val) col.val n))
-  have start : I 0 (initialAcc algebra (parameters x)) := by
-    simp [I,RowEq,initialAcc,algebra,binary,zero,WithBot.realAdd,Real.prefixPairs,Real.prefixKeys,OnlineMath.running]
-    rfl
-  have step : ∀ n a,I n a→n*64<ActualSource.stop (parameters x) (state x m pid head)→
-      I (n+1) (update algebra dot (parameters x) (state x m pid head) (some scale) (n*64) a) := by
-    intro n a ha _
-    dsimp [I] at ha ⊢
-    rw [Real.prefix_succ]
-    apply update_row x hs m scale pid head n i col active a _ ha
-    rw [Real.maximum_append,←Real.prefix_succ]
-    exact OnlineMath.maximum_finite _ (Real.prefix_nonempty x m scale _ _ _ _ (n+1) hs.2.2.1 (by omega))
-  have final:=foldRange_invariant (update algebra dot (parameters x) (state x m pid head) (some scale))
-    (ActualSource.stop (parameters x) (state x m pid head)) I step 0 (initialAcc algebra (parameters x)) (by omega) start
-  have rowpid : (pid*128+i.val)/128=pid := by omega
-  have count : (ActualSource.stop (parameters x) (state x m pid head)+63)/64=rounds x.shape ((pid*128+i.val)/128) := by
-    simp only [ActualSource.stop,parameters,state,stateAt,if_pos rfl,rounds,FlashAttn.stop,ceil,rowpid]
-    congr 1
-  dsimp [I] at final
-  rw [count,Real.prefix_full x m scale _ _ _ _ active] at final
-  exact final
+  inline_lets =>
+    let I:=fun n a=>RowEq x a i col (OnlineMath.running
+      (Real.prefixPairs x m scale (head/x.shape.heads) (head%x.shape.heads) (pid*128+i.val) col.val n))
+    have start : I 0 (initialAcc algebra (parameters x)) := by
+      simp [I,RowEq,initialAcc,algebra,binary,zero,WithBot.realAdd,Real.prefixPairs,Real.prefixKeys,OnlineMath.running]
+      rfl
+    have step : ∀ n a,I n a→n*64<ActualSource.stop (parameters x) (state x m pid head)→
+        I (n+1) (update algebra dot (parameters x) (state x m pid head) (some scale) (n*64) a) := by
+      intro n a ha _
+      dsimp [I] at ha ⊢
+      rw [Real.prefix_succ]
+      apply update_row x hs m scale pid head n i col active a _ ha
+      rw [Real.maximum_append,←Real.prefix_succ]
+      exact OnlineMath.maximum_finite _ (Real.prefix_nonempty x m scale _ _ _ _ (n+1) hs.2.2.1 (by omega))
+    have final:=foldRange_invariant (update algebra dot (parameters x) (state x m pid head) (some scale))
+      (ActualSource.stop (parameters x) (state x m pid head)) I step 0 (initialAcc algebra (parameters x)) (by omega) start
+    have rowpid : (pid*128+i.val)/128=pid := by omega
+    have count : (ActualSource.stop (parameters x) (state x m pid head)+63)/64=rounds x.shape ((pid*128+i.val)/128) := by
+      simp only [ActualSource.stop,parameters,state,stateAt,if_pos rfl,rounds,FlashAttn.stop,ceil,rowpid]
+      congr 1
+    dsimp [I] at final
+    rw [count,Real.prefix_full x m scale _ _ _ _ active] at final
+    exact final
 
 theorem output_math (x : Layout) (hs : x.shape.Valid) (m : Memory ℝ) (scale : ℝ)
     (pid head : Nat) (i : Fin 128) (col : Fin x.shape.dim) (active : pid*128+i.val<x.shape.length) :

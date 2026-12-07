@@ -149,7 +149,7 @@ theorem call_frame_bytes (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid)
     · simp [byteZero,not_lt_of_ge h]
   · intro w hw ⟨hr,ha⟩
     have active := (complete_active s t hs ht ws complete w).mp hw
-    have bound := rowMajor_bound s.m s.n w.row w.col active.1 active.2.1
+    have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := s.m) (m := s.n) (a := w.row) (b := w.col) active.1 active.2.1
     rcases outside with h|h
     · exact h hr
     · unfold cAddress at ha;omega

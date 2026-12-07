@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.FPValues
 import bench.tritonbench_g.parallel_attention.Proofs.Sources.Mathematical_FPRange
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.AttentionScoreTileChecked.Reused.FPLoop
 open VeriTile Triton FP.Structural FP.ProfiledRewrite FPEngine FPContext FPValues
@@ -46,14 +47,15 @@ theorem executes (M : Algebra α) (dot : Dot α) (B D : Nat) (p : RealSource.Par
     (initial current : State α) (ctx : Context M B D p initial 0 (fun _ => zero M) current) :
     ∃ t, rangeInt (engine (withDot M dot)) "start_m" 0 (p.queryContext:Int) B (parts B D p).body current=some t ∧
       ∃ row, Context M B D p initial row (accumulated M dot B D p initial) t := by
-  exact signed_range_values (engine (withDot M dot)) "start_m" (parts B D p).body (update M dot B D p initial)
-    (fun row acc s => Context M B D p initial row acc s)
-    (fun acc s => ∃ row, Context M B D p initial row acc s) 0 p.queryContext B _ current
-    (by
-      intro row acc s h _
-      let t := FPBody.executes M dot B D p initial s row acc h
-      exact ⟨t.val,t.property,body_context M dot B D p initial s row acc h⟩)
-    (by intro row acc s h; exact ⟨row,h⟩) ctx
+  inline_lets =>
+    exact signed_range_values (engine (withDot M dot)) "start_m" (parts B D p).body (update M dot B D p initial)
+      (fun row acc s => Context M B D p initial row acc s)
+      (fun acc s => ∃ row, Context M B D p initial row acc s) 0 p.queryContext B _ current
+      (by
+        intro row acc s h _
+        let t := FPBody.executes M dot B D p initial s row acc h
+        exact ⟨t.val,t.property,body_context M dot B D p initial s row acc h⟩)
+      (by intro row acc s h; exact ⟨row,h⟩) ctx
 
 theorem entry_limits (M : Algebra α) (dot : Dot α) (B D : Nat) (p : RealSource.Parameters) (s : State α) :
     (FPEntry.executes M dot B D p s).val.regs .nat [] "lo"=some (fun _ => 0) ∧

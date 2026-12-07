@@ -83,7 +83,7 @@ theorem output_writer_unique (s : Shape) (p p' : ProgramId) (t t' lv lv' : Nat)
     (he : partialOffset s s.DV p.ik p.head t (p.value s lv)=
       partialOffset s s.DV p'.ik p'.head t' (p'.value s lv')) : p=p' ∧ t=t' ∧ lv=lv' := by
   obtain ⟨hik,hh,htt,hvv⟩ := partialOffset_injective s s.DV _ _ _ _ _ _ _ _ hp.2.2 hp'.2.2 ht ht' hv hv' he
-  obtain ⟨hiv,hll⟩ := pair_index_injective s.BV _ _ _ _ hl hl' hvv
+  obtain ⟨hiv,hll⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.BV) hl hl' hvv
   exact ⟨by cases p; cases p'; simp_all,htt,hll⟩
 
 theorem gradient_writer_unique (s : Shape) (p p' : ProgramId) (t t' lk lk' : Nat)
@@ -92,7 +92,7 @@ theorem gradient_writer_unique (s : Shape) (p p' : ProgramId) (t t' lk lk' : Nat
     (he : partialOffset s s.DK p.iv p.head t (p.key s lk)=
       partialOffset s s.DK p'.iv p'.head t' (p'.key s lk')) : p=p' ∧ t=t' ∧ lk=lk' := by
   obtain ⟨hiv,hh,htt,hkk⟩ := partialOffset_injective s s.DK _ _ _ _ _ _ _ _ hp.2.2 hp'.2.2 ht ht' hk hk' he
-  obtain ⟨hik,hll⟩ := pair_index_injective s.BK _ _ _ _ hl hl' hkk
+  obtain ⟨hik,hll⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.BK) hl hl' hkk
   exact ⟨by cases p; cases p'; simp_all,htt,hll⟩
 
 theorem final_writer_unique (s : Shape) (p p' : ProgramId) (lk lk' lv lv' : Nat)
@@ -102,8 +102,8 @@ theorem final_writer_unique (s : Shape) (p p' : ProgramId) (lk lk' lv lv' : Nat)
     (he : stateOffset s p.head (p.key s lk) (p.value s lv)=
       stateOffset s p'.head (p'.key s lk') (p'.value s lv')) : p=p' ∧ lk=lk' ∧ lv=lv' := by
   obtain ⟨hh,hkk,hvv⟩ := stateOffset_injective s _ _ _ _ _ _ hk hk' hv hv' he
-  obtain ⟨hik,hkl⟩ := pair_index_injective s.BK _ _ _ _ hlk hlk' hkk
-  obtain ⟨hiv,hvl⟩ := pair_index_injective s.BV _ _ _ _ hlv hlv' hvv
+  obtain ⟨hik,hkl⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.BK) hlk hlk' hkk
+  obtain ⟨hiv,hvl⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.BV) hlv hlv' hvv
   exact ⟨by cases p; cases p'; simp_all,hkl,hvl⟩
 
 #axiomsClean programForwardCarry_at

@@ -1,5 +1,6 @@
 import bench.tritonbench_g.triton_argmax.Proofs.Kernels
 import bench.tritonbench_g.triton_argmax.Proofs.Mathematical_BitCorrect
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.TritonArgmax
 namespace Reduction
@@ -38,62 +39,63 @@ theorem selected_order {n : Nat} (xs : Fin n → α) (t : Tree n) :
     (∀ i,i∈t.leaves → xs i ≤ xs (t.pick orderedGt orderedEq xs)) ∧
     (∀ i,i∈t.leaves → xs i=xs (t.pick orderedGt orderedEq xs) →
       (t.pick orderedGt orderedEq xs).val ≤ i.val) := by
-  induction t with
-  | leaf j => simp [Tree.pick,Tree.leaves]
-  | fork a b ha hb =>
-    let ia := a.pick orderedGt orderedEq xs
-    let ib := b.pick orderedGt orderedEq xs
-    have ha' : (∀ i,i∈a.leaves → xs i ≤ xs ia) ∧
-        (∀ i,i∈a.leaves → xs i=xs ia → ia.val ≤ i.val) := ha
-    have hb' : (∀ i,i∈b.leaves → xs i ≤ xs ib) ∧
-        (∀ i,i∈b.leaves → xs i=xs ib → ib.val ≤ i.val) := hb
-    change (∀ i,i∈a.leaves++b.leaves → xs i ≤ xs
-        (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib)) ∧ _
-    by_cases win : leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val = Bool.true
-    · have order := (wins_order (xs ia) (xs ib) ia.val ib.val).mp win
-      have le : xs ib ≤ xs ia := by rcases order with lt | ⟨eq,_⟩; exact lt.le; exact eq.symm.le
-      have idx : xs ib=xs ia → ia.val ≤ ib.val := by
-        intro eq
-        rcases order with lt | ⟨_,idx⟩
-        · exact False.elim ((ne_of_lt lt) eq)
-        · omega
-      constructor
-      · intro i mem
-        simp only [if_pos win]
-        rcases List.mem_append.mp mem with mem | mem
-        · exact ha'.1 i mem
-        · exact (hb'.1 i mem).trans le
-      · change ∀ i,i∈a.leaves++b.leaves →
-          xs i=xs (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib) →
-          (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib).val ≤ i.val
-        simp only [if_pos win]
-        intro i mem eq
-        rcases List.mem_append.mp mem with mem | mem
-        · exact ha'.2 i mem eq
-        · have eq' : xs ib=xs ia := le_antisymm le (eq ▸ hb'.1 i mem)
-          exact (idx eq').trans (hb'.2 i mem (eq.trans eq'.symm))
-    · have order : ¬(xs ib < xs ia ∨ xs ia=xs ib ∧ ia.val < ib.val) := by
-        simpa only [←wins_order] using win
-      have le : xs ia ≤ xs ib := le_of_not_gt (fun h => order (Or.inl h))
-      have idx : xs ia=xs ib → ib.val ≤ ia.val := by
-        intro eq
-        have : ¬ia.val < ib.val := fun h => order (Or.inr ⟨eq,h⟩)
-        omega
-      constructor
-      · intro i mem
-        simp only [if_neg win]
-        rcases List.mem_append.mp mem with mem | mem
-        · exact (ha'.1 i mem).trans le
-        · exact hb'.1 i mem
-      · change ∀ i,i∈a.leaves++b.leaves →
-          xs i=xs (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib) →
-          (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib).val ≤ i.val
-        simp only [if_neg win]
-        intro i mem eq
-        rcases List.mem_append.mp mem with mem | mem
-        · have eq' : xs ia=xs ib := le_antisymm le (eq ▸ ha'.1 i mem)
-          exact (idx eq').trans (ha'.2 i mem (eq.trans eq'.symm))
-        · exact hb'.2 i mem eq
+  inline_lets =>
+    induction t with
+    | leaf j => simp [Tree.pick,Tree.leaves]
+    | fork a b ha hb =>
+      let ia := a.pick orderedGt orderedEq xs
+      let ib := b.pick orderedGt orderedEq xs
+      have ha' : (∀ i,i∈a.leaves → xs i ≤ xs ia) ∧
+          (∀ i,i∈a.leaves → xs i=xs ia → ia.val ≤ i.val) := ha
+      have hb' : (∀ i,i∈b.leaves → xs i ≤ xs ib) ∧
+          (∀ i,i∈b.leaves → xs i=xs ib → ib.val ≤ i.val) := hb
+      change (∀ i,i∈a.leaves++b.leaves → xs i ≤ xs
+          (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib)) ∧ _
+      by_cases win : leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val = Bool.true
+      · have order := (wins_order (xs ia) (xs ib) ia.val ib.val).mp win
+        have le : xs ib ≤ xs ia := by rcases order with lt | ⟨eq,_⟩; exact lt.le; exact eq.symm.le
+        have idx : xs ib=xs ia → ia.val ≤ ib.val := by
+          intro eq
+          rcases order with lt | ⟨_,idx⟩
+          · exact False.elim ((ne_of_lt lt) eq)
+          · omega
+        constructor
+        · intro i mem
+          simp only [if_pos win]
+          rcases List.mem_append.mp mem with mem | mem
+          · exact ha'.1 i mem
+          · exact (hb'.1 i mem).trans le
+        · change ∀ i,i∈a.leaves++b.leaves →
+            xs i=xs (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib) →
+            (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib).val ≤ i.val
+          simp only [if_pos win]
+          intro i mem eq
+          rcases List.mem_append.mp mem with mem | mem
+          · exact ha'.2 i mem eq
+          · have eq' : xs ib=xs ia := le_antisymm le (eq ▸ hb'.1 i mem)
+            exact (idx eq').trans (hb'.2 i mem (eq.trans eq'.symm))
+      · have order : ¬(xs ib < xs ia ∨ xs ia=xs ib ∧ ia.val < ib.val) := by
+          simpa only [←wins_order] using win
+        have le : xs ia ≤ xs ib := le_of_not_gt (fun h => order (Or.inl h))
+        have idx : xs ia=xs ib → ib.val ≤ ia.val := by
+          intro eq
+          have : ¬ia.val < ib.val := fun h => order (Or.inr ⟨eq,h⟩)
+          omega
+        constructor
+        · intro i mem
+          simp only [if_neg win]
+          rcases List.mem_append.mp mem with mem | mem
+          · exact (ha'.1 i mem).trans le
+          · exact hb'.1 i mem
+        · change ∀ i,i∈a.leaves++b.leaves →
+            xs i=xs (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib) →
+            (if leftWins orderedGt orderedEq (xs ia) (xs ib) ia.val ib.val then ia else ib).val ≤ i.val
+          simp only [if_neg win]
+          intro i mem eq
+          rcases List.mem_append.mp mem with mem | mem
+          · have eq' : xs ia=xs ib := le_antisymm le (eq ▸ ha'.1 i mem)
+            exact (idx eq').trans (ha'.2 i mem (eq.trans eq'.symm))
+          · exact hb'.2 i mem eq
 
 theorem mathematical_maximum {n : Nat} (xs : Fin n → α) (t : Tree n)
     (complete : t.Complete) : IsLeastMaximum xs (t.pick orderedGt orderedEq xs) := by

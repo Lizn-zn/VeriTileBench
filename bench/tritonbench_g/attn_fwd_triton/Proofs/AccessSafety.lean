@@ -1,5 +1,9 @@
 import bench.tritonbench_g.attn_fwd_triton.Proofs.Execution
 import VeriTile.Triton.Float.StructuralSafety
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! Actual Structural source accesses, including both causal loops. These
 address obligations are later obtained from the public logical IO windows;
@@ -33,21 +37,11 @@ def OutputBounds (p : Config) (f : Fixed BD) (bounds : RegionName → Nat) : Pro
   ∀ i : TileIndex [128,BD], f.rows (i.1,PUnit.unit)<f.context → i.2.1.val<p.headDim →
     (f.output i).2 < bounds (f.output i).1
 
-private theorem offset_projection (pid heads batch head row rowStride dim dimStride : Nat) :
-    ((pid : Int)/(heads : Int)*(batch : Int) +
-      ((pid : Int)-(heads : Int)*((pid : Int)/(heads : Int)))*(head : Int) +
-      (row : Int)*(rowStride : Int)+(dim : Int)*(dimStride : Int)).toNat =
-      pid/heads*batch+pid%heads*head+row*rowStride+dim*dimStride := by
-  rw [←Int.emod_def]
-  simp only [←Int.natCast_ediv,←Int.natCast_emod,←Int.natCast_mul,
-    ←Int.natCast_add,Int.toNat_natCast]
+private alias offset_projection := VeriTile.Bench.Lemmas.IntCast.head_offset_toNat
 
-private theorem row_projection (pm lane context : Nat) :
-    ((pm : Int)*128+(lane : Int)<(context : Int)) ↔ pm*128+lane<context := by
-  omega
+private alias row_projection := VeriTile.Bench.Lemmas.IntCast.mul128_add_lt_iff
 
-private theorem tail_comparison (key context cur : Nat) :
-    ((key : Int)<(context : Int)-(cur : Int)) ↔ key<context-cur := by omega
+private alias tail_comparison := VeriTile.Bench.Lemmas.IntCast.lt_sub_iff
 
 theorem initial_safe (p : Config) (BD : Nat) (s : State Expr)
     (bounds : RegionName → Nat) (hb : InitialBounds p BD (s.pids 0) (s.pids 1) bounds) :

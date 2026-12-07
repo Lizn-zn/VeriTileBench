@@ -1,5 +1,9 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.Geometry
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.Machine
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbe
 noncomputable section
@@ -64,10 +68,8 @@ theorem IndexDomain.position_exact (domain : IndexDomain s b start) (row : Nat)
     (hr : row<tilesM s*16) : -(2^63)≤start+(row:Int) ∧ start+(row:Int)<2^63 := by
   have h := domain.position64
   constructor <;> omega
-theorem original_i32_overflow :
-    ((BitVec.ofNat 32 65536)*(BitVec.ofNat 32 32768)).toInt= -2147483648 := by decide
-theorem repaired_i64_exact :
-    ((BitVec.ofNat 64 65536)*(BitVec.ofNat 64 32768)).toInt=2147483648 := by decide
+alias original_i32_overflow := VeriTile.Bench.Lemmas.IntCast.mul_65536_32768_toInt32_wraps
+alias repaired_i64_exact := VeriTile.Bench.Lemmas.IntCast.mul_65536_32768_toInt64
 
 #axiomsClean formed_exact
 #axiomsClean loop_formed

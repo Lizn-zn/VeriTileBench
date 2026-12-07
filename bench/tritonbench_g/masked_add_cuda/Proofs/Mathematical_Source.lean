@@ -1,4 +1,5 @@
 import bench.tritonbench_g.masked_add_cuda.Proofs.Sources.Mathematical_Kernels
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 namespace VeriTile.Bench.TritonBenchG.MaskedAddCuda
 open VeriTile.Triton
@@ -44,10 +45,7 @@ private theorem typed_projects (storage : MaskStorage) (v : Bool)
       .ok (integer_kernel storage v g p m n a B).toAlgKernel := by
   cases storage <;> cases v <;> rfl
 
-private theorem erased_kernel (k : ComputeKernel)
-    (h : k.toAlgorithm? = .ok k.toAlgKernel) :
-    k.eraseDType.toAlgKernel = k.toAlgKernel.eraseDType := by
-  simp only [ComputeKernel.eraseDType, h, ComputeKernel.toAlgKernel_fromKernelBody]
+private alias erased_kernel := VeriTile.Bench.Lemmas.TritonDSL.eraseDType_toAlgKernel
 
 theorem integer_projection (storage : MaskStorage) (v : Bool)
     (g p m : RegionName) (n : Nat) (a : ℝ) (B : Nat) :
@@ -75,14 +73,8 @@ theorem integer_supported (storage : MaskStorage) (v : Bool)
   simp only [ComputeKernel.eraseDType, typed_projects,
     ComputeKernel.toAlgorithm?_fromKernelBody, ComputeKernel.toAlgKernel_fromKernelBody]
 
-private theorem fp64_erased_kernel (k : ComputeKernel)
-    (h : k.toAlgorithm? = .ok k.toAlgKernel) :
-    k.eraseDType.toAlgKernel = k.toAlgKernel.eraseDType := by
-  simp only [ComputeKernel.eraseDType, h, ComputeKernel.toAlgKernel_fromKernelBody]
+private alias fp64_erased_kernel := VeriTile.Bench.Lemmas.TritonDSL.eraseDType_toAlgKernel
 
-private theorem full_erased_kernel (k : ComputeKernel)
-    (h : k.toAlgorithm? = .ok k.toAlgKernel) :
-    k.eraseDType.toAlgKernel = k.toAlgKernel.eraseDType := by
-  simp only [ComputeKernel.eraseDType, h, ComputeKernel.toAlgKernel_fromKernelBody]
+private alias full_erased_kernel := VeriTile.Bench.Lemmas.TritonDSL.eraseDType_toAlgKernel
 
 end VeriTile.Bench.TritonBenchG.MaskedAddCuda

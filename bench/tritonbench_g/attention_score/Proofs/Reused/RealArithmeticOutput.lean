@@ -1,5 +1,9 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.RealArithmetic
 import bench.tritonbench_g.attention_score.Proofs.Reused.RealTiles
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! The actual nine-statement arithmetic fragment updates o by the independent
 column-score formula. The loaded-register premises are local invariants to be
@@ -12,8 +16,7 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
 
-private theorem signed_row_lt (row lane stop : Nat) :
-    ((row:Int)+(lane:Int)<(stop:Int)) ↔ row+lane<stop := by omega
+private alias signed_row_lt := VeriTile.Bench.Lemmas.IntCast.add_lt_iff
 
 theorem output_of_execution (s t : BlockState) {D : Nat} (xs : Inputs D)
     (B N NK startM startN : Nat) (offset size : Int) (scale : ℝ)

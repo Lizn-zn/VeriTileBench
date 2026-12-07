@@ -1,0 +1,32 @@
+# local_mla_fa4_te_rope_cp_absorb_dx — 未解决（数值/证明条件待闭合）
+
+## 公开题目
+
+[FPEquiv.lean](../FPEquiv.lean) 中的 equivalenceProblem R 仍为 original ≡[R] candidate；两边使用原有 Kernels.original/candidate 和 IO.FP.io/admissible。当前没有公开 equivalence 或 inequivalence。
+
+## 缺口
+
+实际投影/注意力/梯度图包含 dot、显式窄化、分块归约和注意力归一化；下面列出的语句是本题原/候选差异的定位证据。
+
+缺少本题不同阶段之间的数值对应：相同逻辑 Q/K/V 或梯度元素经过不同 dot 形状/精度/计划及 BF16/FP32 cast 后，在对应 score/probability/gradient 位置相同；若 max、exp、sum、log 或 rsqrt 路径改变，还需要其实际中间值的有限/非零 guard 与同舍入的归约、归一化关系。MMA-ADD-ZERO 只管零累积，不能消除不同的非零乘积图或移动的窄化。不能用实数 attention 恒等式代替。
+
+实际源码差异（[Kernels.lean](../Kernels.lean)，行号为本次检查快照，长式节选；按文本差异定位，不表示两个所列站点已证明对应）：
+
+- Original: L264: `r18_value = tl.toReal((tl.cast(r18_z, tl.int64) * tl.full([], $(2), dtype=tl.int64)))`
+  Candidate: L1856: `r18_rank = r18_rank + tl.where(((tl.load($(constantee33028f0f_ptr) + (r18_other % $(128)), dtype=tl.int64) < r18_row_values) | ((tl.load($(constantee33028f0f_ptr) + (r18_other % $(128)), dtype=tl.int64) == r18_row_values…`
+- Original: L269: `r19_value = (tl.load($(vto_copy_14_ptr) + r19_z, dtype=tl.float32) / 64.0)`
+  Candidate: L1871: `r19_rank = r19_rank + tl.where(((tl.load($(constantee33028f0f_ptr) + (r19_other % $(128)), dtype=tl.int64) < r19_row_values) | ((tl.load($(constantee33028f0f_ptr) + (r19_other % $(128)), dtype=tl.int64) == r19_row_values…`
+- Original: L299: `r24_value = tl.dot(r24_left, r24_right)`
+  Candidate: L1898: `r23_value = tl.dot(r23_left, r23_right)`
+
+源码中操作出现次数不同（只是定位差异的线索，不是动态执行次数）：tl.dot: 15 → 107；tl.sum: 7 → 46；tl.exp: 2 → 48；tl.log: 0 → 12；tl.where: 19 → 123；tl.max: 2 → 48；tl.cast: 16 → 102；.to(tl.bfloat16): 74 → 210；.to(tl.float32): 65 → 388。
+
+## 现有条件结果/辅助证明
+
+未找到可直接针对当前整个 RoundedKernelPair 及标准输入合同使用的条件定理。已有 Proofs/ 辅助代码须先接到相应源程序的执行与 IO。
+
+## 为什么没有无条件反例
+
+word/native 层计算不能自动成为整表 rounding 的反例。需要把相同输入、精度、实际 primitive 调用及所有规则证书连接到 RoundedExt，并证明合法界内两边都安全成功且公开输出确实不同。未完成该连接。
+
+没有将本次源码检查、既有 word 模型或数值推测写成 GPU 实测。未添加公理或规则；结论保留。

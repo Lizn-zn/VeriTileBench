@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matrix_vector_multip.Proofs.SourceSafetySteps
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatrixVectorMultip.Source
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.MatrixVectorMultip
@@ -60,29 +61,30 @@ theorem source_safe (A : Algebra α) (p : Parameters) (width : 0<p.blockColumns)
     (output : ∀ i : Fin p.blockRows, WholeSource.row p (initial.pids 0) i.val<p.rows →
       WholeSource.row p (initial.pids 0) i.val*p.strideOut<bounds p.out) :
     TraceSafe A bounds (source p) initial := by
-  have hm : ∀ off, ∀ i : Fin p.blockRows, ∀ j : Fin p.blockColumns,
-      WholeSource.row p (initial.pids 0) i.val<p.rows → off+j.val<p.columns →
-        WholeSource.aOffset p (initial.pids 0) off i.val j.val<bounds p.a := by
-    intro off i j activeRow activeColumn
-    convert matrix _ (off+j.val) activeRow activeColumn using 1
-    simp [WholeSource.aOffset,Nat.add_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
-  have hv : ∀ off, ∀ j : Fin p.blockColumns, off+j.val<p.columns →
-      WholeSource.bOffset p off j.val<bounds p.b := by
-    intro off j active
-    simpa [WholeSource.bOffset,Nat.add_mul,Nat.add_comm] using vector (off+j.val) active
-  let start := preludeExecution A p initial
-  have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
-  unfold TraceSafe
-  rw [source_decomposition,Safety.traceSafeList_append]
-  refine ⟨prelude_safe A p bounds initial,?_⟩
-  intro after ran
-  have equal : after=start.val := Option.some.inj (ran.symm.trans start.property)
-  subst after
-  obtain ⟨last,middle,loop,finalInv⟩ := rangeExecution A p width castId loadId initial start.val 0 _ inv
-  rw [Safety.traceSafeList_unfold]
-  refine ⟨loop_safe A p width castId loadId bounds initial start.val 0 _ inv hm hv,?_⟩
-  rw [dynamicLoop A p initial start.val 0 _ inv,loop]
-  exact epilogue_safe A p bounds initial middle last _ finalInv output
+  inline_lets =>
+    have hm : ∀ off, ∀ i : Fin p.blockRows, ∀ j : Fin p.blockColumns,
+        WholeSource.row p (initial.pids 0) i.val<p.rows → off+j.val<p.columns →
+          WholeSource.aOffset p (initial.pids 0) off i.val j.val<bounds p.a := by
+      intro off i j activeRow activeColumn
+      convert matrix _ (off+j.val) activeRow activeColumn using 1
+      simp [WholeSource.aOffset,Nat.add_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+    have hv : ∀ off, ∀ j : Fin p.blockColumns, off+j.val<p.columns →
+        WholeSource.bOffset p off j.val<bounds p.b := by
+      intro off j active
+      simpa [WholeSource.bOffset,Nat.add_mul,Nat.add_comm] using vector (off+j.val) active
+    let start := preludeExecution A p initial
+    have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
+    unfold TraceSafe
+    rw [source_decomposition,Safety.traceSafeList_append]
+    refine ⟨prelude_safe A p bounds initial,?_⟩
+    intro after ran
+    have equal : after=start.val := Option.some.inj (ran.symm.trans start.property)
+    subst after
+    obtain ⟨last,middle,loop,finalInv⟩ := rangeExecution A p width castId loadId initial start.val 0 _ inv
+    rw [Safety.traceSafeList_unfold]
+    refine ⟨loop_safe A p width castId loadId bounds initial start.val 0 _ inv hm hv,?_⟩
+    rw [dynamicLoop A p initial start.val 0 _ inv,loop]
+    exact epilogue_safe A p bounds initial middle last _ finalInv output
 
 #axiomsClean range_safe
 #axiomsClean loop_safe

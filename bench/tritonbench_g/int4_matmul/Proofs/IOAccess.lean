@@ -17,8 +17,7 @@ theorem source_bounds (x : Raw.Arguments) (geometry : Raw.Geometry x) (t : Tile)
     rw [Raw.aOffset_dense x geometry]
     have live' := live
     rw [Raw.inner_kIndex] at live'
-    have cap := rowMajor_bound x.shape.m x.shape.k
-      (inputRow (Raw.parameters x t) s i.1) (kIndex t (s.pids 1) k i.2.1.val)
+    have cap := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := x.shape.m) (m := x.shape.k) (a := (inputRow (Raw.parameters x t) s i.1)) (b := (kIndex t (s.pids 1) k i.2.1.val))
       (Nat.mod_lt _ geometry.shape.mpos) live'
     exact inside.2.1 0 (⟨_,cap⟩,()) (by trivial)
   · intro k _ i live

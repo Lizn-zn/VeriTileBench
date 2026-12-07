@@ -1,4 +1,9 @@
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Kernels
+import bench.support.FP.PortTable
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.MatmulDequantInt4
 set_option maxHeartbeats 4000000
 /-- The true int32 arithmetic shift and mask agree with unsigned packed-nibble
@@ -12,16 +17,10 @@ theorem signed_logical_mask (word : BitVec 32) (slot : Fin 8) :
   · have hsum : slot.val * 4 + i < 32 := by omega
     simp [BitVec.getElem_sshiftRight, BitVec.getElem_ushiftRight, BitVec.getLsbD_eq_getElem, hsum]
   · have hmask : (15 : Nat).testBit i = false := by
-      interval_cases i <;> decide +kernel
+      interval_cases i <;> kernel_decide
     simp [BitVec.getElem_and, BitVec.getElem_eq_testBit_toNat, BitVec.toNat_ofNat, hmask]
 
-theorem mask_bound (word : BitVec 32) :
-    0 ≤ (word &&& (15 : BitVec 32)).toInt ∧ (word &&& (15 : BitVec 32)).toInt ≤ 15 := by
-  have hn : (word &&& (15 : BitVec 32)).toNat ≤ 15 := by
-    simpa only [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.reduceMod] using
-      (Nat.and_le_right (n := word.toNat) (m := 15))
-  rw [BitVec.toInt_eq_toNat_of_lt (by omega)]
-  omega
+alias mask_bound := VeriTile.Bench.Lemmas.IntCast.and15_toInt_bounds
 
 theorem difference_no_overflow (a b : BitVec 32) :
     (BitVec.ofInt 32 ((a &&& (15 : BitVec 32)).toInt - (b &&& (15 : BitVec 32)).toInt)).toInt =
@@ -40,11 +39,9 @@ def packLoop (q : Fin 8 → BitVec 4) : Nat → Word
 @[standalone_spec] def packedSpec (q : Fin 8 → BitVec 4) : Word :=
   q 7 ++ q 6 ++ q 5 ++ q 4 ++ q 3 ++ q 2 ++ q 1 ++ q 0
 
-theorem append_nat (a : BitVec m) (b : BitVec n) : (a++b).toNat=a.toNat*2^n+b.toNat := by
-  rw [BitVec.toNat_append,←Nat.shiftLeft_add_eq_or_of_lt b.isLt,Nat.shiftLeft_eq]
+alias append_nat := VeriTile.Bench.Lemmas.IntCast.append_toNat
 
-theorem mask15 (n : Nat) : n &&& 15=n%16 := by
-  simpa using Nat.and_two_pow_sub_one_eq_mod n 4
+alias mask15 := VeriTile.Bench.Lemmas.IntCast.and15_eq_mod16
 
 theorem packLoop_correct (q : Fin 8 → BitVec 4) : packLoop q 8=packedSpec q := by
   change (((((((((0 : Word) + ((q 0).zeroExtend 32 <<< (0 : Nat))) + ((q 1).zeroExtend 32 <<< (4 : Nat))) + ((q 2).zeroExtend 32 <<< (8 : Nat))) + ((q 3).zeroExtend 32 <<< (12 : Nat))) + ((q 4).zeroExtend 32 <<< (16 : Nat))) + ((q 5).zeroExtend 32 <<< (20 : Nat))) + ((q 6).zeroExtend 32 <<< (24 : Nat))) + ((q 7).zeroExtend 32 <<< (28 : Nat))) = (q 7 ++ q 6 ++ q 5 ++ q 4 ++ q 3 ++ q 2 ++ q 1 ++ q 0)

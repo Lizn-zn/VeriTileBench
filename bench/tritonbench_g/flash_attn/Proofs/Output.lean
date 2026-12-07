@@ -1,5 +1,6 @@
 import bench.tritonbench_g.flash_attn.Proofs.Loop
 import bench.tritonbench_g.attention_kernel.Proofs.Scatter
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FlashAttn.ActualSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -83,18 +84,19 @@ loop and both stores, from arbitrary initial payloads and incoming scale. -/
 theorem source_memory (M : Algebra α) (dot : Dot α) (p : Parameters) (s : State α) (scale : α) :
     ∃ t,FP.Structural.exec (engine (withDot M dot)) (kernel p) (bindScale scale s)=some t ∧
       t.mem=(written M p s (accumulated M dot p s scale)).mem := by
-  let start:=entry M dot p scale s
-  obtain ⟨mid,hm,row,hc⟩:=loopExec M dot p scale s start.val (entry_context M dot p scale s)
-  let finish:=postExec M dot p scale s mid row (accumulated M dot p s scale) hc
-  refine ⟨finish.val,?_,post_memory M dot p scale s mid row _ hc⟩
-  have hl : step (engine (withDot M dot))
-      (.forRangeDyn "start_n" (.ref .nat [] "lo") (.ref .nat [] "hi") (.constNat 64) (parts p).body)
-      start.val=some mid := by
-    simpa [step,evalOp_unfold,(entry_bounds M dot p scale s).1,(entry_bounds M dot p scale s).2,start] using hm
-  change run (engine (withDot M dot)) (kernel p).surfaceBody (bindScale scale s)=some finish.val
-  have hs : run (engine (withDot M dot)) (parts p).before (bindScale scale s)=some start.val := start.property
-  rw [source_parts,List.append_assoc,run_append,hs]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+  inline_lets =>
+    let start:=entry M dot p scale s
+    obtain ⟨mid,hm,row,hc⟩:=loopExec M dot p scale s start.val (entry_context M dot p scale s)
+    let finish:=postExec M dot p scale s mid row (accumulated M dot p s scale) hc
+    refine ⟨finish.val,?_,post_memory M dot p scale s mid row _ hc⟩
+    have hl : step (engine (withDot M dot))
+        (.forRangeDyn "start_n" (.ref .nat [] "lo") (.ref .nat [] "hi") (.constNat 64) (parts p).body)
+        start.val=some mid := by
+      simpa [step,evalOp_unfold,(entry_bounds M dot p scale s).1,(entry_bounds M dot p scale s).2,start] using hm
+    change run (engine (withDot M dot)) (kernel p).surfaceBody (bindScale scale s)=some finish.val
+    have hs : run (engine (withDot M dot)) (parts p).before (bindScale scale s)=some start.val := start.property
+    rw [source_parts,List.append_assoc,run_append,hs]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
 
 #axiomsClean source_memory
 #specNonCircular outputValue avoiding [run,FP.Structural.exec,postExec]

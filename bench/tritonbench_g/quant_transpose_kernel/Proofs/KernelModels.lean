@@ -1,5 +1,6 @@
 import bench.tritonbench_g.quant_transpose_kernel.Proofs.KernelGrid
 import bench.tritonbench_g.rowwise_quantization_triton.Proofs.Mathematics
+import bench.support.FP.PortTable
 
 namespace VeriTile.Bench.Repairs.QuantTransposeKernel.KernelModels
 open VeriTile.Triton FP.Structural KernelSource KernelResult
@@ -85,7 +86,7 @@ theorem native_formula (multiply : Word → Word → Word) (rest : Algebra Word)
     quantized (nativeAlgebra multiply rest) nativeRound x inverse = nativeByte multiply x inverse := by
   simp [quantized, rounded, nativeAlgebra, nativeByte, FP.Software.fp32Context]
 
-theorem source_literal : levels.toRat? = some 127 := by decide +kernel
+theorem source_literal : levels.toRat? = some 127 := by kernel_decide
 
 theorem nan_conversion (x : Word) (hx : x.isNaN = Bool.true) :
     nativeRound x = BitVec.ofInt 64 (-(2^63)) := by
@@ -95,7 +96,7 @@ theorem nan_conversion (x : Word) (hx : x.isNaN = Bool.true) :
 theorem nan_byte (x : Word) (hx : x.isNaN = Bool.true) :
     BitVec.ofInt 8 (nativeRound x).toInt = 0 := by
   rw [nan_conversion x hx]
-  decide +kernel
+  kernel_decide
 
 theorem subnormal_conversion (x : Word) (h : x.isSubnormal = Bool.true)
     (q : ℚ) (hq : x.toRat? = some q) : nativeRound x = 0 := by
@@ -108,7 +109,7 @@ measurement or a universal identification of every native multiply callback. -/
 theorem zero_infinite_inverse :
     nativeByte (FP.mul .ieeeValue) (FP.Value.zero .fp32) (FP.Value.infinity .fp32) = 0 := by
   apply nan_byte
-  decide +kernel
+  kernel_decide
 
 #axiomsClean real_formula
 #axiomsClean normalized

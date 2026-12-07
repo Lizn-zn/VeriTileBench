@@ -1,5 +1,6 @@
 import bench.tritonbench_g.triton_attention.Proofs.RealBackwardReference
 import bench.tritonbench_g.triton_attention.Proofs.GridUnique
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.TritonAttentionScalarABI.Erased
 open VeriTile Triton FP.Structural Source
 open VeriTile.Bench.Repairs.TritonAttention.Whole001
@@ -41,43 +42,44 @@ theorem backwardStep_values (c : Shape) (scale : ℝ) (mem : Grid.Memory R)
     Grid.backwardStep model c scale (Grid.backwardProgram c i) mem "DQ" (offset c i)=.mk .fp32 (some (tiledQ c scale μ i)) ∧
     Grid.backwardStep model c scale (Grid.backwardProgram c i) mem "DK" (offset c i)=.mk .fp32 (some (tiledK c scale μ i)) ∧
     Grid.backwardStep model c scale (Grid.backwardProgram c i) mem "DV" (offset c i)=.mk .fp32 (some (tiledV c scale μ i)) := by
-  let pid:=Grid.backwardProgram c i
-  let s:=Grid.entry (Grid.backwardGrid c) pid mem
-  have hp:=Grid.backwardProgram_legal c i
-  have hb : ∀ b<(backwardParameters c scale).blocks,∀ j : Fin 128,
-      BackwardRowBound (backwardParameters c scale) s b j := by
-    intro b hbn j
-    constructor
-    · dsimp only [s]
-      rw [Grid.backwardHead_eq]
-      exact Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
-    · simpa [backwardRowOffset,backwardParameters,s,Grid.entry,Grid.ids,Shape.rows,Nat.add_assoc,Nat.mul_comm]
-        using Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
-  have hq : ∀ b,b<(backwardParameters c scale).blocks → ∀ lane : BLane (backwardParameters c scale),
-      s.mem (backwardParameters c scale).dq (backwardOffset (backwardParameters c scale) s b lane)=.mk .fp32 (some 0) := by
-    intro b hbn lane
-    have hr : b*128+lane.1.val<c.rows := by
-      have hl:=lane.1.isLt
-      change lane.1.val<128 at hl
-      change b<c.blocks at hbn
-      change _<c.blocks*128
-      omega
-    have hh:=hz (i.1,⟨b*128+lane.1.val,hr⟩,lane.2.1) rfl
-    dsimp only [s]
-    rw [Grid.backwardOffset_eq]
-    simpa [offset,pid,Grid.backwardProgram,Nat.add_assoc] using hh
-  obtain ⟨final,he,ho,_⟩:=backward_execution_real (backwardParameters c scale) s μ h
-    (backward_separate c scale) (by change 0<128;decide) hb hq
-  change FP.Structural.exec (backend algebra model) (backwardKernel c scale)
-    (Grid.entry (Grid.backwardGrid c) pid mem)=some final at he
-  have hm : final.mem=Grid.backwardStep model c scale pid mem := by
-    simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using Grid.backward_success algebra model c scale pid mem
-  have ans:=ho (i.2.1.val/128) (grid_coverage c i.2.1).1 (Grid.backwardLane c scale i)
-  rw [hm] at ans
-  dsimp only [s,pid] at ans
-  rw [Grid.backward_target_offset] at ans
-  simp only [queryContribution_entry,keyContribution_entry,valueContribution_entry] at ans
-  simpa [tiledQ,tiledK,tiledV,Grid.backwardProgram,Grid.backwardLane,backwardParameters,ofFloat,Nat.div_add_mod'] using ans
+  inline_lets =>
+    let pid:=Grid.backwardProgram c i
+    let s:=Grid.entry (Grid.backwardGrid c) pid mem
+    have hp:=Grid.backwardProgram_legal c i
+    have hb : ∀ b<(backwardParameters c scale).blocks,∀ j : Fin 128,
+        BackwardRowBound (backwardParameters c scale) s b j := by
+      intro b hbn j
+      constructor
+      · dsimp only [s]
+        rw [Grid.backwardHead_eq]
+        exact Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
+      · simpa [backwardRowOffset,backwardParameters,s,Grid.entry,Grid.ids,Shape.rows,Nat.add_assoc,Nat.mul_comm]
+          using Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
+    have hq : ∀ b,b<(backwardParameters c scale).blocks → ∀ lane : BLane (backwardParameters c scale),
+        s.mem (backwardParameters c scale).dq (backwardOffset (backwardParameters c scale) s b lane)=.mk .fp32 (some 0) := by
+      intro b hbn lane
+      have hr : b*128+lane.1.val<c.rows := by
+        have hl:=lane.1.isLt
+        change lane.1.val<128 at hl
+        change b<c.blocks at hbn
+        change _<c.blocks*128
+        omega
+      have hh:=hz (i.1,⟨b*128+lane.1.val,hr⟩,lane.2.1) rfl
+      dsimp only [s]
+      rw [Grid.backwardOffset_eq]
+      simpa [offset,pid,Grid.backwardProgram,Nat.add_assoc] using hh
+    obtain ⟨final,he,ho,_⟩:=backward_execution_real (backwardParameters c scale) s μ h
+      (backward_separate c scale) (by change 0<128;decide) hb hq
+    change FP.Structural.exec (backend algebra model) (backwardKernel c scale)
+      (Grid.entry (Grid.backwardGrid c) pid mem)=some final at he
+    have hm : final.mem=Grid.backwardStep model c scale pid mem := by
+      simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using Grid.backward_success algebra model c scale pid mem
+    have ans:=ho (i.2.1.val/128) (grid_coverage c i.2.1).1 (Grid.backwardLane c scale i)
+    rw [hm] at ans
+    dsimp only [s,pid] at ans
+    rw [Grid.backward_target_offset] at ans
+    simp only [queryContribution_entry,keyContribution_entry,valueContribution_entry] at ans
+    simpa [tiledQ,tiledK,tiledV,Grid.backwardProgram,Grid.backwardLane,backwardParameters,ofFloat,Nat.div_add_mod'] using ans
 
 theorem backward_grid_values (c : Shape) (scale : ℝ) (work : List Grid.Program)
     (schedule : Grid.FullSchedule (Grid.backwardGrid c) work) (mem : Grid.Memory R)

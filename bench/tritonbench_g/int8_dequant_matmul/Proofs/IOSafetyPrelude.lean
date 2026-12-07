@@ -55,10 +55,7 @@ def preFactorsExecution (M : Algebra α) (q : IntegerModel I F H)
     signed_cdiv_nat _ _ c.positiveM,signed_cdiv_nat _ _ c.positiveN,-Int.natCast_ediv]
   rfl
 
-private theorem signed_rem (a b : Nat) :
-    (a:Int)-(b:Int)*((a:Int)/(b:Int))=(a%b : Nat) := by
-  rw [Int.natCast_emod]
-  exact (Int.emod_def (a:Int) (b:Int)).symm
+private alias signed_rem := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 theorem prefix_ram (M : Algebra α) (q : IntegerModel I F H)
     (s : Shape) (c : Config) (hasBias : Bool) (initial : State α)

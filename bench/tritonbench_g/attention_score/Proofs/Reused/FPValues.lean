@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.FPBody
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.AttentionScoreTileChecked.Reused.FPValues
 open VeriTile Triton FP.Structural FP.ProfiledRewrite FPEngine FPContext
@@ -47,8 +51,7 @@ def update (M : Algebra α) (dot : Dot α) (B D : Nat) (p : RealSource.Parameter
   M.binary (some .fp32) .real .add (acc col)
     (M.reduceSum (some .fp32) ⟨0,by simp⟩ Bool.false (probability M dot B D p s row) (col,()))
 
-private theorem signed_row_lt (row lane stop : Nat) :
-    ((row:Int)+(lane:Int)<(stop:Int)) ↔ row+lane<stop := by omega
+private alias signed_row_lt := VeriTile.Bench.Lemmas.IntCast.add_lt_iff
 
 theorem body_context (M : Algebra α) (dot : Dot α) (B D : Nat) (p : RealSource.Parameters)
     (initial current : State α) (row : Nat) (acc : Fin B → α)

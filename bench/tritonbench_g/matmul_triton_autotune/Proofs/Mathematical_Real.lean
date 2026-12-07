@@ -1,5 +1,9 @@
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Sources.Mathematical_WholeTask
 import bench.tritonbench_g.matmul_leakyrelu.Proofs.Mathematical_RealAlgebra
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Exact mathematical projection of the complete original host/grid.
 This is the ideal Real model. Native FP32 dot rounding is covered separately
@@ -55,14 +59,7 @@ theorem foldRange_sum (f : Nat → ℝ) (start stop : Nat) (a : ℝ) (h : start�
 termination_by stop-start
 decreasing_by omega
 
-theorem sum_blocks (f : Nat → ℝ) (blocks width : Nat) :
-    (∑ b∈Finset.range blocks, ∑ k : Fin width,f (b*width+k.val))=
-      ∑ k∈Finset.range (blocks*width),f k := by
-  induction blocks with
-  | zero => simp
-  | succ b ih =>
-    rw [Finset.sum_range_succ,ih,Nat.succ_mul,Finset.sum_range_add]
-    rw [Fin.sum_univ_eq_sum_range (fun k => f (b*width+k)) width]
+alias sum_blocks := VeriTile.Bench.Lemmas.Numerics.sum_range_blocks
 
 theorem ideal_accumulator (roundHalf : ℝ → ℝ) (r : Request) (initial : State ℝ) (row col : Nat) :
     accumulator (idealNumerics roundHalf) r initial row col=

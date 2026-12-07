@@ -1,5 +1,9 @@
 import bench.tritonbench_g.quantize_kv_copy.Proofs.KernelExecution
 import bench.tritonbench_g.kcache_copy_triton.Proofs.Sources.Mathematical_TypedCopy
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.QuantizeKvCopy.Kernel
 open VeriTile.Triton FP.Structural
@@ -37,9 +41,7 @@ def written [Inhabited α] (op : Ops α) (p : Parameters) (s : State α) (row : 
     if i.1.val<p.groups then t.write "S" (scaleOffset p row i.1.val) (.mk .real (scale op p s i.1)) else t)
       (writtenCodes op p s row)
 
-theorem index_toNat (a b c d e f : Nat) :
-    Int.toNat ((a : Int)*(b*c)+d*e+f) = a*(b*c)+d*e+f := by
-  simp only [←Int.natCast_mul,←Int.natCast_add,Int.toNat_natCast]
+alias index_toNat := VeriTile.Bench.Lemmas.IntCast.index3_toNat
 
 theorem index8_toNat (a b c d e f : Nat) :
     Int.toNat ((a : Int)*(b*c*8)+d*(c*8)+e*8+f) = a*(b*c*8)+d*(c*8)+e*8+f := by

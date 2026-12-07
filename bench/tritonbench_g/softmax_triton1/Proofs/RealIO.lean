@@ -89,12 +89,7 @@ theorem original_logical_correct (out inp : RegionName) (ib ob n B : Nat)
     original_correct out inp ib ob n B hB
 
 
-/-- The original masked-window statement remains available without coverage. -/
-theorem softmax_window_correctness (out inp : RegionName) (ib ob n B : Nat)
-    (hB : 0 < B) :
-    Spec.Real (softmaxIO out inp ib ob n B ⊨ fun xs i =>
-      Real.exp (xs i) / ∑ j : Fin B, if j.val < n then Real.exp (xs j) else 0) :=
-  original_correct out inp ib ob n B hB
+alias softmax_window_correctness := VeriTile.Bench.Repairs.SoftmaxTriton1.RealIO.original_correct
 
 
 #specNonCircular reference avoiding [softmax_kernel,reciprocal_kernel]

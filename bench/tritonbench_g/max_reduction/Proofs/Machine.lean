@@ -1,5 +1,9 @@
 import bench.tritonbench_g.max_reduction.Proofs.Grid
 import bench.tritonbench_g.max_reduction.Proofs.Native
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.MaxReduction.Machine
 open VeriTile.Triton
@@ -11,9 +15,7 @@ theorem signed64 (n : Nat) (bound : n<2^63) : (Address.word n).toInt=(n : Int) :
   BitVec.toInt_ofInt_eq_self (w:=64) (n:=(n : Int))
     (by decide) (by omega) (by norm_num; omega)
 
-theorem nat32_signed (n : Nat) (bound : n<2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) :=
-  BitVec.toInt_ofInt_eq_self (w:=32) (n:=(n : Int))
-    (by decide) (by omega) (by norm_num; omega)
+alias nat32_signed := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
 theorem stored_index_exact (index : Nat) (bound : index<2^31) :
     indexStore index=BitVec.ofNat 64 index ∧ (indexStore index).toInt=(index : Int) := by

@@ -1,5 +1,6 @@
 import VeriTile.Triton.Float.RangeInduction
 import bench.tritonbench_g.flash_attn.Proofs.Reference
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FlashAttn.ActualSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -37,14 +38,15 @@ theorem loopExec (M : Algebra α) (dot : Dot α) (p : Parameters) (scale : α)
     (initial current : State α) (ctx : Context M p initial scale 0 (initialAcc M p) current) :
     ∃ t,range (engine (withDot M dot)) "start_n" 0 (stop p initial) 64 (parts p).body current=some t ∧
       ∃ row,Context M p initial scale row (accumulated M dot p initial scale) t := by
-  exact range_values (engine (withDot M dot)) "start_n" (parts p).body (update M dot p initial scale)
-    (fun row a s=>Context M p initial scale row a s)
-    (fun a s=>∃ row,Context M p initial scale row a s) 0 (stop p initial) 64 _ current
-    (by
-      intro row a s h _
-      let t:=bodyExec M dot p scale initial s row a h
-      exact ⟨t.val,t.property,body_context M dot p scale initial s row a h⟩)
-    (by intro row a s h;exact ⟨row,h⟩) ctx
+  inline_lets =>
+    exact range_values (engine (withDot M dot)) "start_n" (parts p).body (update M dot p initial scale)
+      (fun row a s=>Context M p initial scale row a s)
+      (fun a s=>∃ row,Context M p initial scale row a s) 0 (stop p initial) 64 _ current
+      (by
+        intro row a s h _
+        let t:=bodyExec M dot p scale initial s row a h
+        exact ⟨t.val,t.property,body_context M dot p scale initial s row a h⟩)
+      (by intro row a s h;exact ⟨row,h⟩) ctx
 
 theorem entry_bounds (M : Algebra α) (dot : Dot α) (p : Parameters) (scale : α) (s : State α) :
     (entry M dot p scale s).val.regs .nat [] "lo"=some (fun _=>0) ∧

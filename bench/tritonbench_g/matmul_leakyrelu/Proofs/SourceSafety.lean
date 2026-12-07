@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_leakyrelu.Proofs.Sources.Mathematical_FPFusedComplete
 import VeriTile.Triton.Float.StructuralSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.SourceSafety
 open VeriTile.Triton FP.Structural
@@ -105,24 +106,25 @@ theorem source_safe (M : Algebra α) (D : DotAcc α) (p : Parameters)
     (hB : ∀ k (i : BIndex p),i.1.val<p.K-k*BK p → bOffset p initial k i<bounds p.B)
     (hC : ∀ i : CIndex p,active p initial i → cOffset p initial i<bounds p.C) :
     TraceSafe (backend M D) bounds (source p .single) initial := by
-  let start := preludeExecution M D p .single initial
-  have ctx := (preludeContext M D p .single initial).1
-  have ha := (preludeContext M D p .single initial).2
-  obtain ⟨mid,hm,k,hc,acc⟩ := loopExecution M D p .single initial start.val ctx ha
-  change Safety.traceSafeList _ _ (source p .single).surfaceBody initial
-  rw [source_decomposition]
-  simp only [List.append_assoc]
-  apply append_safe _ _ _ _ initial start.val (prelude_safe M D p initial bounds) start.property
-  apply append_safe _ _ _ _ start.val mid
-  · apply Safety.traceSafeList_cons_intro
-    · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,tripExpr,trips,
-        evalOp_unfold,numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex] using
-        range_safe M D p initial start.val 0 _ ctx ha bounds hA hB
-    · intro t _
-      exact Safety.traceSafeList_nil _ _ _
-  · simpa [run,step,tripExpr,trips,evalOp_unfold,numeric,bop,
-      Broadcast.leftIndex,Broadcast.rightIndex] using hm
-  · exact epilogue_safe M D p initial mid k hc acc bounds hC
+  inline_lets =>
+    let start := preludeExecution M D p .single initial
+    have ctx := (preludeContext M D p .single initial).1
+    have ha := (preludeContext M D p .single initial).2
+    obtain ⟨mid,hm,k,hc,acc⟩ := loopExecution M D p .single initial start.val ctx ha
+    change Safety.traceSafeList _ _ (source p .single).surfaceBody initial
+    rw [source_decomposition]
+    simp only [List.append_assoc]
+    apply append_safe _ _ _ _ initial start.val (prelude_safe M D p initial bounds) start.property
+    apply append_safe _ _ _ _ start.val mid
+    · apply Safety.traceSafeList_cons_intro
+      · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,tripExpr,trips,
+          evalOp_unfold,numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex] using
+          range_safe M D p initial start.val 0 _ ctx ha bounds hA hB
+      · intro t _
+        exact Safety.traceSafeList_nil _ _ _
+    · simpa [run,step,tripExpr,trips,evalOp_unfold,numeric,bop,
+        Broadcast.leftIndex,Broadcast.rightIndex] using hm
+    · exact epilogue_safe M D p initial mid k hc acc bounds hC
 
 #axiomsClean source_safe
 end

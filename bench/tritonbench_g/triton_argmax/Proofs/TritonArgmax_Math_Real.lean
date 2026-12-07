@@ -1,4 +1,5 @@
 import bench.tritonbench_g.triton_argmax.Proofs.Tree
+import bench.support.FP.KernelReplay
 
 /-! Independent least-logical-index Real target, with no byte encoding of
 mathematical values. Padding alone inhabits the bottom element. -/
@@ -40,15 +41,16 @@ def blockSelected (size start width : Nat) (input : Nat → ℝ) (tree : Tree wi
 theorem block_valid (size start width : Nat) (input : Nat → ℝ) (tree : Tree width)
     (complete : tree.Complete) (active : start < size) (positive : 0 < width) :
     start+(blockSelected size start width input tree).val < size := by
-  let selected := blockSelected size start width input tree
-  have maximum := mathematical_maximum (padded size start width input) tree complete
-  have first := maximum.1 ⟨0,positive⟩
-  change padded size start width input ⟨0,positive⟩ ≤ padded size start width input selected at first
-  by_contra invalid
-  change ¬ start+selected.val < size at invalid
-  have firstActive : start+0 < size := by omega
-  simp only [padded,if_pos firstActive,if_neg invalid] at first
-  exact (WithBot.not_coe_le_bot _) first
+  inline_lets =>
+    let selected := blockSelected size start width input tree
+    have maximum := mathematical_maximum (padded size start width input) tree complete
+    have first := maximum.1 ⟨0,positive⟩
+    change padded size start width input ⟨0,positive⟩ ≤ padded size start width input selected at first
+    by_contra invalid
+    change ¬ start+selected.val < size at invalid
+    have firstActive : start+0 < size := by omega
+    simp only [padded,if_pos firstActive,if_neg invalid] at first
+    exact (WithBot.not_coe_le_bot _) first
 
 theorem block_maximal (size start width : Nat) (input : Nat → ℝ) (tree : Tree width)
     (complete : tree.Complete) (active : start < size) (positive : 0 < width)
@@ -109,72 +111,73 @@ theorem global_valid (c : GlobalConfig) (coverage : GlobalCoverage c) (input : N
 theorem global_mathematical (c : GlobalConfig) (coverage : GlobalCoverage c) (input : Nat → ℝ) :
     IsLeastMaximum (fun i : Fin c.size => input i.val)
       ⟨globalIndex c input,global_valid c coverage input⟩ := by
-  let chosen := globalSelected c input
-  have chosenValid : chosen.val < c.blocks := mid_valid c coverage input
-  have maximum := mathematical_maximum (midValues c input) c.secondTree coverage.secondComplete
-  have compareBlocks : ∀ pid, pid < c.blocks →
-      input (firstIndex c input pid) ≤ input (globalIndex c input) ∧
-      (input (firstIndex c input pid)=input (globalIndex c input) → chosen.val ≤ pid) := by
-    intro pid valid
-    let lane : Fin c.midBlock := ⟨pid,valid.trans_le coverage.midFits⟩
-    have h := maximum.1 lane
-    change (if pid < c.blocks then (input (firstIndex c input pid) : Value) else ⊥) ≤
-      (if chosen.val < c.blocks then (input (firstIndex c input chosen.val) : Value) else ⊥) at h
-    simp only [midValues,if_pos valid,if_pos chosenValid] at h
-    refine ⟨WithBot.coe_le_coe.mp h,?_⟩
-    intro equal
-    apply maximum.2 lane
-    change (if pid < c.blocks then (input (firstIndex c input pid) : Value) else ⊥) =
-      (if chosen.val < c.blocks then (input (firstIndex c input chosen.val) : Value) else ⊥)
-    simp only [midValues,if_pos valid,if_pos chosenValid]
-    exact congrArg (fun r : ℝ => (r : Value)) equal
-  have localFacts : ∀ i : Fin c.size,
-      ∃ pid : Nat, pid < c.blocks ∧ pid*c.block ≤ i.val ∧ i.val < (pid+1)*c.block ∧
-      input i.val ≤ input (firstIndex c input pid) ∧
-      (input i.val=input (firstIndex c input pid) → firstIndex c input pid ≤ i.val) := by
-    intro i
-    let pid := i.val/c.block
-    have rem := Nat.mod_lt i.val coverage.blockPositive
-    have decomposition := Nat.div_add_mod i.val c.block
-    have pidBound : pid < c.blocks := by
-      apply (Nat.div_lt_iff_lt_mul coverage.blockPositive).mpr
-      exact i.isLt.trans_le coverage.cover
-    have startBound := coverage.eachActive pid pidBound
-    have decomp : pid*c.block+i.val%c.block=i.val := by
-      dsimp [pid]
-      simpa only [Nat.mul_comm] using decomposition
-    have active : pid*c.block+i.val%c.block < c.size := by rw [decomp]; exact i.isLt
-    have h := block_maximal c.size (pid*c.block) c.block input (c.firstTree pid)
-      (coverage.firstComplete pid pidBound) startBound coverage.blockPositive ⟨i.val%c.block,rem⟩ active
-    rw [decomp] at h
-    refine ⟨pid,pidBound,?_,?_,h.1,?_⟩
-    · omega
-    · nlinarith
-    · intro equal
-      have le := h.2 equal
-      change (blockSelected c.size (pid*c.block) c.block input (c.firstTree pid)).val ≤ i.val%c.block at le
-      unfold firstIndex
-      omega
-  constructor
-  · intro i
-    obtain ⟨pid,valid,_,_,le,_⟩ := localFacts i
-    exact le.trans (compareBlocks pid valid).1
-  · intro i equal
-    change input i.val=input (globalIndex c input) at equal
-    obtain ⟨pid,valid,lower,upper,le,tie⟩ := localFacts i
-    have between := (compareBlocks pid valid).1
-    have eq' : input i.val=input (firstIndex c input pid) := le_antisymm le (by rw [equal]; exact between)
-    have chosenLe := (compareBlocks pid valid).2 (eq'.symm.trans equal)
-    by_cases same : chosen.val=pid
-    · change firstIndex c input chosen.val ≤ i.val
-      rw [same]
-      exact tie eq'
-    · have less : chosen.val < pid := by omega
-      have laneBound := (blockSelected c.size (chosen.val*c.block) c.block input (c.firstTree chosen.val)).isLt
-      change chosen.val*c.block+
-        (blockSelected c.size (chosen.val*c.block) c.block input (c.firstTree chosen.val)).val ≤ i.val
-      have : (chosen.val+1)*c.block ≤ pid*c.block := Nat.mul_le_mul_right c.block (by omega)
-      nlinarith
+  inline_lets =>
+    let chosen := globalSelected c input
+    have chosenValid : chosen.val < c.blocks := mid_valid c coverage input
+    have maximum := mathematical_maximum (midValues c input) c.secondTree coverage.secondComplete
+    have compareBlocks : ∀ pid, pid < c.blocks →
+        input (firstIndex c input pid) ≤ input (globalIndex c input) ∧
+        (input (firstIndex c input pid)=input (globalIndex c input) → chosen.val ≤ pid) := by
+      intro pid valid
+      let lane : Fin c.midBlock := ⟨pid,valid.trans_le coverage.midFits⟩
+      have h := maximum.1 lane
+      change (if pid < c.blocks then (input (firstIndex c input pid) : Value) else ⊥) ≤
+        (if chosen.val < c.blocks then (input (firstIndex c input chosen.val) : Value) else ⊥) at h
+      simp only [midValues,if_pos valid,if_pos chosenValid] at h
+      refine ⟨WithBot.coe_le_coe.mp h,?_⟩
+      intro equal
+      apply maximum.2 lane
+      change (if pid < c.blocks then (input (firstIndex c input pid) : Value) else ⊥) =
+        (if chosen.val < c.blocks then (input (firstIndex c input chosen.val) : Value) else ⊥)
+      simp only [midValues,if_pos valid,if_pos chosenValid]
+      exact congrArg (fun r : ℝ => (r : Value)) equal
+    have localFacts : ∀ i : Fin c.size,
+        ∃ pid : Nat, pid < c.blocks ∧ pid*c.block ≤ i.val ∧ i.val < (pid+1)*c.block ∧
+        input i.val ≤ input (firstIndex c input pid) ∧
+        (input i.val=input (firstIndex c input pid) → firstIndex c input pid ≤ i.val) := by
+      intro i
+      let pid := i.val/c.block
+      have rem := Nat.mod_lt i.val coverage.blockPositive
+      have decomposition := Nat.div_add_mod i.val c.block
+      have pidBound : pid < c.blocks := by
+        apply (Nat.div_lt_iff_lt_mul coverage.blockPositive).mpr
+        exact i.isLt.trans_le coverage.cover
+      have startBound := coverage.eachActive pid pidBound
+      have decomp : pid*c.block+i.val%c.block=i.val := by
+        dsimp [pid]
+        simpa only [Nat.mul_comm] using decomposition
+      have active : pid*c.block+i.val%c.block < c.size := by rw [decomp]; exact i.isLt
+      have h := block_maximal c.size (pid*c.block) c.block input (c.firstTree pid)
+        (coverage.firstComplete pid pidBound) startBound coverage.blockPositive ⟨i.val%c.block,rem⟩ active
+      rw [decomp] at h
+      refine ⟨pid,pidBound,?_,?_,h.1,?_⟩
+      · omega
+      · nlinarith
+      · intro equal
+        have le := h.2 equal
+        change (blockSelected c.size (pid*c.block) c.block input (c.firstTree pid)).val ≤ i.val%c.block at le
+        unfold firstIndex
+        omega
+    constructor
+    · intro i
+      obtain ⟨pid,valid,_,_,le,_⟩ := localFacts i
+      exact le.trans (compareBlocks pid valid).1
+    · intro i equal
+      change input i.val=input (globalIndex c input) at equal
+      obtain ⟨pid,valid,lower,upper,le,tie⟩ := localFacts i
+      have between := (compareBlocks pid valid).1
+      have eq' : input i.val=input (firstIndex c input pid) := le_antisymm le (by rw [equal]; exact between)
+      have chosenLe := (compareBlocks pid valid).2 (eq'.symm.trans equal)
+      by_cases same : chosen.val=pid
+      · change firstIndex c input chosen.val ≤ i.val
+        rw [same]
+        exact tie eq'
+      · have less : chosen.val < pid := by omega
+        have laneBound := (blockSelected c.size (chosen.val*c.block) c.block input (c.firstTree chosen.val)).isLt
+        change chosen.val*c.block+
+          (blockSelected c.size (chosen.val*c.block) c.block input (c.firstTree chosen.val)).val ≤ i.val
+        have : (chosen.val+1)*c.block ≤ pid*c.block := Nat.mul_le_mul_right c.block (by omega)
+        nlinarith
 
 #axiomsClean argmax_spec
 #axiomsClean block_valid

@@ -1,5 +1,9 @@
 import bench.tritonbench_g.token_softmax_llama.Proofs.RowContract
 import bench.tritonbench_g.softmax_triton1.Proofs.Mathematical_Real
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.Repairs.TokenSoftmaxLlama.Strided.Real
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.SoftmaxTriton1 (softmaxSpec softmaxInputTile softmaxSpec_eq_formula)
@@ -61,17 +65,7 @@ theorem output_spec (p : Parameters) (s : State Scalar) (positive : 0 < p.width)
     TileShape.insertAxisIndex,Tile.bop,Tile.uop,positive]
   rfl
 
-theorem padded_sum (n B : Nat) (cover : n ≤ B) (f : Nat→ℝ) :
-    (∑ j : Fin B, if j.val < n then f j.val else 0)=∑ j ∈ Finset.range n,f j := by
-  rw [Fin.sum_univ_eq_sum_range (fun j => if j < n then f j else 0)]
-  calc
-    (∑ j ∈ Finset.range B, if j < n then f j else 0)=∑ j ∈ Finset.range n,if j < n then f j else 0 := by
-      symm
-      exact Finset.sum_subset (Finset.range_mono cover) (by
-        intro j _ outside
-        simp only [Finset.mem_range] at outside
-        simp [outside])
-    _=∑ j ∈ Finset.range n,f j := Finset.sum_congr rfl (by intro j hj; exact if_pos (Finset.mem_range.mp hj))
+alias padded_sum := VeriTile.Bench.Lemmas.Numerics.sum_fin_padded
 
 theorem output_target (p : Parameters) (s : State Scalar) (positive : 0 < p.width)
     (numeric : NumericInput p s) (cover : count p s ≤ p.width)

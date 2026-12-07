@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.BackwardQKVValues
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.BackwardQKVSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel
@@ -57,20 +58,21 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale 
     ∃ t, range (engine (withDot M D)) "i_v" 0 c.valueBlocks 1 (parts c scale).body current=some t ∧
       Context M D c scale initial t ∧ HasAcc c (trajectory M D c initial scale c.valueBlocks).1 t ∧
       t.mem=(trajectory M D c initial scale c.valueBlocks).2.mem := by
-  let I := fun (_ : Nat) (a : LoopAccum c α) (s : State α) =>
-    Context M D c scale initial s ∧ HasAcc c a.1 s ∧ s.mem=a.2.mem
-  have hloop := range_values (engine (withDot M D)) "i_v" (parts c scale).body
-    (advance M D c initial scale) I (fun a s => Context M D c scale initial s ∧ HasAcc c a.1 s ∧ s.mem=a.2.mem)
-    0 c.valueBlocks 1 ⟨⟨fun _=>zero M,fun _=>zero M,fun _=>zero M⟩,initial⟩ current
-    (by
-      intro f a s h hf
-      let next := bodyExecution M D c scale initial s f a.1 h.1 h.2.1
-      refine ⟨next.val,next.property,bodyContext M D c scale initial s f a.1 h.1 h.2.1,
-        bodyAcc M D c scale initial s f a.1 h.1 h.2.1,?_⟩
-      rw [bodyMemory]
-      simp only [advance,storedPartial,masked_scatter_memory,h.2.2])
-    (by intro n a s h; exact h) ⟨ctx,ha,hm⟩
-  simpa only [KernelFold.from_zero,trajectory] using hloop
+  inline_lets =>
+    let I := fun (_ : Nat) (a : LoopAccum c α) (s : State α) =>
+      Context M D c scale initial s ∧ HasAcc c a.1 s ∧ s.mem=a.2.mem
+    have hloop := range_values (engine (withDot M D)) "i_v" (parts c scale).body
+      (advance M D c initial scale) I (fun a s => Context M D c scale initial s ∧ HasAcc c a.1 s ∧ s.mem=a.2.mem)
+      0 c.valueBlocks 1 ⟨⟨fun _=>zero M,fun _=>zero M,fun _=>zero M⟩,initial⟩ current
+      (by
+        intro f a s h hf
+        let next := bodyExecution M D c scale initial s f a.1 h.1 h.2.1
+        refine ⟨next.val,next.property,bodyContext M D c scale initial s f a.1 h.1 h.2.1,
+          bodyAcc M D c scale initial s f a.1 h.1 h.2.1,?_⟩
+        rw [bodyMemory]
+        simp only [advance,storedPartial,masked_scatter_memory,h.2.2])
+      (by intro n a s h; exact h) ⟨ctx,ha,hm⟩
+    simpa only [KernelFold.from_zero,trajectory] using hloop
 
 def finishExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ)
     (initial current : State α) (a : Accum c α)
@@ -104,18 +106,19 @@ theorem source_parts (c : Shape) (scale : ℝ) : (kernel c scale).surfaceBody=(p
 theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c scale) s=some t ∧
       t.mem=(written M D c s scale).mem := by
-  let start := entryExecution M D c scale s
-  have hc := entryContext M D c scale s
-  obtain ⟨mid,hm,ctx,ha,hmem⟩ := loopExecution M D c scale s start.val hc.1 hc.2 (entryMemory M D c scale s)
-  let finish := finishExecution M D c scale s mid (trajectory M D c s scale c.valueBlocks).1 ctx ha
-  refine ⟨finish.val,?_,?_⟩
-  · have hl : step (engine (withDot M D)) (.forRange "i_v" 0 c.valueBlocks 1 (parts c scale).body) start.val=some mid := by
-      simpa only [step] using hm
-    change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
-    rw [source_parts,List.append_assoc,run_append,start.property]
-    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
-  · rw [finishMemory]
-    simp only [written,finishStored,storedKey,masked_scatter_memory,hmem]
+  inline_lets =>
+    let start := entryExecution M D c scale s
+    have hc := entryContext M D c scale s
+    obtain ⟨mid,hm,ctx,ha,hmem⟩ := loopExecution M D c scale s start.val hc.1 hc.2 (entryMemory M D c scale s)
+    let finish := finishExecution M D c scale s mid (trajectory M D c s scale c.valueBlocks).1 ctx ha
+    refine ⟨finish.val,?_,?_⟩
+    · have hl : step (engine (withDot M D)) (.forRange "i_v" 0 c.valueBlocks 1 (parts c scale).body) start.val=some mid := by
+        simpa only [step] using hm
+      change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
+      rw [source_parts,List.append_assoc,run_append,start.property]
+      simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+    · rw [finishMemory]
+      simp only [written,finishStored,storedKey,masked_scatter_memory,hmem]
 
 #specNonCircular written avoiding [run,FP.Structural.exec]
 #axiomsClean source_memory

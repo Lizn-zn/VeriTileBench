@@ -1,6 +1,7 @@
 import bench.tritonbench_g.cross_entropy1.Proofs.Floating
 import bench.tritonbench_g.cross_entropy1.Proofs.ForwardValues
 import bench.tritonbench_g.cross_entropy1.Proofs.BackwardKernel
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.CrossEntropy1.Physical
 open VeriTile.Triton Source Host
@@ -75,14 +76,15 @@ theorem byte_local {α σ : Type} [Inhabited α] (layout : Layout σ) (encode : 
     (same : ∀ i, a.memory r i=b.memory r i) (offset : Nat) (inside : offset<(layout.buffer a.native r).capacity) :
     bytes layout encode a (layout.buffer a.native r).device ((layout.buffer a.native r).base+offset)=
       bytes layout encode b (layout.buffer a.native r).device ((layout.buffer a.native r).base+offset) := by
-  let j : Fin 4 := ⟨offset%4,by omega⟩
-  have coordinate : 4*(offset/4)+j.val=offset := by dsimp [j]; omega
-  have ha := raw_bytes layout encode a r (offset/4) j activeA (by simpa only [coordinate] using inside)
-  have hb := raw_bytes layout encode b r (offset/4) j activeB (by simpa only [← sameBuffer,coordinate] using inside)
-  rw [← sameBuffer] at hb
-  have equalWord : rawWord encode a r (offset/4)=rawWord encode b r (offset/4) := by simp only [rawWord,same]
-  rw [equalWord] at ha
-  simpa only [Nat.add_assoc,coordinate] using ha.trans hb.symm
+  inline_lets =>
+    let j : Fin 4 := ⟨offset%4,by omega⟩
+    have coordinate : 4*(offset/4)+j.val=offset := by dsimp [j]; omega
+    have ha := raw_bytes layout encode a r (offset/4) j activeA (by simpa only [coordinate] using inside)
+    have hb := raw_bytes layout encode b r (offset/4) j activeB (by simpa only [← sameBuffer,coordinate] using inside)
+    rw [← sameBuffer] at hb
+    have equalWord : rawWord encode a r (offset/4)=rawWord encode b r (offset/4) := by simp only [rawWord,same]
+    rw [equalWord] at ha
+    simpa only [Nat.add_assoc,coordinate] using ha.trans hb.symm
 
 theorem write_byte_frame {α σ : Type} [Inhabited α] (layout : Layout σ) (encode : α → Word)
     (s : World α σ) (r : RegionName) (i : Nat) (v : α) (device address : Nat)

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.matmul_leakyrelu_fp8.Proofs.Support.Execution
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.Execution
 open VeriTile.Triton FP.Structural
@@ -18,11 +22,7 @@ theorem wide_count (x b : Nat) :
   rw [←Int.emod_def,←Int.natCast_mod]
   by_cases h:x%b=0 <;> simp [h,Int.natCast_dvd_natCast,Nat.dvd_iff_mod_eq_zero]
 
-theorem wide_min (x y : Nat) :
-    (if (x : Int)<(y : Int) then (x : Int) else (y : Int))=(min x y : Nat) := by
-  by_cases h:x<y
-  · simp [h,show (x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_left (Nat.le_of_lt h)]
-  · simp [h,show ¬(x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_right (Nat.le_of_not_gt h)]
+alias wide_min := VeriTile.Bench.Lemmas.IntCast.signed_min_eq_nat
 
 theorem preludeContext {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (p : Problem) (b : Buffers) (s : State α) :

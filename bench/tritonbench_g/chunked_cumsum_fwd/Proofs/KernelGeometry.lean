@@ -1,6 +1,7 @@
 import bench.tritonbench_g.chunked_cumsum_fwd.Proofs.KernelMath
 import bench.tritonbench_g.chunked_cumsum_fwd.Proofs.KernelSource
 import Mathlib.Data.Nat.Log
+import bench.support.FP.KernelReplay
 
 /-! Reused mathematical geometry from the historical WholeHost module,
 factored here without its obsolete split-clamp execution/host imports.
@@ -141,16 +142,17 @@ theorem cover (c : Geometry) (b h k j : Nat)
     ∃ l ∈ c.grid, ∃ (i : Fin c.layout.BH) (t : Fin c.layout.BC),
       activeOutput c.layout l i.val t.val ∧
       l.batch = b ∧ head c.layout l i.val = h ∧ l.chunk = k ∧ t.val = j := by
-  let l : Launch := ⟨b,k,h/c.BH⟩
-  let i : Fin c.layout.BH := ⟨h%c.BH,Nat.mod_lt h c.headPositive⟩
-  let t : Fin c.layout.BC := ⟨j,lt_of_lt_of_le hj c.chunk_le_BC⟩
-  have he : head c.layout l i.val = h := by
-    simpa [head,Geometry.layout,l,i,Nat.mul_comm,Nat.add_comm] using Nat.mod_add_div h c.BH
-  refine ⟨l,(c.mem_grid l).2 ⟨hb,hk,quotient_lt_ceil c.headPositive hh⟩,i,t,?_,rfl,he,rfl,rfl⟩
-  refine ⟨?_,hj⟩
-  change head c.layout l i.val < c.heads
-  rw [he]
-  exact hh
+  inline_lets =>
+    let l : Launch := ⟨b,k,h/c.BH⟩
+    let i : Fin c.layout.BH := ⟨h%c.BH,Nat.mod_lt h c.headPositive⟩
+    let t : Fin c.layout.BC := ⟨j,lt_of_lt_of_le hj c.chunk_le_BC⟩
+    have he : head c.layout l i.val = h := by
+      simpa [head,Geometry.layout,l,i,Nat.mul_comm,Nat.add_comm] using Nat.mod_add_div h c.BH
+    refine ⟨l,(c.mem_grid l).2 ⟨hb,hk,quotient_lt_ceil c.headPositive hh⟩,i,t,?_,rfl,he,rfl,rfl⟩
+    refine ⟨?_,hj⟩
+    change head c.layout l i.val < c.heads
+    rw [he]
+    exact hh
 
 
 /-- The ordinary same-call input strides and packed FP32 output strides. -/

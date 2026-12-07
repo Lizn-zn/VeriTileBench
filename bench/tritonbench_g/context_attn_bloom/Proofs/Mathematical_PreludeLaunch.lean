@@ -1,6 +1,10 @@
 import VeriTile.Triton.Semantics.Integer
 import bench.tritonbench_g.context_attn_bloom.Proofs.Mathematical_PreludeProgram
 import bench.tritonbench_g.context_attn_bloom.Proofs.Mathematical_RealSetup
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.ContextAttnBloom.PreludeLaunch
 open VeriTile.Triton Math Program RealSetup PreludeProgram
 noncomputable section
@@ -9,10 +13,7 @@ set_option maxHeartbeats 500000
 set_option maxRecDepth 2000
 set_option linter.unusedSimpArgs false
 
-private theorem nonnegative_division (a b : Nat) :
-    (a : Int).tdiv (b : Int) = ((a / b : Nat) : Int) := by
-  rw [Int.tdiv_eq_ediv_of_nonneg (Int.natCast_nonneg a)]
-  rfl
+private alias nonnegative_division := VeriTile.Bench.Lemmas.IntCast.tdiv_eq_nat_div
 attribute [local simp 2000] nonnegative_division
 
 def launched (p : Layout) (u : BlockState) : BlockState :=

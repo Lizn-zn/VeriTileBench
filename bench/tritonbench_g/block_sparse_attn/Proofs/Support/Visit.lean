@@ -1,6 +1,7 @@
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.VisitPrefix
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.ChannelLoop
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.VisitSuffix
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BlockSparseAttn.KernelOnly
 open VeriTile.Triton FP.Structural
@@ -22,18 +23,19 @@ theorem visitExecution {α : Type} [Inhabited α] (a : Arithmetic α) (native : 
     ∃ final, run a.model (loopBody native p)
       (current.setReg "col_idx_idx" .int [] (fun _ => slot))=some final ∧
       Runtime a p initial (update a native p initial (csrColumn p initial slot) carry) final := by
-  let start := visitPrefixExecution a p initial current carry slot h integers
-  have hi : ChannelInvariant a p initial carry (csrColumn p initial slot)
-      (scoreAccumulation a native p initial (csrColumn p initial slot) 0) start.val :=
-    visitPrefixInvariant a p initial current carry slot h integers
-  obtain ⟨mid,hm,hmi⟩ := channelLoopExecution a native p initial start.val carry
-    (csrColumn p initial slot) 0 (by omega) hi
-  let finish := visitSuffixExecution a native p initial mid carry (csrColumn p initial slot) hmi
-  have hloop : run a.model [.forLoop "score_block" p.blocks (channelBody native p)] start.val=some mid := by
-    simp [run,FP.Structural.step,hm]
-  refine ⟨finish.val,?_,visitSuffixInvariant a native p initial mid carry (csrColumn p initial slot) hmi⟩
-  rw [loopBody_partition,run_append,run_append,start.property]
-  simp only [Option.bind_some,hloop,finish.property]
+  inline_lets =>
+    let start := visitPrefixExecution a p initial current carry slot h integers
+    have hi : ChannelInvariant a p initial carry (csrColumn p initial slot)
+        (scoreAccumulation a native p initial (csrColumn p initial slot) 0) start.val :=
+      visitPrefixInvariant a p initial current carry slot h integers
+    obtain ⟨mid,hm,hmi⟩ := channelLoopExecution a native p initial start.val carry
+      (csrColumn p initial slot) 0 (by omega) hi
+    let finish := visitSuffixExecution a native p initial mid carry (csrColumn p initial slot) hmi
+    have hloop : run a.model [.forLoop "score_block" p.blocks (channelBody native p)] start.val=some mid := by
+      simp [run,FP.Structural.step,hm]
+    refine ⟨finish.val,?_,visitSuffixInvariant a native p initial mid carry (csrColumn p initial slot) hmi⟩
+    rw [loopBody_partition,run_append,run_append,start.property]
+    simp only [Option.bind_some,hloop,finish.property]
 
 #axiomsClean loopBody_partition
 #axiomsClean visitExecution

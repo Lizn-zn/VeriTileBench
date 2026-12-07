@@ -1,6 +1,7 @@
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelForwardMemory
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelForwardReferenceMemory
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelStatic
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.KernelForwardLoop
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite KernelProgram KernelRegisters
 noncomputable section
@@ -28,20 +29,21 @@ theorem iteration (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv 
     (inv : Holds M s f scale bh iv initial n u) :
     ∃ v,run (engine M) (first .forward s f scale).body u=some v ∧
       Holds M s f scale bh iv initial (n+1) v := by
-  let h := carry M s f bh iv initial n
-  let result := KernelForwardStep.execute M s f scale bh iv n h u inv.regs
-  obtain ⟨next,residual,output⟩ := KernelForwardReferenceMemory.step_values M s f scale bh iv initial u n inv.memory
-  refine ⟨result.val,result.property,⟨by omega,?_,?_,?_⟩⟩
-  · simpa only [h,carry,next] using KernelForwardValues.registers M s f scale bh iv n h u inv.regs
-  · exact KernelStatic.step M s f scale bh iv n h u inv.regs inv.static
-  · change (KernelForwardStep.execute M s f scale bh iv n h u inv.regs).val.mem=_
-    rw [KernelForwardMemory.memory]
-    dsimp only [h,carry] at *
-    rw [residual,output]
-    unfold KernelForwardReferenceMemory.memory KernelMemory.rowStore
-    apply KernelStore.masked_mem
-    apply KernelStore.masked_mem
-    exact inv.memory
+  inline_lets =>
+    let h := carry M s f bh iv initial n
+    let result := KernelForwardStep.execute M s f scale bh iv n h u inv.regs
+    obtain ⟨next,residual,output⟩ := KernelForwardReferenceMemory.step_values M s f scale bh iv initial u n inv.memory
+    refine ⟨result.val,result.property,⟨by omega,?_,?_,?_⟩⟩
+    · simpa only [h,carry,next] using KernelForwardValues.registers M s f scale bh iv n h u inv.regs
+    · exact KernelStatic.step M s f scale bh iv n h u inv.regs inv.static
+    · change (KernelForwardStep.execute M s f scale bh iv n h u inv.regs).val.mem=_
+      rw [KernelForwardMemory.memory]
+      dsimp only [h,carry] at *
+      rw [residual,output]
+      unfold KernelForwardReferenceMemory.memory KernelMemory.rowStore
+      apply KernelStore.masked_mem
+      apply KernelStore.masked_mem
+      exact inv.memory
 
 theorem bind_holds (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat)
     (initial : State α) (n : Nat) (u : State α) (inv : Holds M s f scale bh iv initial n u) :

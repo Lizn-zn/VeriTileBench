@@ -1,5 +1,9 @@
 import bench.tritonbench_g.chunk_gated_attention.Proofs.Sources.RebasedFlat
 import bench.tritonbench_g.chunk_gated_attention.Proofs.Sources.HostStaging
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Host-produced padded dimensions discharge tile activity, every allocation
 bound, and within-program collision conditions. No new native-safe shape bound
@@ -173,15 +177,7 @@ theorem bounds (p : Layout) (heads : Nat) (l : Launch) (r : Regions)
   · intro h; subst gateK
     exact value_endpoint_bounds p heads l r.gate hp hl c hc b hb.gate
 
-/-- Row-major coordinate equality, used for history/state ownership. -/
-theorem split_address {n a b x y : Nat} (hx : x < n) (hy : y < n)
-    (he : a*n+x = b*n+y) : a=b ∧ x=y := by
-  have hn : 0 < n := Nat.zero_lt_of_lt hx
-  have hd := congrArg (fun z => z/n) he
-  have hm := congrArg (fun z => z%n) he
-  simp [Nat.add_comm _ x,Nat.add_comm _ y,Nat.add_mul_div_right _ _ hn,
-    Nat.div_eq_of_lt hx,Nat.div_eq_of_lt hy,Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hy] at hd hm
-  exact ⟨hd,hm⟩
+alias split_address := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective
 
 theorem state_noCollision (p : Layout) (l : Launch) :
     RealHStore.NoCollision p l (RealHFinal.base p l) p.V 1 := by

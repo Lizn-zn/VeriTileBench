@@ -1,5 +1,8 @@
 import bench.tritonbench_g.matrix_transpose.Proofs.Sources.Mathematical_Kernels
 import VeriTile.Triton
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-!
 # `matrix_transpose` — strict per-kernel correctness
@@ -108,22 +111,7 @@ theorem kernel_correct
   simp [matrixAddr, outAddr]
   rw [BlockState.scatter_readback_nd _ _ _ hRawInj idx]
 
-/-- An unmasked scatter-store `foldl` leaves every memory cell it does not hit
-unchanged (cell-level frame for the store). -/
-private theorem foldl_store_preserve_cell {α : Type} {region : RegionName}
-    (offsetFn : α → Nat) (valueFn : α → ℝ)
-    (r : RegionName) (o : Nat) (l : List α) (s : BlockState)
-    (hnot : ∀ k ∈ l, ¬(region = r ∧ offsetFn k = o)) :
-    (l.foldl (fun acc k => acc.writeMem region (offsetFn k) (valueFn k))
-      s).mem r o = s.mem r o := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons hd tl ih =>
-      rw [List.foldl_cons,
-        ih _ (fun k hk => hnot k (List.mem_cons_of_mem hd hk)),
-        BlockState.writeMem_mem]
-      exact if_neg (fun hc =>
-        hnot hd List.mem_cons_self ⟨hc.1.symm, hc.2.symm⟩)
+private alias foldl_store_preserve_cell := VeriTile.Bench.Lemmas.TritonDSL.foldl_writeMem_preserve_cell
 
 /-- Frame half: every memory cell not written by the output store — every cell
 of every region other than `Out`, and every cell of `Out` outside the output

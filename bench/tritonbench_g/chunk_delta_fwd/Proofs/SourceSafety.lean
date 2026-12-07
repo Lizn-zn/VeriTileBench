@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_delta_fwd.Proofs.SourceSafetyInner
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkDeltaFwdStaticDot.SourceSafety
 open VeriTile Triton FP.Structural FP.ProfiledRewrite Safety ChunkDeltaFwd
@@ -15,20 +16,21 @@ theorem outer_body (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (bounds : RegionName → Nat) (hb : Bounds p pid bounds) (hc : c < p.NT) :
     traceSafeList (engine (withDot M D)) bounds (outer p).body
       (current.setReg "i_t" .nat [] (fun _ => c)) := by
-  rw [inner_parts,List.append_assoc,traceSafeList_append]
-  refine ⟨history (engine (withDot M D)) p pid input current c frozen ctx hh bounds hb hc,?_⟩
-  intro start ran
-  let e := historyExecution M D p pid input current c frozen ctx hh
-  have eq : start = e.val := Option.some.inj (ran.symm.trans e.property)
-  subst start
-  have hv := history_values M D p pid input current c frozen ctx hh
-  rw [traceSafeList_append]
-  refine ⟨?_,fun s _ => update (engine (withDot M D)) p s bounds⟩
-  rw [traceSafeList_unfold]
-  refine ⟨?_,?_⟩
-  · simp only [stepSafe_unfold, loopSafe_iff_rangeSafe_one]
-    exact inner_range M D p pid input e.val c frozen hv.1 hv.2.1 hv.2.2.1 hv.2.2.2 bounds hb
-  · cases step (engine (withDot M D)) _ e.val <;> simp only [traceSafeList_nil]
+  inline_lets =>
+    rw [inner_parts,List.append_assoc,traceSafeList_append]
+    refine ⟨history (engine (withDot M D)) p pid input current c frozen ctx hh bounds hb hc,?_⟩
+    intro start ran
+    let e := historyExecution M D p pid input current c frozen ctx hh
+    have eq : start = e.val := Option.some.inj (ran.symm.trans e.property)
+    subst start
+    have hv := history_values M D p pid input current c frozen ctx hh
+    rw [traceSafeList_append]
+    refine ⟨?_,fun s _ => update (engine (withDot M D)) p s bounds⟩
+    rw [traceSafeList_unfold]
+    refine ⟨?_,?_⟩
+    · simp only [stepSafe_unfold, loopSafe_iff_rangeSafe_one]
+      exact inner_range M D p pid input e.val c frozen hv.1 hv.2.1 hv.2.2.1 hv.2.2.2 bounds hb
+    · cases step (engine (withDot M D)) _ e.val <;> simp only [traceSafeList_nil]
 
 theorem outer_range (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (pid : PID) (input : Memory α) (current : State α)

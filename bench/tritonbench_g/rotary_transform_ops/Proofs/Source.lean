@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rotary_transform_ops.Proofs.Vector
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.RotaryTransformOps
 def Shape.pairOf (s : Shape) (d : Nat) := if s.interleaved then d/2 else if d<s.half then d else d-s.half
 def Shape.second (s : Shape) (d : Nat) : Bool := if s.interleaved then decide (d%2=1) else decide (s.half≤d)
@@ -13,12 +17,8 @@ theorem pair_inverse (s : Shape) (j : Nat) (hj : j<s.half) (o : Bool) :
     s.pairOf (s.dim j o)=j ∧ s.second (s.dim j o)=o := by
   have back := column_inverse s (s.dim j o) (dim_bound s j hj o)
   exact dim_injective s _ _ _ _ back.1 hj back.2
-theorem adjacent_swap (j : Nat) (o : Bool) :
-    (2*j+(if o then 1 else 0))+(((2*j+(if o then 1 else 0))+1)%2)*2-1=
-      2*j+(if o then 0 else 1) := by
-  cases o <;> simp <;> omega
-theorem adjacent_repeat (j : Nat) (o : Bool) : (2*j+(if o then 1 else 0))/2=j := by
-  cases o <;> simp <;> omega
+alias adjacent_swap := VeriTile.Bench.Lemmas.IndexBounds.adjacent_pair_swap
+alias adjacent_repeat := VeriTile.Bench.Lemmas.IndexBounds.adjacent_pair_div_two
 
 /-- The original adjacent branch's per-column where expression. This retains
 self/partner loads and the actual add/sub order. -/

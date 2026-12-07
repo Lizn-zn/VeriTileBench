@@ -60,7 +60,7 @@ theorem dequant_frame (s : Shape) (p : DequantOps α) (trials : List (List Work)
     apply Writes.frame
     intro w hw ⟨hr,ha⟩
     have h := active order (by simp) w hw
-    have hb := rowMajor_bound _ _ _ _ h.1 h.2
+    have hb := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt h.1 h.2
     rcases outside with h|h
     · exact h hr
     · omega

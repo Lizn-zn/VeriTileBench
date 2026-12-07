@@ -1,29 +1,60 @@
-import bench.tritonbench_g.relu_triton_kernel.Proofs.FPObservations
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.relu_triton_kernel.IO
+import bench.tritonbench_g.relu_triton_kernel.Kernels
 
-/-! The existing store-inline transformation on the repaired kernel. The
-comparison is opaque and must be implemented; no ordering law, finiteness
-condition, approximation, or numerical transformation assumption is used. -/
-namespace VeriTile.Bench.Repairs.ReluTritonKernel.FPEquiv
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.ReluTritonKernel.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.ReluTritonKernel
 open scoped VeriTile.Spec
 noncomputable section
 
-/-- The complete public windows/profile/domain are shared in IO.lean. -/
-def original := FloatingIO.original
-def inlined := FloatingIO.inlined
-def assumptions := FloatingIO.assumptions
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [blockSize], "x"⟩]
+  outputs := [⟨.real, [blockSize], "out"⟩]
+  scratch := []
+  buffers := ["x", "out"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- Successful kernel executions, output equality, and each execution's
-exterior memory frame. The candidate inlines `result` into the masked store. -/
-specification relu_inlined_equiv (N : Nat) :
-    original N ≡[assumptions] inlined N := FPObservations.io_equiv N
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n : Nat) (_vals : (io α n).Inputs) : Prop :=
+  True
+end IO.FP
 
-#stmtSurfaceSubset relu_inlined_equiv ⊆
-  [original, inlined, assumptions, Spec.Equiv, FP.Kernel₁,
-   FP.Scheduled.instProgramSyntaxConditionalIO₁]
-#print_fp_assumptions relu_inlined_equiv
-#axiomsClean relu_inlined_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (n : Nat)
+
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (originalKernel n)]
+  outputPrecision := [.real]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (inlinedKernel n)]
+  outputPrecision := [.real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n ≡[R] candidate n
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n R
 end
-end VeriTile.Bench.Repairs.ReluTritonKernel.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.ReluTritonKernel.RoundedFP

@@ -6,20 +6,6 @@ noncomputable section
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 20000
 
-theorem row_unique (block r c r' c' : Nat) (hc : c < block) (hc' : c' < block)
-    (equal : r*block+c=r'*block+c') : r=r' ∧ c=c' := by
-  have forward : r≤r' := by
-    by_contra h
-    have hmul := Nat.mul_le_mul_right block (show r'+1≤r by omega)
-    simp only [Nat.add_mul, Nat.one_mul] at hmul
-    omega
-  have backward : r'≤r := by
-    by_contra h
-    have hmul := Nat.mul_le_mul_right block (show r+1≤r' by omega)
-    simp only [Nat.add_mul, Nat.one_mul] at hmul
-    omega
-  have same : r=r' := by omega
-  exact ⟨same, by subst r'; omega⟩
 
 def runRows {α : Type} [Inhabited α] (M : Algebra α) (backward : Bool) (block cols : Nat) :
     List Nat → State α → Option (State α)
@@ -37,7 +23,7 @@ theorem row_frame {α : Type} [Inhabited α] (M : Algebra α) (backward : Bool)
   intro ch on
   right
   intro i hi equal
-  exact different (row_unique block observed col written i.1.val
+  exact different (VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := block) (a := observed) (x := col) (b := written) (y := i.1.val)
     active i.1.isLt equal).1
 
 /-- No row is repeated: in-place backward reads that row's entry A/B before
@@ -76,7 +62,7 @@ theorem rows_result {α : Type} [Inhabited α] (M : Algebra α) (backward : Bool
           intro r hr other otherOn
           right
           intro lane hl equal
-          have same := (row_unique block head col r lane.1.val
+          have same := (VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := block) (a := head) (x := col) (b := r) (y := lane.1.val)
             active lane.1.isLt equal).1
           exact notMember (same ▸ hr)
         rw [keep]

@@ -42,19 +42,7 @@ theorem matmul_dequant_int4_bit_success [Inhabited Binary16.Value] (rest : Algeb
       (-7 * (1365 / 4096) : Rat) ≠ -597 / 256 :=
   FPTyped.nonempty_software rest
 
-theorem matmul_dequant_int4_source_signed_shape (p : FPTyped.Parameters) :
-    (FPTyped.source p).surfaceBody[16]? = some (.assign .fp16 [p.blockRows, p.blockColumns]
-      "fp_weight" (.alg (.mul .fp16 Broadcast.nil.consSame.consSame
-        (.withPrecision .fp16 .fp32 (.castFloat .real .fp16 (.intToReal (.sub .int Broadcast.nil.consSame.consSame
-          (Op.intBitAnd 32 .scalarR
-            (Op.intShiftRight Broadcast.nil.consR.consSame
-              (.ref .int [p.blockRows, p.blockColumns] "int32_b")
-              (.ref .nat [p.blockRows, 1] "b_shift")) (.constInt 15))
-          (Op.intBitAnd 32 .scalarR
-            (Op.intShiftRight Broadcast.nil.consSame.consR
-              (.ref .int [p.blockRows, p.blockColumns] "zp_b")
-              (.ref .nat [1, p.blockColumns] "bzp_shift")) (.constInt 15))))))
-        (.withPrecision .fp16 .fp32 (.ref .fp16 [p.blockRows, p.blockColumns] "scale_b"))))) := FPTyped.source_signed_shape p
+alias matmul_dequant_int4_source_signed_shape := VeriTile.Bench.TritonBenchG.MatmulDequantInt4.FPTyped.source_signed_shape
 
 #axiomsClean matmul_dequant_int4_source_signed_shape
 #axiomsClean matmul_dequant_int4_fp16_correctness

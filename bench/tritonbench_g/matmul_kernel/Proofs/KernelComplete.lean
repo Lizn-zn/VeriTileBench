@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_kernel.Proofs.KernelExecution
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatmulKernel.KernelSource
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange range_values)
@@ -14,14 +15,15 @@ theorem loopExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α
     (ha : HasAcc p (fun _ => M.literal (some .fp32) .real 0) current) :
     ∃ t, FP.Structural.range (backend M D) "k" 0 p.steps 1 (body p) current=some t ∧
       ∃ k, Context p initial k t ∧ HasAcc p (accumulation M D p initial) t := by
-  let I := fun n (a : CIndex p → α) (s : State α) => Context p initial n s ∧ HasAcc p a s
-  exact range_values (backend M D) "k" (body p) (update M D p initial)
-    I (fun a s => ∃ k, Context p initial k s ∧ HasAcc p a s) 0 p.steps 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D p initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D p initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact ⟨n,h⟩) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun n (a : CIndex p → α) (s : State α) => Context p initial n s ∧ HasAcc p a s
+    exact range_values (backend M D) "k" (body p) (update M D p initial)
+      I (fun a s => ∃ k, Context p initial k s ∧ HasAcc p a s) 0 p.steps 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D p initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D p initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact ⟨n,h⟩) ⟨ctx,ha⟩
 
 def epilogueExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (p : Config) (initial current : State α) (k : Nat)
@@ -60,26 +62,27 @@ theorem correctness {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (hw : ∀ i j, active p initial i → active p initial j → cOffset p initial i=cOffset p initial j → i=j) :
     ∃ final, FP.Structural.exec (backend M D) (source p) initial=some final ∧
       final.mem=(written M D p initial).mem ∧ Post p initial final (outputValue M D p initial) := by
-  let start := preludeExecution M D p initial
-  obtain ⟨mid,hm,k,hc,ha⟩ := loopExecution M D p initial start.val
-    (preludeContext M D p initial).1 (preludeContext M D p initial).2
-  let finish := epilogueExecution M D p initial mid k hc ha
-  refine ⟨finish.val,?_,epilogueMemory M D p initial mid k hc ha,?_,?_⟩
-  · change FP.Structural.run (backend M D) (source p).surfaceBody initial=some finish.val
-    rw [source_decomposition,run_append,run_append,start.property]
-    simp only [Option.bind_some]
-    have hr : FP.Structural.run (backend M D) [.forRange "k" 0 p.steps 1 (body p)] start.val=some mid := by
-      simpa [FP.Structural.run,FP.Structural.step] using hm
-    rw [hr]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    exact masked_readback_active _ _ _ _ _ i hi hw
-  · intro r o h
-    rw [epilogueMemory]
-    exact State.masked_scatter_frame ("C" : RegionName) (cOffset p initial)
-      (fun i=>stored (outputValue M D p initial i)) (active p initial)
-      (TileShape.allIndices [BM p,BN p]) r o (h.imp id (fun miss i _ hi=>miss i hi)) initial
+  inline_lets =>
+    let start := preludeExecution M D p initial
+    obtain ⟨mid,hm,k,hc,ha⟩ := loopExecution M D p initial start.val
+      (preludeContext M D p initial).1 (preludeContext M D p initial).2
+    let finish := epilogueExecution M D p initial mid k hc ha
+    refine ⟨finish.val,?_,epilogueMemory M D p initial mid k hc ha,?_,?_⟩
+    · change FP.Structural.run (backend M D) (source p).surfaceBody initial=some finish.val
+      rw [source_decomposition,run_append,run_append,start.property]
+      simp only [Option.bind_some]
+      have hr : FP.Structural.run (backend M D) [.forRange "k" 0 p.steps 1 (body p)] start.val=some mid := by
+        simpa [FP.Structural.run,FP.Structural.step] using hm
+      rw [hr]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      exact masked_readback_active _ _ _ _ _ i hi hw
+    · intro r o h
+      rw [epilogueMemory]
+      exact State.masked_scatter_frame ("C" : RegionName) (cOffset p initial)
+        (fun i=>stored (outputValue M D p initial i)) (active p initial)
+        (TileShape.allIndices [BM p,BN p]) r o (h.imp id (fun miss i _ hi=>miss i hi)) initial
 
 #axiomsClean loopExecution
 #axiomsClean epilogueExecution

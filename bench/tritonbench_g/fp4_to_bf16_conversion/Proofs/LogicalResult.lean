@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fp4_to_bf16_conversion.IO
 import bench.tritonbench_g.fp4_to_bf16_conversion.Proofs.Execution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Fp4Scaled
 open VeriTile.Triton FP.Structural
@@ -67,40 +68,41 @@ theorem program_memory (rest : Algebra α) (p : Parameters) (xs : Inputs p)
     (execution rest p (programState p pid s)).val.mem r offset=
       if live : r=p.output ∧ offset<p.count*2 ∧ offset/(p.block*2)=pid then
         .mk .bf16 (graph p xs ⟨offset,live.2.1⟩) else s.mem r offset := by
-  rw [execution_memory]
-  have initialReads : Reads p xs (programState p pid s) := reads
-  have positive : 0<p.block*2 := by have:=block_positive p;omega
-  by_cases here : r=p.output ∧ offset<p.count*2 ∧ offset/(p.block*2)=pid
-  · obtain ⟨hr,hn,hp⟩:=here
-    subst r
-    let j : TileIndex [p.block*2] := (⟨offset%(p.block*2),Nat.mod_lt _ positive⟩,PUnit.unit)
-    have off : outputOffset p (programState p pid s) j=offset := by
-      dsimp [outputOffset,programState,j]
-      have rem:=Nat.mod_add_div offset (p.block*2)
-      rw [hp,Nat.mul_comm (p.block*2) pid] at rem
-      omega
-    have live : active p (programState p pid s) j := by
-      change outputOffset p (programState p pid s) j<p.count*2
-      rw [off];exact hn
-    have value:=readback p (programState p pid s) j live
-    rw [lane_value p xs _ initialReads j live] at value
-    simp only [off] at value
-    rw [value]
-    simp only [hn,hp,and_self,dite_true]
-  · have miss : r≠p.output ∨ ∀ j : TileIndex [p.block*2],
-        active p (programState p pid s) j → offset≠outputOffset p (programState p pid s) j := by
-      by_cases hr : r=p.output
-      · right
-        intro j live eq
-        apply here
-        refine ⟨hr,?_,?_⟩
-        · rw [eq];exact live
-        · rw [eq]
-          change (pid*(p.block*2)+j.1.val)/(p.block*2)=pid
-          rw [Nat.mul_comm pid (p.block*2),Nat.mul_add_div positive,Nat.div_eq_of_lt j.1.isLt,Nat.add_zero]
-      · exact Or.inl hr
-    rw [frame p _ _ _ miss]
-    simp only [here,dite_false,programState]
+  inline_lets =>
+    rw [execution_memory]
+    have initialReads : Reads p xs (programState p pid s) := reads
+    have positive : 0<p.block*2 := by have:=block_positive p;omega
+    by_cases here : r=p.output ∧ offset<p.count*2 ∧ offset/(p.block*2)=pid
+    · obtain ⟨hr,hn,hp⟩:=here
+      subst r
+      let j : TileIndex [p.block*2] := (⟨offset%(p.block*2),Nat.mod_lt _ positive⟩,PUnit.unit)
+      have off : outputOffset p (programState p pid s) j=offset := by
+        dsimp [outputOffset,programState,j]
+        have rem:=Nat.mod_add_div offset (p.block*2)
+        rw [hp,Nat.mul_comm (p.block*2) pid] at rem
+        omega
+      have live : active p (programState p pid s) j := by
+        change outputOffset p (programState p pid s) j<p.count*2
+        rw [off];exact hn
+      have value:=readback p (programState p pid s) j live
+      rw [lane_value p xs _ initialReads j live] at value
+      simp only [off] at value
+      rw [value]
+      simp only [hn,hp,and_self,dite_true]
+    · have miss : r≠p.output ∨ ∀ j : TileIndex [p.block*2],
+          active p (programState p pid s) j → offset≠outputOffset p (programState p pid s) j := by
+        by_cases hr : r=p.output
+        · right
+          intro j live eq
+          apply here
+          refine ⟨hr,?_,?_⟩
+          · rw [eq];exact live
+          · rw [eq]
+            change (pid*(p.block*2)+j.1.val)/(p.block*2)=pid
+            rw [Nat.mul_comm pid (p.block*2),Nat.mul_add_div positive,Nat.div_eq_of_lt j.1.isLt,Nat.add_zero]
+        · exact Or.inl hr
+      rw [frame p _ _ _ miss]
+      simp only [here,dite_false,programState]
 
 #axiomsClean lane_value
 #axiomsClean program_memory

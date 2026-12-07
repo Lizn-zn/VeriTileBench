@@ -1,5 +1,6 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-!
 # `layernorm_fwd_triton` — strict per-kernel correctness
@@ -1087,14 +1088,7 @@ private theorem lnStreamSpec_eq_layernormYFullNSpec (X W : RegionName)
 
 /-! ### Cast-free collapses and the covered fragment -/
 
-/-- The erased `.to(tl.float32)` is a `.real → .real` cast: exact under
-every `R` — `R.roundW .real` is the identity by the model's defining
-`round_real`. Kept in the collapse simp sets for uniformity with the
-family; this kernel's lowering leaves no `castFloat` at all. -/
-private theorem Rcast_real_real (R : RoundingModel) :
-    R.cast .real .real = FloatDType.cast .real .real := by
-  funext v
-  simp [RoundingModel.cast, FloatDType.cast]
+private alias Rcast_real_real := VeriTile.Bench.Lemmas.TritonDSL.cast_real_real
 
 /-! ### Per-op evaluation and its `R`-independence
 
@@ -1176,24 +1170,7 @@ additionally needs a per-**cell** frame, so the five register-only segments
 get a generic assigns-don't-touch-memory lemma and the storing output-pass
 body gets a cell-level frame twin of its readback step. -/
 
-/-- A run of `assign` statements never touches memory. -/
-private theorem ln_stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [ln_stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias ln_stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
 /-- Cell-level frame of a `Prop`-masked exact `writeMem` scatter `foldl`:
 every cell not hit by an active lane is untouched (the cell-level sibling of

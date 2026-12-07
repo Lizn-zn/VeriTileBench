@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.ProducerSafety
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelProducer.SourceSafety
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -49,32 +50,33 @@ theorem source_safe (M : Algebra α) (integer8 : α→BitVec 8)
     (p : Parameters) (s : State α) (width : 0<p.width)
     (bounds : RegionName→Nat) (bounded : Bounds p s bounds) :
     TraceSafe (backend M integer8) bounds (KernelSource.quantize (parameters p)) s := by
-  let start:=prefixExecution M integer8 p s
-  have startInv:=MaxPass.initial M integer8 p s
-  obtain ⟨maxed,maxRan,maxInv⟩:=MaxPass.loop M integer8 p s start.val 0 (tripCount p)
-    (by omega) startInv width
-  let reset:=resetExecution M integer8 p s maxed maxInv
-  have resetInv:=resetInvariant M integer8 p s maxed maxInv
-  obtain ⟨quantized,quantRan,quantInv⟩:=QuantizePass.loop M integer8 p s reset.val
-    (finalScale M p s) 0 (tripCount p) (by omega) resetInv
-  change Safety.traceSafeList (backend M integer8) bounds (code p) s
-  rw [code_decomposition]
-  simp only [List.append_assoc]
-  apply append_safe _ _ _ _ s start.val start.property (prefix_safe M integer8 p s bounds)
-  apply append_safe _ _ [maxLoop p] _ start.val maxed
-    (by rw [maxLoop_run];exact maxRan)
-  · apply singleton_safe
-    rw [maxLoop_shape]
-    exact loop_safe _ bounds p _ start.val (max_loop_safe M integer8 p s start.val 0
-      (tripCount p) startInv width bounds bounded)
-  apply append_safe _ _ _ _ maxed reset.val reset.property (reset_safe M integer8 p maxed bounds)
-  apply append_safe _ _ [quantizeLoop p] _ reset.val quantized
-    (by rw [quantizeLoop_run];exact quantRan)
-  · apply singleton_safe
-    rw [quantizeLoop_shape]
-    exact loop_safe _ bounds p _ reset.val (quantize_loop_safe M integer8 p s reset.val
-      (finalScale M p s) 0 (tripCount p) resetInv bounds bounded)
-  exact tail_safe M integer8 p s quantized (finalScale M p s) (tripCount p) quantInv bounds bounded
+  inline_lets =>
+    let start:=prefixExecution M integer8 p s
+    have startInv:=MaxPass.initial M integer8 p s
+    obtain ⟨maxed,maxRan,maxInv⟩:=MaxPass.loop M integer8 p s start.val 0 (tripCount p)
+      (by omega) startInv width
+    let reset:=resetExecution M integer8 p s maxed maxInv
+    have resetInv:=resetInvariant M integer8 p s maxed maxInv
+    obtain ⟨quantized,quantRan,quantInv⟩:=QuantizePass.loop M integer8 p s reset.val
+      (finalScale M p s) 0 (tripCount p) (by omega) resetInv
+    change Safety.traceSafeList (backend M integer8) bounds (code p) s
+    rw [code_decomposition]
+    simp only [List.append_assoc]
+    apply append_safe _ _ _ _ s start.val start.property (prefix_safe M integer8 p s bounds)
+    apply append_safe _ _ [maxLoop p] _ start.val maxed
+      (by rw [maxLoop_run];exact maxRan)
+    · apply singleton_safe
+      rw [maxLoop_shape]
+      exact loop_safe _ bounds p _ start.val (max_loop_safe M integer8 p s start.val 0
+        (tripCount p) startInv width bounds bounded)
+    apply append_safe _ _ _ _ maxed reset.val reset.property (reset_safe M integer8 p maxed bounds)
+    apply append_safe _ _ [quantizeLoop p] _ reset.val quantized
+      (by rw [quantizeLoop_run];exact quantRan)
+    · apply singleton_safe
+      rw [quantizeLoop_shape]
+      exact loop_safe _ bounds p _ reset.val (quantize_loop_safe M integer8 p s reset.val
+        (finalScale M p s) 0 (tripCount p) resetInv bounds bounded)
+    exact tail_safe M integer8 p s quantized (finalScale M p s) (tripCount p) quantInv bounds bounded
 
 #axiomsClean source_safe
 end

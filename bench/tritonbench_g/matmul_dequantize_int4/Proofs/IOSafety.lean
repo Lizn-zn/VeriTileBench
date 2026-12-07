@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IOBounds
 import VeriTile.Triton.Float.StructuralSafetyLoops
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantizeInt4.IOSafety
 open VeriTile.Triton FP.Structural
@@ -83,36 +84,37 @@ theorem source_safe (M : Algebra α) (D : Dot α) (p : Parameters)
     (bounds : RegionName → Nat) (initial : State α) (positive : 0<steps p)
     (access : IOBounds.Accesses p initial bounds) :
     TraceSafe (backend M D) bounds (source p) initial := by
-  unfold TraceSafe
-  rw [source_decomposition,List.append_assoc,Safety.traceSafeList_append]
-  refine ⟨prelude_safe (backend M D) p bounds initial positive access,?_⟩
-  intro start ran
-  have eq : start=(preludeExecution M D p initial).val :=
-    Option.some.inj (ran.symm.trans (preludeExecution M D p initial).property)
-  subst start
-  let start := preludeExecution M D p initial
-  have invariant := preludeInvariant M D p initial
-  obtain ⟨middle,loop,hmid⟩ := loopExecution M D p initial start.val 0 (by omega) invariant
-  rw [List.singleton_append,Safety.traceSafeList_unfold]
-  refine ⟨?_,?_⟩
-  · simp only [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,invariant.numk,
-      Option.bind_some,true_and]
-    exact Safety.rangeSafe_of_invariant (backend M D) bounds "k" (steps p) 1 (body p)
-      (fun k t=>Invariant M D p initial k t)
-      (fun k hk t ht=>body_safe M D p bounds initial t k ht hk access)
-      (by
-        intro k hk t ht u ran
-        have eq : u=(bodyExecution M D p initial t k ht).val :=
-          Option.some.inj (ran.symm.trans (bodyExecution M D p initial t k ht).property)
-        subst u
-        exact bodyInvariant M D p initial t k ht)
-      0 start.val invariant
-  · simp only [FP.Structural.step,evalOp_unfold,invariant.numk,Option.bind_some]
-    change (match FP.Structural.range (backend M D) "k" 0 (steps p) 1 (body p) start.val with
-      | some after=>Safety.traceSafeList (backend M D) bounds (epilogue p) after
-      | none=>True)
-    rw [loop]
-    exact epilogue_safe M D p bounds initial middle hmid access
+  inline_lets =>
+    unfold TraceSafe
+    rw [source_decomposition,List.append_assoc,Safety.traceSafeList_append]
+    refine ⟨prelude_safe (backend M D) p bounds initial positive access,?_⟩
+    intro start ran
+    have eq : start=(preludeExecution M D p initial).val :=
+      Option.some.inj (ran.symm.trans (preludeExecution M D p initial).property)
+    subst start
+    let start := preludeExecution M D p initial
+    have invariant := preludeInvariant M D p initial
+    obtain ⟨middle,loop,hmid⟩ := loopExecution M D p initial start.val 0 (by omega) invariant
+    rw [List.singleton_append,Safety.traceSafeList_unfold]
+    refine ⟨?_,?_⟩
+    · simp only [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,invariant.numk,
+        Option.bind_some,true_and]
+      exact Safety.rangeSafe_of_invariant (backend M D) bounds "k" (steps p) 1 (body p)
+        (fun k t=>Invariant M D p initial k t)
+        (fun k hk t ht=>body_safe M D p bounds initial t k ht hk access)
+        (by
+          intro k hk t ht u ran
+          have eq : u=(bodyExecution M D p initial t k ht).val :=
+            Option.some.inj (ran.symm.trans (bodyExecution M D p initial t k ht).property)
+          subst u
+          exact bodyInvariant M D p initial t k ht)
+        0 start.val invariant
+    · simp only [FP.Structural.step,evalOp_unfold,invariant.numk,Option.bind_some]
+      change (match FP.Structural.range (backend M D) "k" 0 (steps p) 1 (body p) start.val with
+        | some after=>Safety.traceSafeList (backend M D) bounds (epilogue p) after
+        | none=>True)
+      rw [loop]
+      exact epilogue_safe M D p bounds initial middle hmid access
 
 end
 end VeriTile.Bench.Repairs.MatmulDequantizeInt4.IOSafety

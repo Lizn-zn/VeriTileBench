@@ -2,6 +2,7 @@ import bench.tritonbench_g.embedding_triton_kernel.Kernels
 import VeriTile.Triton.Float.Control
 import bench.tritonbench_g.kcache_copy_triton.Proofs.Sources.Mathematical_TypedCopy
 import bench.tritonbench_g.embedding_triton_kernel.Proofs.Mathematical_Reference
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.EmbeddingTritonKernel.Execution
 open VeriTile.Triton FP.Structural
@@ -170,39 +171,40 @@ theorem invariant_step (rest : Algebra α) (zero : α) (index : IndexType) (p : 
     (layout : Layout p) (initial s : State α) (k : Nat) (hk : k<64)
     (inv : Invariant zero p initial k s) :
     Invariant zero p initial (k+1) (chunk rest zero index p s k inv.context).val := by
-  have rows : ∀ a,row s a=row initial a := fun a=>by simp [row,inv.pids]
-  have sameValue : ∀ a d,value zero p s a d=value zero p initial a d := by
-    intro a d
-    have hi : ∀ o,s.mem p.ids o=initial.mem p.ids o := fun o=>inv.frame _ _ (Or.inl layout.ids_distinct)
-    have hw : ∀ o,s.mem p.weight o=initial.mem p.weight o := fun o=>inv.frame _ _ (Or.inl layout.weight_distinct)
-    simp only [value,valid,token,rows,hi,hw]
-  obtain ⟨context,pids⟩ := chunk_context rest zero index p s k inv.context
-  refine ⟨context,pids.trans inv.pids,by omega,?_,?_⟩
-  · intro r o miss
-    rw [chunk_frame]
-    · apply inv.frame
-      exact miss.imp id (fun h a ha hr d hd=>h a (by omega) hr d hd)
-    · rcases miss with h|h
-      · exact Or.inl h
-      · right
-        intro i hi
-        simpa [offset,rows] using h k (by omega) (by simpa [active,rows] using hi.1)
-          i.2.1.val hi.2
-  · intro a ha hr d hd
-    by_cases he : a=k
-    · subst a
-      let i : TileIndex [1,p.width] := (⟨0,by omega⟩,⟨d,lt_of_lt_of_le hd layout.width_covers⟩,())
-      have hi : active p s k i := ⟨by simpa [rows] using hr,hd⟩
-      have h := chunk_readback rest zero index p s k inv.context i hi
-      simpa [offset,rows,i,sameValue] using h
-    · have hak : a<k := by omega
+  inline_lets =>
+    have rows : ∀ a,row s a=row initial a := fun a=>by simp [row,inv.pids]
+    have sameValue : ∀ a d,value zero p s a d=value zero p initial a d := by
+      intro a d
+      have hi : ∀ o,s.mem p.ids o=initial.mem p.ids o := fun o=>inv.frame _ _ (Or.inl layout.ids_distinct)
+      have hw : ∀ o,s.mem p.weight o=initial.mem p.weight o := fun o=>inv.frame _ _ (Or.inl layout.weight_distinct)
+      simp only [value,valid,token,rows,hi,hw]
+    obtain ⟨context,pids⟩ := chunk_context rest zero index p s k inv.context
+    refine ⟨context,pids.trans inv.pids,by omega,?_,?_⟩
+    · intro r o miss
       rw [chunk_frame]
-      · exact inv.readback a hak hr d hd
-      · right
-        intro i hi eq
-        have unique := address_unique p layout (row initial a) (row s k) d i.2.1.val hd hi.2 eq
-        have equal : a=k := by have := unique.1; simp only [rows,row] at this; omega
-        exact he equal
+      · apply inv.frame
+        exact miss.imp id (fun h a ha hr d hd=>h a (by omega) hr d hd)
+      · rcases miss with h|h
+        · exact Or.inl h
+        · right
+          intro i hi
+          simpa [offset,rows] using h k (by omega) (by simpa [active,rows] using hi.1)
+            i.2.1.val hi.2
+    · intro a ha hr d hd
+      by_cases he : a=k
+      · subst a
+        let i : TileIndex [1,p.width] := (⟨0,by omega⟩,⟨d,lt_of_lt_of_le hd layout.width_covers⟩,())
+        have hi : active p s k i := ⟨by simpa [rows] using hr,hd⟩
+        have h := chunk_readback rest zero index p s k inv.context i hi
+        simpa [offset,rows,i,sameValue] using h
+      · have hak : a<k := by omega
+        rw [chunk_frame]
+        · exact inv.readback a hak hr d hd
+        · right
+          intro i hi eq
+          have unique := address_unique p layout (row initial a) (row s k) d i.2.1.val hd hi.2 eq
+          have equal : a=k := by have := unique.1; simp only [rows,row] at this; omega
+          exact he equal
 
 theorem program_correct (rest : Algebra α) (zero : α) (index : IndexType) (p : Parameters)
     (layout : Layout p) (s : State α) :

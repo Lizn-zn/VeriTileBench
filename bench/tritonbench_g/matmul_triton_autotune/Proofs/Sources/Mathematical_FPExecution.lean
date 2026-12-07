@@ -1,4 +1,8 @@
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Sources.Mathematical_FPPrelude
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.MatmulTritonAutotune.FPValue
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -20,16 +24,9 @@ theorem cdiv_int (n b : Nat) (hb : 0 < b) :
 
 theorem cast_not_neg (x : Nat) : ¬ (x : Int)<0 := by omega
 
-theorem nat_remainder (x b : Nat) :
-    (x : Int)-((b*(x/b) : Nat) : Int)=((x%b : Nat) : Int) := by
-  simp only [Int.natCast_mul,Int.natCast_div]
-  rw [←Int.emod_def,←Int.natCast_mod]
+alias nat_remainder := VeriTile.Bench.Lemmas.IntCast.sub_natCast_mul_div_eq_mod
 
-theorem wide_min (x y : Nat) :
-    (if (x : Int)<(y : Int) then (x : Int) else (y : Int))=(min x y : Nat) := by
-  by_cases h:x<y
-  · simp [h,show (x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_left (Nat.le_of_lt h)]
-  · simp [h,show ¬(x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_right (Nat.le_of_not_gt h)]
+alias wide_min := VeriTile.Bench.Lemmas.IntCast.signed_min_eq_nat
 
 theorem loopStop_value (p : Parameters) : loopStop p=(p.numKBlocks : Int) := by
   by_cases hz : BK p=0

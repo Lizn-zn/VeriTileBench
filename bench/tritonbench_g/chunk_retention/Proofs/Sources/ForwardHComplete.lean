@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.ForwardHValues
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.ForwardHSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel
@@ -28,25 +29,26 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (seed f
     ∃ t, range (engine (withDot M D)) "i_t" 0 c.chunks 1 (parts c seed final).body current=some t ∧
       (∃ n, Context M c initial t n) ∧ HasCarry c (accumulated M D c seed initial).1 t ∧
       t.mem=(accumulated M D c seed initial).2.mem := by
-  let I := fun (n : Nat) (a : Accum c α) (s : State α) =>
-    Context M c initial s n ∧ HasCarry c a.1 s ∧ s.mem=a.2.mem
-  let Done := fun (a : Accum c α) (s : State α) =>
-    (∃ n, Context M c initial s n) ∧ HasCarry c a.1 s ∧ s.mem=a.2.mem
-  apply range_values (engine (withDot M D)) "i_t" (parts c seed final).body
-    (advance M D c initial) I Done 0 c.chunks 1 _ current
-  · intro n a s h hn
-    let prep := preludeExecution M D c seed final initial s n a.1 h.1 h.2.1
-    let hp := preludePrepared M D c seed final initial s n a.1 h.1 h.2.1
-    let finish := suffixExecution M D c seed final initial prep.val n a.1 hn hp
-    refine ⟨finish.val,?_,suffixContext M D c seed final initial prep.val n a.1 hn hp,
-      suffixCarry M D c seed final initial prep.val n a.1 hn hp,?_⟩
-    · simp only [body_parts,run_append,prep.property,Option.bind_some]
-      exact finish.property
-    · rw [suffixMemory,preludeMemory]
-      simp only [advance,stored,masked_scatter_memory,h.2.2]
-  · intro n a s h
-    exact ⟨⟨n,h.1⟩,h.2⟩
-  · exact ⟨ctx,ha,hm⟩
+  inline_lets =>
+    let I := fun (n : Nat) (a : Accum c α) (s : State α) =>
+      Context M c initial s n ∧ HasCarry c a.1 s ∧ s.mem=a.2.mem
+    let Done := fun (a : Accum c α) (s : State α) =>
+      (∃ n, Context M c initial s n) ∧ HasCarry c a.1 s ∧ s.mem=a.2.mem
+    apply range_values (engine (withDot M D)) "i_t" (parts c seed final).body
+      (advance M D c initial) I Done 0 c.chunks 1 _ current
+    · intro n a s h hn
+      let prep := preludeExecution M D c seed final initial s n a.1 h.1 h.2.1
+      let hp := preludePrepared M D c seed final initial s n a.1 h.1 h.2.1
+      let finish := suffixExecution M D c seed final initial prep.val n a.1 hn hp
+      refine ⟨finish.val,?_,suffixContext M D c seed final initial prep.val n a.1 hn hp,
+        suffixCarry M D c seed final initial prep.val n a.1 hn hp,?_⟩
+      · simp only [body_parts,run_append,prep.property,Option.bind_some]
+        exact finish.property
+      · rw [suffixMemory,preludeMemory]
+        simp only [advance,stored,masked_scatter_memory,h.2.2]
+    · intro n a s h
+      exact ⟨⟨n,h.1⟩,h.2⟩
+    · exact ⟨ctx,ha,hm⟩
 
 def finalStored (M : Algebra α) (c : Shape) (initial current : State α) (carry : Index c → α) : State α :=
   (TileShape.allIndices [c.BK,c.BV]).foldl (fun t i =>
@@ -94,17 +96,18 @@ theorem source_parts (c : Shape) (seed final : Bool) : (kernel c seed final).sur
 theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : Shape) (seed final : Bool) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c seed final) s=some t ∧
       t.mem=(written M D c seed final s).mem := by
-  let start := entryExecution M D c seed final s
-  have hc := entryContext M D c seed final s
-  have hmem : start.val.mem=s.mem := by cases seed <;> simp [start,entryExecution]
-  obtain ⟨mid,hm,⟨n,ctx⟩,ha,hmm⟩ := loopExecution M D c seed final s start.val hc.1 hc.2 hmem
-  let finish := finishExecution M D c seed final s mid n (accumulated M D c seed s).1 ctx ha
-  refine ⟨finish.val,?_,finishMemory M D c seed final s mid n ctx ha hmm⟩
-  have hl : step (engine (withDot M D)) (.forRange "i_t" 0 c.chunks 1 (parts c seed final).body) start.val=some mid := by
-    simpa only [step] using hm
-  change run (engine (withDot M D)) (kernel c seed final).surfaceBody s=some finish.val
-  rw [source_parts,List.append_assoc,run_append,start.property]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+  inline_lets =>
+    let start := entryExecution M D c seed final s
+    have hc := entryContext M D c seed final s
+    have hmem : start.val.mem=s.mem := by cases seed <;> simp [start,entryExecution]
+    obtain ⟨mid,hm,⟨n,ctx⟩,ha,hmm⟩ := loopExecution M D c seed final s start.val hc.1 hc.2 hmem
+    let finish := finishExecution M D c seed final s mid n (accumulated M D c seed s).1 ctx ha
+    refine ⟨finish.val,?_,finishMemory M D c seed final s mid n ctx ha hmm⟩
+    have hl : step (engine (withDot M D)) (.forRange "i_t" 0 c.chunks 1 (parts c seed final).body) start.val=some mid := by
+      simpa only [step] using hm
+    change run (engine (withDot M D)) (kernel c seed final).surfaceBody s=some finish.val
+    rw [source_parts,List.append_assoc,run_append,start.property]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
 
 #specNonCircular written avoiding [run,FP.Structural.exec]
 #axiomsClean source_memory

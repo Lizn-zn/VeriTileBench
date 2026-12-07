@@ -1,6 +1,10 @@
 import bench.tritonbench_g.geglu_tanh_triton.Proofs.Scalar
 import VeriTile.Triton.Float.ExecutionProfile
 import bench.tritonbench_g.swiglu_backward.Proofs.Mathematical_WholeTile
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.GegluTanhTriton.Tile
 open VeriTile.Triton FP.Structural
@@ -13,14 +17,9 @@ set_option maxRecDepth 20000
 def rowState {α : Type} [Inhabited α] (row : Nat) (s : State α) : State α :=
   { s with pids := fun ax => if ax = 0 then row else 0 }
 
-private theorem index_toNat (row block lane : Nat) :
-    ((row : Int)*(block : Int)+(lane : Int)).toNat=row*block+lane := by
-  rw [← Int.natCast_mul, ← Int.natCast_add, Int.toNat_natCast]
+private alias index_toNat := VeriTile.Bench.Lemmas.IntCast.mul_add_toNat
 
-private theorem index_lt (row block lane count : Nat) :
-    ((row : Int)*(block : Int)+(lane : Int)<(count : Int)) ↔ row*block+lane<count := by
-  rw [← Int.natCast_mul, ← Int.natCast_add]
-  omega
+private alias index_lt := VeriTile.Bench.Lemmas.IntCast.mul_add_lt_iff
 
 /-- Full successful execution of every statement of the repaired typed source. This is constructive execution, not equality of two failed runs. -/
 def execution {α : Type} [Inhabited α] (M : Algebra α) (backward : Bool)

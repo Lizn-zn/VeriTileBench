@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_delta_fwd.Proofs.SourceSafetyEdges
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkDeltaFwdStaticDot.SourceSafety
 open VeriTile Triton FP.Structural FP.ProfiledRewrite Safety ChunkDeltaFwd
@@ -48,25 +49,26 @@ theorem inner_range (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (bounds : RegionName → Nat) (hb : Bounds p pid bounds) :
     rangeSafe (engine (withDot M D)) bounds "i_c" 0 (innerCount p) 1
       (inner p).body current := by
-  let ap := fun n => foldRange (fun b acc => accumulatedStep M D p pid input c b frozen acc)
-    0 n 1 (fun _ => zero M)
-  let I := fun n (s : State α) => Ready pid input s ∧ HasH p frozen s ∧
-    HasAcc p (ap n) s ∧ s.regs .nat [] "i_t"=some (fun _ => c)
-  apply rangeSafe_of_invariant (engine (withDot M D)) bounds "i_c" (innerCount p) 1
-    (inner p).body I
-  · intro n _ s inv
-    exact inner_body M D p pid input s c n frozen (ap n)
-      inv.1 inv.2.1 inv.2.2.1 inv.2.2.2 bounds hb
-  · intro n _ s inv t ran
-    let e := innerExecution M D p pid input s c n frozen (ap n)
-      inv.1 inv.2.1 inv.2.2.1 inv.2.2.2
-    have eq : t = e.val := Option.some.inj (ran.symm.trans e.property)
-    subst t
-    have hv := inner_values M D p pid input s c n frozen (ap n)
-      inv.1 inv.2.1 inv.2.2.1 inv.2.2.2
-    refine ⟨hv.1,hv.2.1,?_,hv.2.2.2⟩
-    simpa only [ap,foldRange_succ] using hv.2.2.1
-  · exact ⟨ctx,hh,by simpa only [ap,foldRange_zero] using ha,ht⟩
+  inline_lets =>
+    let ap := fun n => foldRange (fun b acc => accumulatedStep M D p pid input c b frozen acc)
+      0 n 1 (fun _ => zero M)
+    let I := fun n (s : State α) => Ready pid input s ∧ HasH p frozen s ∧
+      HasAcc p (ap n) s ∧ s.regs .nat [] "i_t"=some (fun _ => c)
+    apply rangeSafe_of_invariant (engine (withDot M D)) bounds "i_c" (innerCount p) 1
+      (inner p).body I
+    · intro n _ s inv
+      exact inner_body M D p pid input s c n frozen (ap n)
+        inv.1 inv.2.1 inv.2.2.1 inv.2.2.2 bounds hb
+    · intro n _ s inv t ran
+      let e := innerExecution M D p pid input s c n frozen (ap n)
+        inv.1 inv.2.1 inv.2.2.1 inv.2.2.2
+      have eq : t = e.val := Option.some.inj (ran.symm.trans e.property)
+      subst t
+      have hv := inner_values M D p pid input s c n frozen (ap n)
+        inv.1 inv.2.1 inv.2.2.1 inv.2.2.2
+      refine ⟨hv.1,hv.2.1,?_,hv.2.2.2⟩
+      simpa only [ap,foldRange_succ] using hv.2.2.1
+    · exact ⟨ctx,hh,by simpa only [ap,foldRange_zero] using ha,ht⟩
 
 end
 end VeriTile.Bench.Repairs.ChunkDeltaFwdStaticDot.SourceSafety

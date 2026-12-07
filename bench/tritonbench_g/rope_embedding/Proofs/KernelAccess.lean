@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rope_embedding.Proofs.Kernel
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.RopeEmbedding.KernelAccess
 open VeriTile.Triton
 set_option maxHeartbeats 2000000
@@ -47,14 +51,7 @@ theorem checked_offsets (m : KernelMetadata) (accepted : m.check=Bool.true)
   have hg := guard ⟨hb.1,hb.2.1⟩
   omega
 
-/-- The natural index equations are the exact signed-i32 interpretation on
-the checked interval, not an assumption of unbounded machine integers. -/
-theorem signed32 (n : Nat) (h : n < 2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) := by
-  have hn : n < 2^32 := by omega
-  have hh : 2*n < 2^32 := by omega
-  rw [BitVec.toInt_eq_toNat_cond]
-  simp only [BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt hn,if_pos hh]
+alias signed32 := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
 theorem group_bound (m : KernelMetadata) (accepted : m.check=Bool.true)
     (group : Nat) (hg : group < m.request.groups) :

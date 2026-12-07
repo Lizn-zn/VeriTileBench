@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_fwd_triton3.Proofs.Return
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.AttentionFwdTriton3.Raw
 open VeriTile.Triton Geometry Host Ownership
@@ -80,8 +84,7 @@ def dot (ops : Ops) (kind : Matrix) (row col k : Nat)
 theorem dot_feature_coverage (k d : Nat) (hd : d<k) :
     d/8<(k+7)/8 ∧ d%8<8 ∧ d/8*8+d%8=d := by omega
 
-theorem dot_feature_unique (d block lane : Nat) (hl : lane<8) (he : block*8+lane=d) :
-    block=d/8 ∧ lane=d%8 := by omega
+alias dot_feature_unique := VeriTile.Bench.Lemmas.IndexBounds.block8_lane_unique
 
 structure Carry (c : Call) where
   m : Fin c.BM → Nat → Word

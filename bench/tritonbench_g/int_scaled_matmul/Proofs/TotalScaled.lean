@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.ScaledWordGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.TotalScaled
 open VeriTile.Triton FP.Structural FP.IntegerConversion
 open ScaledWord GridExecution
@@ -38,20 +39,21 @@ theorem executionMemory (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Wor
     (cover : p.inner≤p.steps*p.blockInner) (initial : State Word) :
     ∃ final, FP.Structural.exec (backend rest cfg u) (source p) initial = some final ∧
       final.mem = (written cfg u p initial).mem := by
-  let start := preludeExecution rest cfg u p initial
-  obtain ⟨mid, hm, hi⟩ := loopExecution rest cfg u p heven cover initial start.val 0 (by omega)
-    (preludeInvariant rest cfg u p initial)
-  let finish := epilogueExecution rest cfg u p initial mid hi
-  refine ⟨finish.val, ?_, epilogueMemory rest cfg u p initial mid hi⟩
-  change run (backend rest cfg u) (source p).surfaceBody initial = some finish.val
-  rw [show (source p).surfaceBody = prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p from rfl,
-    run_append, run_append, start.property]
-  have hsingle (s : State Word) :
-      run (backend rest cfg u) [Revision001.ScaledWord.statement p] s =
-        FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p 0) 0 p.blockInner (body p) s := by
-    simpa [run] using Revision001.ScaledWord.statement_step (backend rest cfg u) p s
-  simp only [Option.bind_some, hsingle, hm]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution rest cfg u p initial
+    obtain ⟨mid, hm, hi⟩ := loopExecution rest cfg u p heven cover initial start.val 0 (by omega)
+      (preludeInvariant rest cfg u p initial)
+    let finish := epilogueExecution rest cfg u p initial mid hi
+    refine ⟨finish.val, ?_, epilogueMemory rest cfg u p initial mid hi⟩
+    change run (backend rest cfg u) (source p).surfaceBody initial = some finish.val
+    rw [show (source p).surfaceBody = prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p from rfl,
+      run_append, run_append, start.property]
+    have hsingle (s : State Word) :
+        run (backend rest cfg u) [Revision001.ScaledWord.statement p] s =
+          FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (Revision001.ScaledWord.mirror p 0) 0 p.blockInner (body p) s := by
+      simpa [run] using Revision001.ScaledWord.statement_step (backend rest cfg u) p s
+    simp only [Option.bind_some, hsingle, hm]
+    exact finish.property
 
 theorem correctness (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (p : Parameters) (heven : p.even=Bool.true → p.inner=p.steps*p.blockInner)

@@ -1,5 +1,9 @@
 import bench.tritonbench_g.masked_add_cuda.Proofs.Mathematical_Source
 import bench.tritonbench_g.masked_add_cuda.Proofs.Mathematical_IntegerIO
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.MaskedAddCuda
 open VeriTile.Triton
@@ -288,9 +292,7 @@ theorem integer_commuted_math_kernel_flattenOk
     NumericDType.eraseDType,ComparableDType.eraseDType,ComputeDType.eraseDType,Except.bind,bind, ComputeKernel.toAlgKernel, ComputeExpr.toAlgorithm?,
     StmtList.FlattenOk, Stmt.FlattenOk, Op.FlattenOk.eq_def]
 
-private theorem optional_add_comm (a b : Option ℝ) :
-    Option.map₂ (fun x y => x + y) a b = Option.map₂ (fun x y => x + y) b a :=
-  Option.map₂_comm add_comm
+private alias optional_add_comm := VeriTile.Bench.Lemmas.Numerics.option_map₂_add_comm
 
 /-- Independent real arithmetic justification for the commuted candidate. -/
 theorem integer_commuted_exec (g p m : RegionName) (n : Nat) (a : ℝ) (B : Nat)

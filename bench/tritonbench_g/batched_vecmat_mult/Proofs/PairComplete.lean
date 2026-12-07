@@ -1,4 +1,5 @@
 import bench.tritonbench_g.batched_vecmat_mult.Proofs.PairExecution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BatchedVecmatMult.BlockFirst
 open VeriTile.Triton FP.Structural
@@ -78,24 +79,25 @@ theorem complete_correct (rest : Algebra Word) (plans : PlanSelector)
     ∃ final, FP.Structural.exec (engine rest plans) (source p) initial = some final ∧
       final.mem = expectedMemory plans p initial ∧
       (∀ r o, Outside p initial r o → final.mem r o = initial.mem r o) := by
-  let pre := prologueExecution rest plans p initial
-  have hp : Invariant plans p initial 0 pre.val := prologueInvariant rest plans p initial
-  obtain ⟨last, hl, hi⟩ := loop_correct rest plans p initial (p.K / p.BK) 0 pre.val
-    (Nat.zero_le _) (by simp) hp
-  let final := tailExecution rest plans p initial last hi
-  refine ⟨final.val, ?_, tail_memory rest plans p initial last hi, ?_⟩
-  · change run (engine rest plans) (source p).surfaceBody initial = _
-    rw [source_split, run_append, run_append, pre.property]
-    simp only [Option.bind_some, run, step, evalExpr, evalComputeOp, evalOp_unfold,
-      bind, Option.bind]
-    rw [hp.blocks]
-    simp only [bind,Option.bind]
-    simp only [Nat.cast_zero] at hl
-    rw [hl]
-    exact final.property
-  · intro r o ho
-    rw [tail_memory]
-    exact expectedMemory_frame plans p initial r o ho
+  inline_lets =>
+    let pre := prologueExecution rest plans p initial
+    have hp : Invariant plans p initial 0 pre.val := prologueInvariant rest plans p initial
+    obtain ⟨last, hl, hi⟩ := loop_correct rest plans p initial (p.K / p.BK) 0 pre.val
+      (Nat.zero_le _) (by simp) hp
+    let final := tailExecution rest plans p initial last hi
+    refine ⟨final.val, ?_, tail_memory rest plans p initial last hi, ?_⟩
+    · change run (engine rest plans) (source p).surfaceBody initial = _
+      rw [source_split, run_append, run_append, pre.property]
+      simp only [Option.bind_some, run, step, evalExpr, evalComputeOp, evalOp_unfold,
+        bind, Option.bind]
+      rw [hp.blocks]
+      simp only [bind,Option.bind]
+      simp only [Nat.cast_zero] at hl
+      rw [hl]
+      exact final.property
+    · intro r o ho
+      rw [tail_memory]
+      exact expectedMemory_frame plans p initial r o ho
 
 #axiomsClean loop_correct
 #axiomsClean tailExecution

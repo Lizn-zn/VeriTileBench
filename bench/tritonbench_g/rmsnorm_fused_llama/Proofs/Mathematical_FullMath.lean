@@ -1,5 +1,9 @@
 import bench.tritonbench_g.rmsnorm_fused_llama.Proofs.Mathematical_Source
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormFusedLlama.General
 open VeriTile.Triton Finset
@@ -18,27 +22,7 @@ noncomputable def accumulator (s : BlockState) (X : RegionName)
   ∑ b : Fin c, if b.val * B + j.val < N then
     s.readMem X (s.pids 0 * stride + (b.val * B + j.val)) ^ 2 else 0
 
-theorem sum_blocks_lanes (BLOCK c : Nat) (hBLOCK : 0 < BLOCK) (H : Nat → ℝ) :
-    (∑ b : Fin c, ∑ j : Fin BLOCK, H (b.val * BLOCK + j.val)) = ∑ k : Fin (c * BLOCK), H k.val := by
-  rw [← Fintype.sum_prod_type']
-  apply Finset.sum_nbij' (i := fun p : Fin c × Fin BLOCK => (⟨p.1.val * BLOCK + p.2.val, by
-        have h1 := p.1.isLt; have h2 := p.2.isLt
-        calc p.1.val * BLOCK + p.2.val < p.1.val * BLOCK + BLOCK := by omega
-          _ = (p.1.val + 1) * BLOCK := by ring
-          _ ≤ c * BLOCK := Nat.mul_le_mul_right _ (by omega)⟩ : Fin (c*BLOCK)))
-    (j := fun k : Fin (c*BLOCK) => (⟨k.val / BLOCK,
-        (Nat.div_lt_iff_lt_mul hBLOCK).mpr (by have := k.isLt; omega)⟩, ⟨k.val % BLOCK, Nat.mod_lt _ hBLOCK⟩))
-  · intro p _; simp
-  · intro k _; simp
-  · intro p _
-    apply Prod.ext
-    · apply Fin.ext; show (p.1.val * BLOCK + p.2.val) / BLOCK = p.1.val
-      rw [Nat.mul_comm p.1.val BLOCK, Nat.mul_add_div hBLOCK, Nat.div_eq_of_lt p.2.isLt, Nat.add_zero]
-    · apply Fin.ext; show (p.1.val * BLOCK + p.2.val) % BLOCK = p.2.val
-      rw [Nat.mul_comm p.1.val BLOCK, Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.isLt]
-  · intro k _; apply Fin.ext; show (k.val / BLOCK) * BLOCK + k.val % BLOCK = k.val
-    rw [Nat.mul_comm (k.val / BLOCK) BLOCK]; exact Nat.div_add_mod k.val BLOCK
-  · intro p _; rfl
+alias sum_blocks_lanes := VeriTile.Bench.Lemmas.Numerics.sum_fin_blocks_lanes
 
 theorem sum_fin_extend (N M : Nat) (hNM : N ≤ M) (f : Nat → ℝ) :
     (∑ k : Fin M, (if k.val < N then f k.val else 0)) = ∑ k : Fin N, f k.val := by

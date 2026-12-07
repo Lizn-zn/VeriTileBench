@@ -15,8 +15,7 @@
     "validation": "tasks/moe__scale3/Misc/Validation.lean",
     "correctness_goal": "correctnessProblem",
     "equivalence_goal": "equivalenceProblem",
-    "inequivalence_goal": "inequivalenceProblem",
-    "counterexample_goal": "counterexampleProblem"
+    "inequivalence_goal": "inequivalenceProblem"
   },
   "configuration": {
     "values": {

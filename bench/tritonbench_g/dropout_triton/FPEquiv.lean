@@ -1,39 +1,60 @@
-import bench.tritonbench_g.dropout_triton.Proofs.Rewrite
-import VeriTile.Triton.Float.ProfiledMemory
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.dropout_triton.IO
+import bench.tritonbench_g.dropout_triton.Kernels
 
-/-! The existing candidate commutes integer index multiplication. All FP32
-operations remain in the same order, so equivalence has no numerical premises.
-Successful execution, complete memory equality and the frame are explicit. -/
-namespace VeriTile.Bench.Repairs.DropoutTriton.FPEquiv
-open VeriTile.Triton FP.ProfiledMemory
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.DropoutTriton.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.DropoutTriton
 open scoped VeriTile.Spec
 noncomputable section
 
-def assumptions : VeriTile.Spec.Assumptions FP.GuardedFragment := []
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n : Nat) (p : ℝ) : ProgramIO α α where
+  inputs := [⟨.real, [blockSize], "x"⟩, ⟨.int, [blockSize], "keep"⟩]
+  outputs := [⟨.real, [blockSize], "out"⟩]
+  scratch := []
+  buffers := ["x", "keep", "out"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (n : Nat) (p : ℝ) : Program where
-  kernel := DropoutTriton.kernel n p
-  domain := []
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n : Nat) (p : ℝ) (_vals : (io α n p).Inputs) : Prop :=
+  True
+end IO.FP
 
-def indexCommuted (n : Nat) (p : ℝ) : Program where
-  kernel := indexCommutedKernel n p
-  domain := []
+section
+variable (n : Nat) (p : ℝ)
 
-/-- No domain guard is added for masks, data values, p=1 or inactive lanes.
-This is the actual index-order variant, not an identity substitution. -/
-specification dropout_index_commuted_equiv (n : Nat) (p : ℝ) :
-    original n p ≡[assumptions] indexCommuted n p := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D hM s hd
-  let result := Rewrite.originalExecution M n p s
-  refine ⟨result.val, result.val, result.property, ?_, rfl⟩
-  exact (Rewrite.execution_equal M n p s).symm.trans result.property
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n p) (IO.FP.admissible n p) where
+  launches := fun _ => [.single (kernel n p)]
+  outputPrecision := [.real]
 
-#print_fp_assumptions dropout_index_commuted_equiv
-#axiomsClean dropout_index_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n p) (IO.FP.admissible n p) where
+  launches := fun _ => [.single (indexCommutedKernel n p)]
+  outputPrecision := [.real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n p ≡[R] candidate n p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n p R
 end
-end VeriTile.Bench.Repairs.DropoutTriton.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.DropoutTriton.RoundedFP

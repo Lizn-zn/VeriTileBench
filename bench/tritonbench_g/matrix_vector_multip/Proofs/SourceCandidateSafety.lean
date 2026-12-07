@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matrix_vector_multip.Proofs.SourceCandidateSafetySteps
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatrixVectorMultip.Source.Candidate
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.MatrixVectorMultip WholeNative
@@ -56,33 +57,34 @@ theorem source_safe (native : Scalars) (p : Parameters) (g : Graph p.blockRows p
     (output : ∀ i : Fin p.blockRows, WholeSource.row p (initial.pids 0) i.val<p.rows →
       WholeSource.row p (initial.pids 0) i.val*p.strideOut<bounds p.out) :
     TraceSafe (model native p g) bounds (source p) initial := by
-  have hm : ∀ off, ∀ i : Fin p.blockRows, ∀ j : Fin p.blockColumns,
-      WholeSource.row p (initial.pids 0) i.val<p.rows → off+j.val<p.columns →
-        WholeSource.aOffset p (initial.pids 0) off i.val j.val<bounds p.a := by
-    intro off i j activeRow activeColumn
-    convert matrix _ (off+j.val) activeRow activeColumn using 1
-    simp [WholeSource.aOffset,Nat.add_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
-  have hv : ∀ off, ∀ j : Fin p.blockColumns, off+j.val<p.columns →
-      WholeSource.bOffset p off j.val<bounds p.b := by
-    intro off j active
-    simpa [WholeSource.bOffset,Nat.add_mul,Nat.add_comm] using vector (off+j.val) active
-  let A := WholeNative.algebra native g
-  let start := VeriTile.Bench.Repairs.MatrixVectorMultip.Source.preludeExecution A p initial
-  have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
-  unfold TraceSafe
-  rw [source_decomposition,Safety.traceSafeList_append]
-  refine ⟨?_,?_⟩
-  · rw [prelude_eq]
-    exact VeriTile.Bench.Repairs.MatrixVectorMultip.Source.prelude_safe (model native p g) p bounds initial
-  intro after ran
-  have equal : after=start.val := Option.some.inj (ran.symm.trans ((prelude_run native p g initial).trans start.property))
-  subst after
-  obtain ⟨last,middle,loop,finalInv⟩ := rangeExecution native p g width initial start.val 0 _ inv
-  rw [Safety.traceSafeList_unfold]
-  refine ⟨loop_safe native p g width bounds initial start.val 0 _ inv hm hv,?_⟩
-  rw [dynamicLoop native p g initial start.val 0 _ inv,loop,epilogue_eq]
-  exact VeriTile.Bench.Repairs.MatrixVectorMultip.Source.epilogue_safe (model native p g) p bounds initial middle last _ finalInv
-    output
+  inline_lets =>
+    have hm : ∀ off, ∀ i : Fin p.blockRows, ∀ j : Fin p.blockColumns,
+        WholeSource.row p (initial.pids 0) i.val<p.rows → off+j.val<p.columns →
+          WholeSource.aOffset p (initial.pids 0) off i.val j.val<bounds p.a := by
+      intro off i j activeRow activeColumn
+      convert matrix _ (off+j.val) activeRow activeColumn using 1
+      simp [WholeSource.aOffset,Nat.add_mul,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
+    have hv : ∀ off, ∀ j : Fin p.blockColumns, off+j.val<p.columns →
+        WholeSource.bOffset p off j.val<bounds p.b := by
+      intro off j active
+      simpa [WholeSource.bOffset,Nat.add_mul,Nat.add_comm] using vector (off+j.val) active
+    let A := WholeNative.algebra native g
+    let start := VeriTile.Bench.Repairs.MatrixVectorMultip.Source.preludeExecution A p initial
+    have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
+    unfold TraceSafe
+    rw [source_decomposition,Safety.traceSafeList_append]
+    refine ⟨?_,?_⟩
+    · rw [prelude_eq]
+      exact VeriTile.Bench.Repairs.MatrixVectorMultip.Source.prelude_safe (model native p g) p bounds initial
+    intro after ran
+    have equal : after=start.val := Option.some.inj (ran.symm.trans ((prelude_run native p g initial).trans start.property))
+    subst after
+    obtain ⟨last,middle,loop,finalInv⟩ := rangeExecution native p g width initial start.val 0 _ inv
+    rw [Safety.traceSafeList_unfold]
+    refine ⟨loop_safe native p g width bounds initial start.val 0 _ inv hm hv,?_⟩
+    rw [dynamicLoop native p g initial start.val 0 _ inv,loop,epilogue_eq]
+    exact VeriTile.Bench.Repairs.MatrixVectorMultip.Source.epilogue_safe (model native p g) p bounds initial middle last _ finalInv
+      output
 
 #axiomsClean range_safe
 #axiomsClean loop_safe

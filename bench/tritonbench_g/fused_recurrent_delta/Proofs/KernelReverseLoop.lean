@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelReverseMemory
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelBackwardInitial
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.KernelReverseLoop
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite KernelProgram KernelRegisters KernelBackwardRegisters
 open KernelReverseMemory (carry)
@@ -28,30 +29,31 @@ theorem iteration (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv 
     (inv : Holds M s f scale bh iv initial n u) :
     ∃ v,run (engine M) (first .backward s f scale).body u=some v ∧
       Holds M s f scale bh iv initial (n+1) v := by
-  let h := carry M s f scale bh iv initial n
-  let regs := inv.regs inside
-  let result := KernelBackwardStep.reverse M s f scale bh iv (s.T-1-n) h u regs
-  obtain ⟨next,dk,dv,dbeta⟩ := KernelReverseMemory.step_values M s f scale bh iv initial u n inv.memory
-  refine ⟨result.val,result.property,⟨by omega,?_,?_,?_,?_⟩⟩
-  · intro active
-    have time : s.T-1-n=(s.T-1-(n+1))+1 := by omega
-    have oldRegs : Reverse s f bh iv ((s.T-1-(n+1))+1) h u := by simpa only [←time] using regs
-    have newRegs := KernelBackwardValues.registers M s f scale bh iv (s.T-1-(n+1)) h u oldRegs
-    simpa only [←time,h,next] using newRegs
-  · simpa only [h,next] using KernelBackwardValues.carry M s f scale bh iv (s.T-1-n) h u regs
-  · exact KernelBackwardInitial.reverse_static M s f scale bh iv (s.T-1-n) h u regs inv.static
-  · change (KernelBackwardStep.reverse M s f scale bh iv (s.T-1-n) h u regs).val.mem=_
-    rw [KernelBackwardMemory.memory]
-    dsimp only [h] at *
-    rw [dk,dv,dbeta]
-    unfold KernelReverseMemory.memory KernelBackwardMemory.betaStore
-    split
-    all_goals
-      unfold KernelMemory.rowStore KernelBackwardMemory.keyStore
-      first | apply KernelStore.masked_mem | apply KernelBackwardMemory.write_mem
-      apply KernelStore.masked_mem
-      apply KernelStore.masked_mem
-      exact inv.memory
+  inline_lets =>
+    let h := carry M s f scale bh iv initial n
+    let regs := inv.regs inside
+    let result := KernelBackwardStep.reverse M s f scale bh iv (s.T-1-n) h u regs
+    obtain ⟨next,dk,dv,dbeta⟩ := KernelReverseMemory.step_values M s f scale bh iv initial u n inv.memory
+    refine ⟨result.val,result.property,⟨by omega,?_,?_,?_,?_⟩⟩
+    · intro active
+      have time : s.T-1-n=(s.T-1-(n+1))+1 := by omega
+      have oldRegs : Reverse s f bh iv ((s.T-1-(n+1))+1) h u := by simpa only [←time] using regs
+      have newRegs := KernelBackwardValues.registers M s f scale bh iv (s.T-1-(n+1)) h u oldRegs
+      simpa only [←time,h,next] using newRegs
+    · simpa only [h,next] using KernelBackwardValues.carry M s f scale bh iv (s.T-1-n) h u regs
+    · exact KernelBackwardInitial.reverse_static M s f scale bh iv (s.T-1-n) h u regs inv.static
+    · change (KernelBackwardStep.reverse M s f scale bh iv (s.T-1-n) h u regs).val.mem=_
+      rw [KernelBackwardMemory.memory]
+      dsimp only [h] at *
+      rw [dk,dv,dbeta]
+      unfold KernelReverseMemory.memory KernelBackwardMemory.betaStore
+      split
+      all_goals
+        unfold KernelMemory.rowStore KernelBackwardMemory.keyStore
+        first | apply KernelStore.masked_mem | apply KernelBackwardMemory.write_mem
+        apply KernelStore.masked_mem
+        apply KernelStore.masked_mem
+        exact inv.memory
 
 theorem bind_holds (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat)
     (initial : State α) (n : Nat) (u : State α) (inv : Holds M s f scale bh iv initial n u) :

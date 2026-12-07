@@ -2,6 +2,13 @@ import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
 import VeriTile.Triton.Float.LegacyRealInt8
 import VeriTile.Triton.Float.MaximumPrimitive
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-!
 # `int8_matmul_quantization` — strict per-kernel correctness
@@ -336,60 +343,22 @@ def qAbsMaxOp (BM BK : Nat) : Op .real [BM] :=
 /-! ## Per-statement eval recipes (private copies — bench ports never import
 each other) -/
 
-/-- `setReg` leaves memory alone, at **function** level. -/
-private theorem q_setReg_mem {dtype : TileDType} {sh : TileShape}
-    (s : BlockState) (nm : RegName) (v : Tile dtype sh) :
-    (s.setReg nm dtype sh v).mem = s.mem := rfl
+private alias q_setReg_mem := VeriTile.Bench.Lemmas.TritonDSL.setReg_mem
 
 /-- `Tile.scalar`'s single lane, as a loop-free rewrite (`Tile.scalar` itself
 in a simp set loops against `scalar_eta`). -/
 private theorem q_scalar_data {dtype : TileDType} (x : TileCarrier dtype)
     (u : TileIndex []) : (Tile.scalar x).data u = x := rfl
 
-private theorem q_addTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.add h bc x y) t = some (Tile.bop h.add bc vx vy) := by
-  rw [evalOp_add, hx, hy]
-  rfl
+private alias q_addTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_add_of_eval
 
-private theorem q_subTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.sub h bc x y) t = some (Tile.bop h.sub bc vx vy) := by
-  rw [evalOp_sub, hx, hy]
-  rfl
+private alias q_subTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_sub_of_eval
 
-private theorem q_mulTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mul h bc x y) t = some (Tile.bop h.mul bc vx vy) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
+private alias q_mulTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_of_eval
 
-private theorem q_divTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.div h bc x y) t = some (Tile.bop h.div bc vx vy) := by
-  rw [evalOp_div, hx, hy]
-  rfl
+private alias q_divTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_div_of_eval
 
-private theorem q_ltTile_eval {dtype : TileDType} (h : ComparableDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.lt h bc x y) t = some (Tile.cop h.lt bc vx vy) := by
-  rw [evalOp_lt, hx, hy]
-  rfl
+private alias q_ltTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_lt_of_eval
 
 private theorem q_gtTile_eval {dtype : TileDType} (h : ComparableDType dtype)
     {a b out : TileShape} (bc : Broadcast a b out)
@@ -400,21 +369,9 @@ private theorem q_gtTile_eval {dtype : TileDType} (h : ComparableDType dtype)
   rw [evalOp_gt, hx, hy]
   rfl
 
-private theorem q_where_eval {dtype : TileDType} {sh : TileShape}
-    (c : Op .bool sh) (x y : Op dtype sh) (t : BlockState)
-    (vc : Tile .bool sh) (vx vy : Tile dtype sh)
-    (hc : evalOp c t = some vc) (hx : evalOp x t = some vx)
-    (hy : evalOp y t = some vy) :
-    evalOp (Op.where c x y) t = some (Tile.select vc vx vy) := by
-  rw [evalOp_where, hc, hx, hy]
-  rfl
+private alias q_where_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_where_of_eval
 
-private theorem q_expandDim_eval {dtype : TileDType} {sh : TileShape}
-    (ax : Fin (sh.length + 1)) (x : Op dtype sh) (t : BlockState)
-    (v : Tile dtype sh) (hv : evalOp x t = some v) :
-    evalOp (Op.expandDim ax x) t = some (Tile.expandDim ax v) := by
-  rw [evalOp_expandDim, hv]
-  rfl
+private alias q_expandDim_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_expandDim_of_eval
 
 private theorem q_full_eval {dtype : TileDType} (sh : TileShape) (e : Op dtype [])
     (t : BlockState) (v : Tile dtype []) (hv : evalOp e t = some v) :
@@ -423,39 +380,13 @@ private theorem q_full_eval {dtype : TileDType} (sh : TileShape) (e : Op dtype [
   rw [evalOp_full, hv]
   rfl
 
-private theorem q_mod_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .nat a) (y : Op .nat b) (t : BlockState)
-    (vx : Tile .nat a) (vy : Tile .nat b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mod IntegralDType.nat bc x y) t
-      = some (Tile.bop (IntegralDType.mod IntegralDType.nat) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias q_mod_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mod_nat
 
-private theorem q_ptrAdd_eval {a b : TileShape} {out : TileShape}
-    (bc : Broadcast a b out)
-    (pnm : RegName) (t : BlockState) (pt : Tile .ptr a) (off : Op .nat b)
-    (ov : Tile .nat b)
-    (hp : t.regs .ptr a pnm = some pt) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ref .ptr a pnm) off) t
-      = some (Tile.ptrAdd bc pt ov) := by
-  simp only [evalOp, evalOp_ref, hp, ho]
-  rfl
+private alias q_ptrAdd_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ptrAdd_ref
 
-private theorem q_ptrAddBase_eval {d : TileDType} {b out : TileShape}
-    (bc : Broadcast [] b out) (rg : Region d) (t : BlockState)
-    (off : Op .nat b) (ov : Tile .nat b) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ptrBase rg) off) t
-      = some (Tile.ptrAdd bc (Tile.scalar ((Region.cast rg : RegionName), 0)) ov) := by
-  simp only [evalOp, ho]
-  rfl
+private alias q_ptrAddBase_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ptrAdd_base
 
-private theorem q_mulScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
-    (hx : evalOp x t = some (Tile.scalar u))
-    (hy : evalOp y t = some (Tile.scalar v)) :
-    evalOp (Op.mul .nat Broadcast.nil x y) t = some (Tile.scalar (u * v)) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
+private alias q_mulScalarNat_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_scalar_nat
 
 /-- `name * c` on a `nat` scalar register. -/
 private theorem q_mulRef_eval (t : BlockState) (nm : RegName) (val c : Nat)
@@ -569,13 +500,7 @@ private theorem q_readMem_congr (t s0 : BlockState) (rg : RegionName)
   unfold BlockState.readMem
   rw [hmem]
 
-/-- `expandDim ⟨0,_⟩` on a rank-1 nat register (private autotune-port clone). -/
-private theorem q_evalOp_expandDim_zero_nat {D : Nat} (name : RegName) (s : BlockState) :
-    @evalOp .nat [1, D] (Op.expandDim ⟨0, by simp⟩ (Op.ref .nat [D] name)) s =
-      (s.regs .nat [D] name).bind (fun v =>
-        some ({ data := fun i : TileIndex [1, D] => v.data (i.2.1, PUnit.unit) }
-          : Tile .nat [1, D])) := by
-  unfold evalOp; simp [Tile.expandDim]; rfl
+private alias q_evalOp_expandDim_zero_nat := VeriTile.Bench.Lemmas.TritonDSL.evalOp_expandDim_zero_ref_nat
 
 /-- `Op.remap` eval (private clone — the autotune port keeps its copy local
 too). -/
@@ -813,22 +738,9 @@ carries a **mask-restricted** injectivity hypothesis (global tile injectivity
 is false for the host's row-major strides once the masked K lanes run past
 `K`). -/
 
-/-- `writeMemTyped` at any other cell. -/
-private theorem q_writeMemTyped_mem_other {dtype : TileDType} (s : BlockState)
-    (rg : RegionName) (a : Nat) (v : TileCarrier dtype) (ρ : RegionName) (o : Nat)
-    (h : ¬(rg = ρ ∧ a = o)) :
-    (s.writeMemTyped dtype rg a v).mem ρ o = s.mem ρ o := by
-  cases dtype <;>
-    · show (if ρ = rg ∧ o = a then _ else s.mem ρ o) = s.mem ρ o
-      rw [if_neg (fun hc => h ⟨hc.1.symm, hc.2.symm⟩)]
+private alias q_writeMemTyped_mem_other := VeriTile.Bench.Lemmas.TritonDSL.writeMemTyped_mem_other
 
-/-- `writeMemTyped .int` at its own cell. -/
-private theorem q_writeMemTyped_int_mem_self (s : BlockState)
-    (rg : RegionName) (a : Nat) (v : Int) :
-    (s.writeMemTyped .int rg a v).mem rg a = MemCell.of .int v := by
-  show (if rg = rg ∧ a = a then MemCell.of .int v else s.mem rg a)
-    = MemCell.of .int v
-  rw [if_pos ⟨rfl, rfl⟩]
+private alias q_writeMemTyped_int_mem_self := VeriTile.Bench.Lemmas.TritonDSL.writeMemTyped_int_mem_self
 
 /-- `writeMemTyped` keeps registers. -/
 private theorem q_writeMemTyped_regs {dtype : TileDType} (s : BlockState)
@@ -1526,32 +1438,8 @@ Private copies, since bench ports never import each other. New to this port
 divisibility; here the masks are genuinely partial, so the per-lane `if` is
 kept), the `Op.remap` recipe, and the two broadcast-`other` recipes. -/
 
-/-- A masked-with-`other` `.ptr` load, fully general: a lane whose mask is
-true reads its own `(region, offset)` cell; a masked-off lane takes the
-`other` value. -/
-private theorem mm_load_ptr_maskOther {dtype : TileDType} {sh : TileShape}
-    (nm : RegName) (maskOp : Op .bool sh) (otherOp : Op dtype sh)
-    (t : BlockState) (pt : Tile .ptr sh) (masks : Tile .bool sh)
-    (others : Tile dtype sh)
-    (hp : t.regs .ptr sh nm = some pt)
-    (hm : evalOp maskOp t = some masks)
-    (ho : evalOp otherOp t = some others) :
-    evalOp (Op.load dtype (MemAccess.ptr (Op.ref .ptr sh nm))
-        (MaskOpt.maskOther maskOp otherOp)) t
-      = some (⟨fun i => if masks.data i
-            then t.readMemValue dtype (pt.data i).1 (pt.data i).2
-            else others.data i⟩ : Tile dtype sh) := by
-  simp only [evalOp, evalOp_ref, hp, hm, ho]
-  rfl
+private alias mm_load_ptr_maskOther := VeriTile.Bench.Lemmas.TritonDSL.evalOp_load_ptr_mask_other
 
-/-- `Op.remap` (the rank-lift the loop masks compile through). -/
-private theorem mm_remap_eval {dtype : TileDType} {sh : TileShape}
-    (outShape : TileShape) (map : TileIndex outShape → TileIndex sh)
-    (x : Op dtype sh) (t : BlockState) (v : Tile dtype sh)
-    (hv : evalOp x t = some v) :
-    evalOp (Op.remap outShape map x) t = some (Tile.remap map v) := by
-  simp only [evalOp, hv]
-  rfl
 
 /-- The broadcast `.real` `other = 0.0` operand. -/
 private theorem mm_broadcastReal_eval (sh : TileShape) (t : BlockState) :
@@ -1567,134 +1455,11 @@ private theorem mm_broadcastInt_eval (sh : TileShape) (t : BlockState) :
   simp only [evalOp]
   rfl
 
-/-- Pointer advance / offset. -/
-private theorem mm_ptrAdd_eval {a b : TileShape} {out : TileShape}
-    (bc : Broadcast a b out)
-    (pnm : RegName) (t : BlockState) (pt : Tile .ptr a) (off : Op .nat b)
-    (ov : Tile .nat b)
-    (hp : t.regs .ptr a pnm = some pt) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ref .ptr a pnm) off) t
-      = some (Tile.ptrAdd bc pt ov) := by
-  simp only [evalOp, evalOp_ref, hp, ho]
-  rfl
+private alias mm_floorDiv_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_floorDiv_nat
 
-/-- `%` on the `nat` channel. -/
-private theorem mm_mod_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .nat a) (y : Op .nat b) (t : BlockState)
-    (vx : Tile .nat a) (vy : Tile .nat b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mod IntegralDType.nat bc x y) t
-      = some (Tile.bop (IntegralDType.mod IntegralDType.nat) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias mm_constInt_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_constInt
 
-/-- `//` on the `nat` channel. -/
-private theorem mm_floorDiv_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .nat a) (y : Op .nat b) (t : BlockState)
-    (vx : Tile .nat a) (vy : Tile .nat b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.floorDiv IntegralDType.nat bc x y) t
-      = some (Tile.bop (IntegralDType.floorDiv IntegralDType.nat) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
-
-/-- `Op.div` on any numeric channel (what `tl.cdiv` expands to). -/
-private theorem mm_divTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.div h bc x y) t = some (Tile.bop h.div bc vx vy) := by
-  rw [evalOp_div, hx, hy]
-  rfl
-
-/-- `<`. -/
-private theorem mm_ltTile_eval {dtype : TileDType} (h : ComparableDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.lt h bc x y) t = some (Tile.cop h.lt bc vx vy) := by
-  rw [evalOp_lt, hx, hy]
-  rfl
-
-/-- `tl.where` — how `min(a, b)` is lowered, there being no `Op.min`. -/
-private theorem mm_where_eval {dtype : TileDType} {sh : TileShape}
-    (c : Op .bool sh) (x y : Op dtype sh) (t : BlockState)
-    (vc : Tile .bool sh) (vx vy : Tile dtype sh)
-    (hc : evalOp c t = some vc) (hx : evalOp x t = some vx)
-    (hy : evalOp y t = some vy) :
-    evalOp (Op.where c x y) t = some (Tile.select vc vx vy) := by
-  rw [evalOp_where, hc, hx, hy]
-  rfl
-
-/-- `tl.zeros`. -/
-private theorem mm_full_eval {dtype : TileDType} (sh : TileShape) (e : Op dtype [])
-    (t : BlockState) (v : Tile dtype []) (hv : evalOp e t = some v) :
-    evalOp (Op.full sh e) t
-      = some (⟨fun _ => v.data PUnit.unit⟩ : Tile dtype sh) := by
-  rw [evalOp_full, hv]
-  rfl
-
-/-- The `.int` zero literal. -/
-private theorem mm_constInt_eval (n : Int) (t : BlockState) :
-    evalOp (Op.constInt n) t = some (Tile.scalar n) := by
-  simp [evalOp]
-
-/-- A pointer tile built from a bare region base. -/
-private theorem mm_ptrAddBase_eval {d : TileDType} {b out : TileShape}
-    (bc : Broadcast [] b out) (rg : Region d) (t : BlockState)
-    (off : Op .nat b) (ov : Tile .nat b) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ptrBase rg) off) t
-      = some (Tile.ptrAdd bc (Tile.scalar ((Region.cast rg : RegionName), 0)) ov) := by
-  simp only [evalOp, ho]
-  rfl
-
-/-- `*` on two tiles, both operand values known. -/
-private theorem mm_mulTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mul h bc x y) t = some (Tile.bop h.mul bc vx vy) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
-
-/-- `+` on two tiles, both operand values known. -/
-private theorem mm_addTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.add h bc x y) t = some (Tile.bop h.add bc vx vy) := by
-  rw [evalOp_add, hx, hy]
-  rfl
-
-/-- `-` on two tiles, both operand values known. -/
-private theorem mm_subTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.sub h bc x y) t = some (Tile.bop h.sub bc vx vy) := by
-  rw [evalOp_sub, hx, hy]
-  rfl
-
-/-- `[:, None]` / `[None, :]`. -/
-private theorem mm_expandDim_eval {dtype : TileDType} {sh : TileShape}
-    (ax : Fin (sh.length + 1)) (x : Op dtype sh) (t : BlockState)
-    (v : Tile dtype sh) (hv : evalOp x t = some v) :
-    evalOp (Op.expandDim ax x) t = some (Tile.expandDim ax v) := by
-  rw [evalOp_expandDim, hv]
-  rfl
-
-/-- `Op.intToReal` — the signed ℝ embedding carrying the source's
-`accumulator.to(tl.float32)` (the epilogue's single ℤ→ℝ promotion). -/
-private theorem mm_intToReal_eval {sh : TileShape} (x : Op .int sh)
-    (t : BlockState) (vx : Tile .int sh) (hx : evalOp x t = some vx) :
-    evalOp (Op.intToReal x) t = some (Tile.intToReal vx) := by
-  simp only [evalOp, hx]
-  rfl
+private alias mm_intToReal_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_intToReal
 
 /-- `(…).to(tl.float16)` — the fp16 downcast, with a **general** `.real`
 operand (the epilogue's cast heads a nested multiply, not a register ref). -/
@@ -1706,35 +1471,11 @@ private theorem mm_castFp16_eval {sh : TileShape} (x : Op .real sh)
   rw [evalOp_castFloat]
   simp [hx]
 
-/-- `tl.dot` on the `.int` channel (`Op.dotInt`) at rank 2. `erw`, not `rw`:
-the operand shapes are `[] ++ [M, K]`, which does not unfold at reducible
-transparency. -/
-private theorem mm_dotInt_eval {M K N : Nat} (x : Op .int [M, K])
-    (y : Op .int [K, N]) (t : BlockState)
-    (vx : Tile .int [M, K]) (vy : Tile .int [K, N])
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.dotInt (batch := []) x y) t = some (Tile.dotInt [] vx vy) := by
-  erw [evalOp_dotInt, hx, hy]
-  rfl
+private alias mm_dotInt_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_dotInt_of_eval
 
-/-- `&` on the bool channel. -/
-private theorem mm_boolAnd_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .bool a) (y : Op .bool b) (t : BlockState)
-    (vx : Tile .bool a) (vy : Tile .bool b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.boolAnd bc x y) t
-      = some (Tile.bop (fun u v : Bool => u && v) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias mm_boolAnd_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_boolAnd
 
 /-! ### `nat` scalar shapes -/
-
-private theorem mm_mulScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
-    (hx : evalOp x t = some (Tile.scalar u))
-    (hy : evalOp y t = some (Tile.scalar v)) :
-    evalOp (Op.mul .nat Broadcast.nil x y) t = some (Tile.scalar (u * v)) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
 
 private theorem mm_addScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
     (hx : evalOp x t = some (Tile.scalar u))
@@ -1743,18 +1484,13 @@ private theorem mm_addScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : 
   rw [evalOp_add, hx, hy]
   rfl
 
-private theorem mm_subScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
-    (hx : evalOp x t = some (Tile.scalar u))
-    (hy : evalOp y t = some (Tile.scalar v)) :
-    evalOp (Op.sub .nat Broadcast.nil x y) t = some (Tile.scalar (u - v)) := by
-  rw [evalOp_sub, hx, hy]
-  rfl
+private alias mm_subScalarNat_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_sub_scalar_nat
 
 private theorem mm_divScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
     (hx : evalOp x t = some (Tile.scalar u))
     (hy : evalOp y t = some (Tile.scalar v)) :
     evalOp (Op.div .nat Broadcast.nil x y) t = some (Tile.scalar (u / v)) := by
-  rw [mm_divTile_eval NumericDType.nat Broadcast.nil x y t _ _ hx hy]
+  rw [q_divTile_eval NumericDType.nat Broadcast.nil x y t _ _ hx hy]
   rfl
 
 private theorem mm_modScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
@@ -1762,7 +1498,7 @@ private theorem mm_modScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : 
     (hy : evalOp y t = some (Tile.scalar v)) :
     evalOp (Op.mod IntegralDType.nat Broadcast.nil x y) t
       = some (Tile.scalar (u % v)) := by
-  rw [mm_mod_eval Broadcast.nil x y t _ _ hx hy]
+  rw [q_mod_eval Broadcast.nil x y t _ _ hx hy]
   rfl
 
 private theorem mm_floorDivScalar_eval (x y : Op .nat []) (t : BlockState)
@@ -1778,7 +1514,7 @@ private theorem mm_ltScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : N
     (hy : evalOp y t = some (Tile.scalar v)) :
     evalOp (Op.lt ComparableDType.nat Broadcast.nil x y) t
       = some (Tile.scalar (decide (u < v))) := by
-  rw [mm_ltTile_eval ComparableDType.nat Broadcast.nil x y t _ _ hx hy]
+  rw [q_ltTile_eval ComparableDType.nat Broadcast.nil x y t _ _ hx hy]
   rfl
 
 private theorem mm_whereScalarNat_eval (c : Op .bool []) (x y : Op .nat [])
@@ -1787,30 +1523,10 @@ private theorem mm_whereScalarNat_eval (c : Op .bool []) (x y : Op .nat [])
     (hx : evalOp x t = some (Tile.scalar u))
     (hy : evalOp y t = some (Tile.scalar v)) :
     evalOp (Op.where c x y) t = some (Tile.scalar (if cv then u else v)) := by
-  rw [mm_where_eval c x y t _ _ _ hc hx hy]
+  rw [q_where_eval c x y t _ _ _ hc hx hy]
   rfl
 
-/-- `name * c` on a `nat` scalar register. -/
-private theorem mm_mulRef_eval (t : BlockState) (nm : RegName) (val c : Nat)
-    (hr : t.regs .nat [] nm = some (Tile.scalar val)) :
-    evalOp (Op.mul .nat Broadcast.nil (Op.ref .nat [] nm) (Op.constNat c)) t
-      = some (Tile.scalar (val * c)) := by
-  rw [evalOp_mul]
-  simp only [evalOp_ref, evalOp_constNat, hr, Option.bind_eq_bind, Option.bind_some]
-  rfl
-
-/-- `min` is spelled as a `tl.where` by the DSL. -/
-private theorem mm_min_as_where (u v : Nat) :
-    (if u < v then u else v) = min u v := by
-  rcases Nat.lt_or_ge u v with h | h
-  · rw [if_pos h]; omega
-  · rw [if_neg (by omega)]; omega
-
-/-- `setReg` leaves memory alone, at **function** level (a deep tower's
-`t.mem = s.mem` by one `rfl` overruns `whnf`). -/
-private theorem mm_setReg_mem {dtype : TileDType} {sh : TileShape}
-    (s : BlockState) (nm : RegName) (v : Tile dtype sh) :
-    (s.setReg nm dtype sh v).mem = s.mem := rfl
+private alias mm_min_as_where := VeriTile.Bench.Lemmas.IntCast.ite_lt_eq_min
 
 /-! ### The loop masks and the typed loads, bridged to the named tiles -/
 
@@ -1824,11 +1540,11 @@ private theorem mm_aMask_eval (t : BlockState) (K BM BK c : Nat)
       = some (⟨fun idx => decide (idx.2.1.val < K - c * BK)⟩
           : Tile .bool [BM, BK]) := by
   unfold mmAMaskOp
-  rw [mm_remap_eval _ _ _ t _
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
-      (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
+  rw [VeriTile.Bench.Lemmas.TritonDSL.evalOp_remap _ _ t _
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
+      (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
       (mm_subScalarNat_eval _ _ t K (c * BK) (evalOp_constNat _ _)
-        (mm_mulRef_eval t "k" c BK hkk)))]
+        (q_mulRef_eval t "k" c BK hkk)))]
   refine congrArg some ?_
   apply Tile.ext
   intro idx
@@ -1845,11 +1561,11 @@ private theorem mm_bMask_eval (t : BlockState) (K BK BN c : Nat)
       = some (⟨fun idx => decide (idx.1.val < K - c * BK)⟩
           : Tile .bool [BK, BN]) := by
   unfold mmBMaskOp
-  rw [mm_remap_eval _ _ _ t _
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
-      (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
+  rw [VeriTile.Bench.Lemmas.TritonDSL.evalOp_remap _ _ t _
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
+      (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
       (mm_subScalarNat_eval _ _ t K (c * BK) (evalOp_constNat _ _)
-        (mm_mulRef_eval t "k" c BK hkk)))]
+        (q_mulRef_eval t "k" c BK hkk)))]
   refine congrArg some ?_
   apply Tile.ext
   intro idx
@@ -1931,7 +1647,7 @@ private theorem mm_aScale_eval (s0 : BlockState) (as_ptr : RegionName)
           ((Op.const 0.0).broadcast [BM]))) t
       = some (mmAScaleTile s0 as_ptr M stride_asm BM pm) := by
   rw [mm_load_ptr_maskOther "as_ptrs" _ _ t _ _ _ hasp
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ (Tile.scalar M)
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ (Tile.scalar M)
       (by rw [evalOp_ref]; exact ham) (evalOp_constNat _ _))
     (mm_broadcastReal_eval [BM] t)]
   refine congrArg some ?_
@@ -1961,7 +1677,7 @@ private theorem mm_bScale_eval (s0 : BlockState) (bs_ptr : RegionName)
           ((Op.const 0.0).broadcast [BN]))) t
       = some (mmBScaleTile s0 bs_ptr N stride_bsn BN pn) := by
   rw [mm_load_ptr_maskOther "bs_ptrs" _ _ t _ _ _ hbsp
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ (Tile.scalar N)
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ (Tile.scalar N)
       (by rw [evalOp_ref]; exact hbn) (evalOp_constNat _ _))
     (mm_broadcastReal_eval [BN] t)]
   refine congrArg some ?_
@@ -1997,7 +1713,7 @@ private theorem mm_width_eval (t : BlockState) (N BN GM : Nat)
     evalOp (Op.mul .nat Broadcast.nil (Op.constNat GM)
         (Op.ref .nat [] "num_pid_n")) t
       = some (Tile.scalar (mmWidth N BN GM)) := by
-  rw [mm_mulScalarNat_eval _ _ t GM (mmGridN N BN) (evalOp_constNat _ _)
+  rw [q_mulScalarNat_eval _ _ t GM (mmGridN N BN) (evalOp_constNat _ _)
     (by rw [evalOp_ref]; exact hgn)]
   rfl
 
@@ -2019,7 +1735,7 @@ private theorem mm_firstPidM_eval (s t : BlockState) (N BN GM : Nat)
     evalOp (Op.mul .nat Broadcast.nil (Op.ref .nat [] "group_id")
         (Op.constNat GM)) t
       = some (Tile.scalar (mmGroupId s N BN GM * GM)) :=
-  mm_mulRef_eval t "group_id" (mmGroupId s N BN GM) GM hgid
+  q_mulRef_eval t "group_id" (mmGroupId s N BN GM) GM hgid
 
 /-- `group_size_m` — the `min` spelled as `Op.where`, with both compare/sub
 operands reading the **named** `first_pid_m` register. -/
@@ -2093,9 +1809,9 @@ private theorem mm_offs_eval (nm : RegName) (t : BlockState) (BD base c : Nat)
         (Op.mul .nat Broadcast.nil (Op.ref .nat [] nm) (Op.constNat c))
         (Op.arange BD)) t
       = some (mmOffs (base * c) BD) := by
-  rw [mm_addTile_eval NumericDType.nat Broadcast.scalarL _ _ t
+  rw [q_addTile_eval NumericDType.nat Broadcast.scalarL _ _ t
     (Tile.scalar (base * c)) (Tile.vec (fun i => (i.val : Nat)))
-    (mm_mulScalarNat_eval _ _ t base c (by rw [evalOp_ref]; exact hr)
+    (q_mulScalarNat_eval _ _ t base c (by rw [evalOp_ref]; exact hr)
       (evalOp_constNat _ _))
     (evalOp_arange _ _)]
   refine congrArg some ?_
@@ -2113,7 +1829,7 @@ private theorem mm_wrapOffs_eval (nm : RegName) (t : BlockState) (BD base Mm : N
           (Op.arange BD))
         (Op.constNat Mm)) t
       = some (mmWrapOffs (base * BD) BD Mm) := by
-  rw [mm_mod_eval Broadcast.scalarR _ _ t (mmOffs (base * BD) BD) (Tile.scalar Mm)
+  rw [q_mod_eval Broadcast.scalarR _ _ t (mmOffs (base * BD) BD) (Tile.scalar Mm)
     (mm_offs_eval nm t BD base BD hr) (evalOp_constNat _ _)]
   refine congrArg some ?_
   apply Tile.ext
@@ -2147,15 +1863,15 @@ private theorem mm_aPtrsInit_eval (A : Region .int) (t : BlockState)
             (Op.expandDim ⟨0, by simp⟩ (Op.ref .nat [BK] "offs_k"))
             (Op.constNat stride_ak)))) t
       = some (mmAPtrs A M stride_am stride_ak BM BK pm 0) := by
-  rw [mm_ptrAddBase_eval _ _ t _ _
-    (mm_addTile_eval NumericDType.nat _ _ _ t _ _
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+  rw [q_ptrAddBase_eval _ _ t _ _
+    (q_addTile_eval NumericDType.nat _ _ _ t _ _
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
         (Tile.scalar stride_am)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact ham))
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact ham))
         (evalOp_constNat _ _))
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
         (Tile.scalar stride_ak)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hrk))
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hrk))
         (evalOp_constNat _ _)))]
   refine congrArg some ?_
   apply Tile.ext
@@ -2179,15 +1895,15 @@ private theorem mm_bPtrsInit_eval (B : Region .int) (t : BlockState)
             (Op.expandDim ⟨0, by simp⟩ (Op.ref .nat [BN] "offs_bn"))
             (Op.constNat stride_bn)))) t
       = some (mmBPtrs B N stride_bk stride_bn BN BK pn 0) := by
-  rw [mm_ptrAddBase_eval _ _ t _ _
-    (mm_addTile_eval NumericDType.nat _ _ _ t _ _
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+  rw [q_ptrAddBase_eval _ _ t _ _
+    (q_addTile_eval NumericDType.nat _ _ _ t _ _
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
         (Tile.scalar stride_bk)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hrk))
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hrk))
         (evalOp_constNat _ _))
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
         (Tile.scalar stride_bn)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hbn))
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hbn))
         (evalOp_constNat _ _)))]
   refine congrArg some ?_
   apply Tile.ext
@@ -2205,8 +1921,8 @@ private theorem mm_asPtrsInit_eval (as_ptr : RegionName) (t : BlockState)
         (Op.mul .nat Broadcast.scalarR (Op.ref .nat [BM] "offs_am")
           (Op.constNat stride_asm))) t
       = some (mmASPtrs as_ptr M stride_asm BM pm) := by
-  rw [mm_ptrAddBase_eval _ _ t _ _
-    (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+  rw [q_ptrAddBase_eval _ _ t _ _
+    (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
       (Tile.scalar stride_asm)
       (by rw [evalOp_ref]; exact ham) (evalOp_constNat _ _))]
   refine congrArg some ?_
@@ -2223,8 +1939,8 @@ private theorem mm_bsPtrsInit_eval (bs_ptr : RegionName) (t : BlockState)
         (Op.mul .nat Broadcast.scalarR (Op.ref .nat [BN] "offs_bn")
           (Op.constNat stride_bsn))) t
       = some (mmBSPtrs bs_ptr N stride_bsn BN pn) := by
-  rw [mm_ptrAddBase_eval _ _ t _ _
-    (mm_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
+  rw [q_ptrAddBase_eval _ _ t _ _
+    (q_mulTile_eval NumericDType.nat Broadcast.scalarR _ _ t _
       (Tile.scalar stride_bsn)
       (by rw [evalOp_ref]; exact hbn) (evalOp_constNat _ _))]
   refine congrArg some ?_
@@ -2342,12 +2058,12 @@ private theorem mm_c_eval (s0 : BlockState) (A B : Region .int)
         ((Op.expandDim ⟨1, by simp⟩ (Op.ref .real [BM] "a_scale")) : Op .real [BM, 1]) t
       = some (Tile.expandDim ⟨1, by simp⟩
           (mmAScaleTile s0 as_ptr M stride_asm BM pm)) :=
-    mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact ha)
+    q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact ha)
   have hbP : evalOp
         ((Op.expandDim ⟨0, by simp⟩ (Op.ref .real [BN] "b_scale")) : Op .real [1, BN]) t
       = some (Tile.expandDim ⟨0, by simp⟩
           (mmBScaleTile s0 bs_ptr N stride_bsn BN pn)) :=
-    mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hb)
+    q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hb)
   have hmul1 : evalOp (Op.mul .real (Broadcast.consSame (Broadcast.consR Broadcast.nil))
         (Op.intToReal (Op.ref .int [BM, BN] "accumulator"))
         (Op.expandDim ⟨1, by simp⟩ (Op.ref .real [BM] "a_scale"))) t
@@ -2357,7 +2073,7 @@ private theorem mm_c_eval (s0 : BlockState) (A B : Region .int)
             stride_bk stride_bn BM BN BK pm pn numKBlocks))
           (Tile.expandDim ⟨1, by simp⟩
             (mmAScaleTile s0 as_ptr M stride_asm BM pm))) :=
-    mm_mulTile_eval NumericDType.real _ _ _ t _ _ haccP haP
+    q_mulTile_eval NumericDType.real _ _ _ t _ _ haccP haP
   have hmul2 : evalOp (Op.mul .real (Broadcast.consR (Broadcast.consSame Broadcast.nil))
         (Op.mul .real (Broadcast.consSame (Broadcast.consR Broadcast.nil))
           (Op.intToReal (Op.ref .int [BM, BN] "accumulator"))
@@ -2373,7 +2089,7 @@ private theorem mm_c_eval (s0 : BlockState) (A B : Region .int)
               (mmAScaleTile s0 as_ptr M stride_asm BM pm)))
           (Tile.expandDim ⟨0, by simp⟩
             (mmBScaleTile s0 bs_ptr N stride_bsn BN pn))) :=
-    mm_mulTile_eval NumericDType.real _ _ _ t _ _ hmul1 hbP
+    q_mulTile_eval NumericDType.real _ _ _ t _ _ hmul1 hbP
   -- `Eq.trans`, not `rw`: the dependent expandDim result shapes make the
   -- kabstract pattern fail to key even on a syntactically identical target.
   refine Eq.trans (mm_castFp16_eval _ t _ (show
@@ -2420,16 +2136,16 @@ private theorem mm_cPtrsInit_eval (C : RegionName) (t : BlockState)
           (Op.mul .nat Broadcast.scalarL (Op.constNat stride_cn)
             (Op.expandDim ⟨0, by simp⟩ (Op.ref .nat [BN] "offs_cn"))))) t
       = some (mmCPtrs C stride_cm stride_cn BM BN pm pn) := by
-  rw [mm_ptrAddBase_eval _ _ t _ _
-    (mm_addTile_eval NumericDType.nat _ _ _ t _ _
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarL _ _ t
+  rw [q_ptrAddBase_eval _ _ t _ _
+    (q_addTile_eval NumericDType.nat _ _ _ t _ _
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarL _ _ t
         (Tile.scalar stride_cm) _
         (evalOp_constNat _ _)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcm)))
-      (mm_mulTile_eval NumericDType.nat Broadcast.scalarL _ _ t
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcm)))
+      (q_mulTile_eval NumericDType.nat Broadcast.scalarL _ _ t
         (Tile.scalar stride_cn) _
         (evalOp_constNat _ _)
-        (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcn))))]
+        (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcn))))]
   refine congrArg some ?_
   apply Tile.ext
   intro idx
@@ -2451,13 +2167,13 @@ private theorem mm_cMask_eval (t : BlockState) (M N BM BN pm pn : Nat)
           (Op.constNat N))) t
       = some (mmCMask M N BM BN pm pn) := by
   rw [mm_boolAnd_eval (Broadcast.consR (Broadcast.consL Broadcast.nil)) _ _ t _ _
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _
       (Tile.scalar M)
-      (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcm))
+      (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcm))
       (evalOp_constNat _ _))
-    (mm_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _
+    (q_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _
       (Tile.scalar N)
-      (mm_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcn))
+      (q_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hcn))
       (evalOp_constNat _ _))]
   refine congrArg some ?_
   apply Tile.ext

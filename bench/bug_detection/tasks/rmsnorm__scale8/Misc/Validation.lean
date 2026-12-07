@@ -1,5 +1,5 @@
 import bench.bug_detection.tasks.rmsnorm__scale8.Correct
-import bench.bug_detection.tasks.rmsnorm__scale8.FPEquiv
+import bench.bug_detection.tasks.rmsnorm__scale8.Proofs.FPEquiv
 
 namespace VeriTile.Bench.BugDetection.rmsnorm__scale8
 open VeriTile Triton
@@ -12,5 +12,7 @@ example : correctnessProblem = Spec.Real (IO.realIO ⊨ Contract.output) := rfl
 example : IO.core.nIn = 2 := rfl
 example : IO.core.oarity (0 : Fin 1) = 32768 := rfl
 example : IO.inputs.symm ∘ IO.inputs = id := Equiv.symm_comp_self _
+/-- The headline proves the catalog goal `equivalenceProblem`. -/
+example (R : Rules) : equivalenceProblem R := equivalence R
 end
 end VeriTile.Bench.BugDetection.rmsnorm__scale8

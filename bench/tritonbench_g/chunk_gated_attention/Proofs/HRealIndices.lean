@@ -1,4 +1,8 @@
 import bench.tritonbench_g.chunk_gated_attention.Proofs.HRealProgram
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.ChunkGatedAttention.HSource.Real
 open VeriTile.Triton
 open VeriTile.Bench.Repairs.ChunkGatedAttention
@@ -17,8 +21,7 @@ def headIndex (p : Parameters) (initial : BlockState) :=
 def decoded (p : Parameters) (initial : BlockState) : RealHMath.Launch :=
   ⟨valueIndex p initial,keyIndex p initial,headIndex p initial⟩
 
-private theorem remCast (a b : Nat) : (a : Int) - (b*(a/b) : Nat) = (a%b : Nat) := by
-  rw [Int.natCast_mul,Int.natCast_ediv,←Int.emod_def,←Int.natCast_emod]
+private alias remCast := VeriTile.Bench.Lemmas.IntCast.sub_natCast_mul_div_eq_mod
 
 local macro "normalize_source_index" : tactic => `(tactic|
   (simp [-Tile.scalar_eta,preludeExecution,Tile.scalar,Tile.bop,Tile.cop,Tile.select,

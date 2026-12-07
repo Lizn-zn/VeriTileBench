@@ -1,6 +1,10 @@
 import VeriTile.Triton.Float.Integer
 import bench.tritonbench_g.context_attn_bloom.Proofs.Kernels
 import bench.tritonbench_g.context_attn_fwd.Proofs.FPSuccess
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ContextAttnBloomWhole001.FPSuccess
 open VeriTile.Triton FP.Structural
@@ -8,9 +12,7 @@ open VeriTile.Bench.TritonBenchG.ContextAttnBloom Math Program
 noncomputable section
 attribute [local simp 2000] FP.Structural.eval_truncDiv FP.Structural.eval_truncMod
 attribute [local simp 2000] VeriTile.Bench.Repairs.ContextAttnFwd.FPSuccess.signed_nat_address
-theorem source_division (a b : Nat) : (a:Int).tdiv (b:Int)=((a/b:Nat):Int) := by
-  rw [Int.tdiv_eq_ediv_of_nonneg (Int.natCast_nonneg a)]
-  rfl
+alias source_division := VeriTile.Bench.Lemmas.IntCast.tdiv_eq_nat_div
 attribute [local simp 2000] source_division
 
 set_option maxHeartbeats 12000000

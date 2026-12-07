@@ -1,5 +1,5 @@
 import bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.Correct
-import bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.FPEquiv
+import bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.Proofs.FPEquiv
 
 namespace VeriTile.Bench.PretrainKernels.local_fused_swiglu_fwd
 open VeriTile Triton
@@ -12,5 +12,7 @@ example : correctnessProblem = Spec.Real (IO.realIO ⊨ Contract.output) := rfl
 example : IO.core.nIn = 1 := rfl
 example : IO.core.oarity (0 : Fin 1) = 2621440 := rfl
 example : IO.inputs.symm ∘ IO.inputs = id := Equiv.symm_comp_self _
+/-- The headline proves the catalog goal `equivalenceProblem`. -/
+example (R : Rules) : equivalenceProblem R := equivalence R
 end
 end VeriTile.Bench.PretrainKernels.local_fused_swiglu_fwd

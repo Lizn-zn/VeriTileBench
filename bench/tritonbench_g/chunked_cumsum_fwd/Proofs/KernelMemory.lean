@@ -1,5 +1,9 @@
 import bench.tritonbench_g.chunked_cumsum_fwd.Proofs.KernelValues
 import bench.tritonbench_g.chunked_cumsum_fwd.Proofs.KernelIndex
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ChunkedCumsumFwd.Kernel
 open VeriTile.Triton FP.Structural
@@ -9,8 +13,7 @@ set_option maxHeartbeats 16000000
 set_option maxRecDepth 30000
 set_option linter.unusedSimpArgs false
 
-theorem limit_eq (a b : Nat) : (if a < b then a else b) = min a b := by
-  split_ifs <;> omega
+alias limit_eq := VeriTile.Bench.Lemmas.IntCast.ite_lt_eq_min
 
 /-- The memory produced by the complete shared execution, after proving the
 source's uint64 dimension and lane casts exact on each admitted program. -/

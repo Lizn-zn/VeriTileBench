@@ -1,5 +1,9 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.TensorBinding
 import bench.tritonbench_g.int_scaled_matmul.Proofs.FiniteGrid
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.InputAdapter
 open VeriTile.Triton FP.Structural VeriTile.Torch
@@ -51,9 +55,6 @@ theorem scaled_geometry (a b : TensorBinding.Tensor) (p : Contract.Config) (lega
     Geometry.Valid (ScaledWord.geometry (FiniteExecution.scaledParameters (launch a b p) scales)) :=
   int_geometry a b p legal
 
-theorem linear_bound (r c M N : Nat) (hr : r<M) (hc : c<N) : r*N+c<M*N := by
-  have h := Nat.mul_le_mul_right N (show r+1≤M by omega)
-  nlinarith
 
 theorem output_metadata (scaled : Bool) (a b c s : TensorBinding.Tensor) (p : Contract.Config)
     (h : InputContract scaled a.metadata b.metadata c.metadata s.metadata p) :

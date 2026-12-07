@@ -1,4 +1,5 @@
 import bench.tritonbench_g.seeded_dropout.Proofs.Mathematical_SourceDomain
+import bench.support.FP.KernelReplay
 
 /-! Exact mathematical indexing for the original one-dimensional launch.
 These lemmas prove coverage and separation of output indices; they do not
@@ -49,14 +50,15 @@ theorem quotient_lt_grid {N B k : Nat} (hB : 0 < B) (hk : k < N) :
 /-- Each original input index has exactly one launched program/lane pair. -/
 theorem active_coverage_unique {N B k : Nat} (hB : 0 < B) (hk : k < N) :
     ∃! ij : Fin (grid N B) × Fin B, offset ij.1.val B ij.2 = k := by
-  let ij : Fin (grid N B) × Fin B :=
-    (⟨k / B, quotient_lt_grid hB hk⟩, ⟨k % B, Nat.mod_lt k hB⟩)
-  have heq : offset ij.1.val B ij.2 = k := by
-    simpa [offset, ij, Nat.mul_comm] using Nat.div_add_mod k B
-  refine ⟨ij, heq, ?_⟩
-  intro other ho
-  have hpair := offset_pair_unique hB other.2 ij.2 (ho.trans heq.symm)
-  exact Prod.ext (Fin.ext hpair.1) hpair.2
+  inline_lets =>
+    let ij : Fin (grid N B) × Fin B :=
+      (⟨k / B, quotient_lt_grid hB hk⟩, ⟨k % B, Nat.mod_lt k hB⟩)
+    have heq : offset ij.1.val B ij.2 = k := by
+      simpa [offset, ij, Nat.mul_comm] using Nat.div_add_mod k B
+    refine ⟨ij, heq, ?_⟩
+    intro other ho
+    have hpair := offset_pair_unique hB other.2 ij.2 (ho.trans heq.symm)
+    exact Prod.ext (Fin.ext hpair.1) hpair.2
 
 theorem active_offset_lt_i32 {N B pid : Nat} (hB : LegalBlock B)
     (hN : N < 2^31) (hpid : pid < grid N B) (j : Fin B) :

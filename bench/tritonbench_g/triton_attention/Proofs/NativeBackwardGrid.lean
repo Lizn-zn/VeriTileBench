@@ -2,6 +2,7 @@ import bench.tritonbench_g.triton_attention.Proofs.NativeBackwardComplete
 import bench.tritonbench_g.triton_attention.Proofs.NativeGraphMemory
 import bench.tritonbench_g.triton_attention.Proofs.GridUnique
 import bench.tritonbench_g.triton_attention.Proofs.BackwardGridAddresses
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.TritonAttentionScalarABI.Native.Selected
 open VeriTile Triton FP.Structural Source
 open VeriTile.Bench.Repairs.TritonAttention.Whole001
@@ -110,38 +111,39 @@ theorem backwardStep_values (one : Bool) (c : Shape) (scale : ℝ)
       .mk .fp32 (Target.key c one scale x i.1.val i.2.1.val i.2.2.val) ∧
     store one .backward c scale owners (Grid.backwardProgram c i) mem "DV" (offset c i)=
       .mk .fp32 (Target.value c one scale x i.1.val i.2.1.val i.2.2.val) := by
-  let pid:=Grid.backwardProgram c i
-  let s:=Grid.entry (Grid.backwardGrid c) pid (embed mem)
-  have hp:=Grid.backwardProgram_legal c i
-  have hb : ∀ b<c.blocks,∀ j : Fin 128,backwardHeadRow (backwardParameters c scale) s+b*128+j.val<(backwardParameters c scale).rows := by
-    intro b hbn j
-    dsimp only [s]
-    rw [Grid.backwardHead_eq]
-    exact Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
-  have hq : ∀ b,b<c.blocks → ∀ lane : BLane (backwardParameters c scale),
-      Represents one (s.mem "DQ" (backwardOffset (backwardParameters c scale) s b lane)) (.word 0) := by
-    intro b hbn lane
-    have hm:=hz (i.1,⟨b*128+lane.1.val,blockRow_bound c b hbn lane.1⟩,lane.2.1) rfl
-    dsimp only [s]
-    rw [Grid.backwardOffset_eq]
-    simp only [offset,Nat.add_assoc] at hm
-    simp only [pid,Grid.backwardProgram,Grid.entry,embed,Nat.add_assoc,hm]
-    exact ⟨fun _=>Stage.ready (.word 0),rfl,fun _=>rfl⟩
-  obtain ⟨final,he,ho,_⟩:=backward_execution_native c scale one s x pid.1
-    (entry_backwardReady c scale pid mem x h hp) hb hq
-  change FP.Structural.exec (backend (algebraScalar one .backward) (modelScalar one .backward)) (backwardKernel c scale)
-    (Grid.entry (Grid.backwardGrid c) pid (embed mem))=some final at he
-  have hm : final.mem=Grid.backwardStep (modelScalar one .backward) c scale pid (embed mem) := by
-    simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using
-      Grid.backward_success (algebraScalar one .backward) (modelScalar one .backward) c scale pid (embed mem)
-  have ans:=ho (i.2.1.val/128) (grid_coverage c i.2.1).1 (Grid.backwardLane c scale i)
-  rw [hm] at ans
-  dsimp only [s,pid] at ans
-  rw [Grid.backward_target_offset] at ans
-  simp only [Grid.backwardProgram,Grid.backwardLane,Nat.div_add_mod'] at ans
-  exact ⟨represents_finish one c owners _ "DQ" _ _ ans.1,
-    represents_finish one c owners _ "DK" _ _ ans.2.1,
-    represents_finish one c owners _ "DV" _ _ ans.2.2⟩
+  inline_lets =>
+    let pid:=Grid.backwardProgram c i
+    let s:=Grid.entry (Grid.backwardGrid c) pid (embed mem)
+    have hp:=Grid.backwardProgram_legal c i
+    have hb : ∀ b<c.blocks,∀ j : Fin 128,backwardHeadRow (backwardParameters c scale) s+b*128+j.val<(backwardParameters c scale).rows := by
+      intro b hbn j
+      dsimp only [s]
+      rw [Grid.backwardHead_eq]
+      exact Grid.row_bound c pid.1 b j.val hp.1 hbn j.isLt
+    have hq : ∀ b,b<c.blocks → ∀ lane : BLane (backwardParameters c scale),
+        Represents one (s.mem "DQ" (backwardOffset (backwardParameters c scale) s b lane)) (.word 0) := by
+      intro b hbn lane
+      have hm:=hz (i.1,⟨b*128+lane.1.val,blockRow_bound c b hbn lane.1⟩,lane.2.1) rfl
+      dsimp only [s]
+      rw [Grid.backwardOffset_eq]
+      simp only [offset,Nat.add_assoc] at hm
+      simp only [pid,Grid.backwardProgram,Grid.entry,embed,Nat.add_assoc,hm]
+      exact ⟨fun _=>Stage.ready (.word 0),rfl,fun _=>rfl⟩
+    obtain ⟨final,he,ho,_⟩:=backward_execution_native c scale one s x pid.1
+      (entry_backwardReady c scale pid mem x h hp) hb hq
+    change FP.Structural.exec (backend (algebraScalar one .backward) (modelScalar one .backward)) (backwardKernel c scale)
+      (Grid.entry (Grid.backwardGrid c) pid (embed mem))=some final at he
+    have hm : final.mem=Grid.backwardStep (modelScalar one .backward) c scale pid (embed mem) := by
+      simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using
+        Grid.backward_success (algebraScalar one .backward) (modelScalar one .backward) c scale pid (embed mem)
+    have ans:=ho (i.2.1.val/128) (grid_coverage c i.2.1).1 (Grid.backwardLane c scale i)
+    rw [hm] at ans
+    dsimp only [s,pid] at ans
+    rw [Grid.backward_target_offset] at ans
+    simp only [Grid.backwardProgram,Grid.backwardLane,Nat.div_add_mod'] at ans
+    exact ⟨represents_finish one c owners _ "DQ" _ _ ans.1,
+      represents_finish one c owners _ "DK" _ _ ans.2.1,
+      represents_finish one c owners _ "DV" _ _ ans.2.2⟩
 
 theorem backward_grid (one : Bool) (c : Shape) (scale : ℝ)
     (owners : TritonAttention.Whole001.Native.Owners) (work : List Grid.Program)

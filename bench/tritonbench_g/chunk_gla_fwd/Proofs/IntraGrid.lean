@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.DiagonalGeometry
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.InterGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.IntraGrid
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
@@ -53,13 +54,14 @@ def frames (c : Shape) (BK : Nat) (hK : c.K ≤ BK) (scale : ℝ) (s : BlockStat
 theorem footprint_tile (c : Shape) (BK : Nat) (q : GridIndex (grid c)) (cell : RegionName×Nat)
     (hc : RealIntraExecution.footprint (layout c BK) (launchIndex c q) "attention" cell) :
     cell.1="attention" ∧ ∃ i : TileIndex [16,16], active c (launchIndex c q) i ∧ cell.2=address c (launchIndex c q) i := by
-  rcases hc with ⟨hen,hr,j,hj,i,hi,he⟩
-  have hj16 : j<16 := Nat.lt_of_lt_of_le hj (Nat.min_le_left _ _)
-  let ij : TileIndex [16,16] := (i.1,⟨j,hj16⟩,⟨⟩)
-  refine ⟨hr,ij,⟨hi,local_bound c q ⟨j,hj16⟩⟩,?_⟩
-  change cell.2=RealIntraMath.outputAddress (layout c BK) (launchIndex c q) ij.1.val ij.2.1.val at he
-  rw [source_address] at he
-  exact he
+  inline_lets =>
+    rcases hc with ⟨hen,hr,j,hj,i,hi,he⟩
+    have hj16 : j<16 := Nat.lt_of_lt_of_le hj (Nat.min_le_left _ _)
+    let ij : TileIndex [16,16] := (i.1,⟨j,hj16⟩,⟨⟩)
+    refine ⟨hr,ij,⟨hi,local_bound c q ⟨j,hj16⟩⟩,?_⟩
+    change cell.2=RealIntraMath.outputAddress (layout c BK) (launchIndex c q) ij.1.val ij.2.1.val at he
+    rw [source_address] at he
+    exact he
 
 theorem disjoint (c : Shape) (BK : Nat) (hK : c.K ≤ BK) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ _ => 0) :
     Kernel.GridWritesDisjoint (frames c BK hK scale s hu) := by
@@ -79,45 +81,46 @@ theorem readback_causal (c : Shape) (BK : Nat) (hK : c.K ≤ BK) (scale : ℝ) (
     (hsame : j.val/16=t.val%c.BT/16) (hcausal : j.val ≤ t.val%c.BT) :
     (result c BK hK scale s hu).readMem "attention" (h.val*c.T*c.BT+t.val*c.BT+j.val)=
       Logical.attention c.T c.K c.BT (InterGrid.inputs s) scale h.val t.val j.val := by
-  let q := owner c h t
-  let i := lane c t j
-  have hrow : rowStart (layout c BK) (launchIndex c q)+i.1.val=t.val := owner_row c h t j
-  have hcol : (launchIndex c q).block*16+i.2.1.val=j.val := owner_column c h t j hsame
-  have hij : i.2.1.val ≤ i.1.val := by
-    have hd := Nat.div_add_mod' (t.val%c.BT) 16
-    have hj := Nat.div_add_mod' j.val 16
-    dsimp [i,lane]
-    omega
-  have ht := t.isLt
-  have hen : enabled (layout c BK) (launchIndex c q) := by unfold enabled; change _<c.T; omega
-  have hi : rowActive (layout c BK) (launchIndex c q) i.1.val := by unfold rowActive; rw [hrow]; exact ht
-  have hjc : i.2.1.val<columns (layout c BK) (launchIndex c q) := by
-    have hii := i.1.isLt
-    unfold columns
-    dsimp [rowStart,layout] at hrow ⊢
-    omega
-  have hv := (perProgram c BK hK scale s hu q).choose_spec.2.1 hen i.2.1.val hjc i.1 hi
-  change (frames c BK hK scale s hu q).final.readMem _ _ = _ at hv
-  have hw : (frames c BK hK scale s hu q).writes ("attention",
-      RealIntraMath.outputAddress (layout c BK) (launchIndex c q) i.1.val i.2.1.val) :=
-    ⟨hen,rfl,i.2.1.val,hjc,(i.1,⟨⟩),hi,rfl⟩
-  have hm := Kernel.mergeFrames_mem_written (disjoint c BK hK scale s hu) q _ _ hw
-  have hv' : (result c BK hK scale s hu).readMem "attention"
-      (RealIntraMath.outputAddress (layout c BK) (launchIndex c q) i.1.val i.2.1.val)=
-      RealIntraMath.expected (layout c BK) (launchIndex c q) (Logical.intraInputs (InterGrid.inputs s)) scale i.1.val i.2.1.val := by
-    unfold result BlockState.readMem
-    rw [hm]
-    exact hv
-  rw [Logical.intra_expected _ _ _ _ _ _ rfl rfl,if_pos hij,hrow] at hv'
-  have hcolumn : rowStart (layout c BK) (launchIndex c q)+i.2.1.val=t.val/c.BT*c.BT+j.val := by
-    unfold rowStart
-    change t.val/c.BT*c.BT+(launchIndex c q).block*16+i.2.1.val= _
-    omega
-  rw [hcolumn] at hv'
-  rw [source_address] at hv'
-  dsimp only [q,i] at hv'
-  rw [owner_address c h t j hsame] at hv'
-  simpa only [owner_launch,Logical.attention,hcausal,ite_true] using hv'
+  inline_lets =>
+    let q := owner c h t
+    let i := lane c t j
+    have hrow : rowStart (layout c BK) (launchIndex c q)+i.1.val=t.val := owner_row c h t j
+    have hcol : (launchIndex c q).block*16+i.2.1.val=j.val := owner_column c h t j hsame
+    have hij : i.2.1.val ≤ i.1.val := by
+      have hd := Nat.div_add_mod' (t.val%c.BT) 16
+      have hj := Nat.div_add_mod' j.val 16
+      dsimp [i,lane]
+      omega
+    have ht := t.isLt
+    have hen : enabled (layout c BK) (launchIndex c q) := by unfold enabled; change _<c.T; omega
+    have hi : rowActive (layout c BK) (launchIndex c q) i.1.val := by unfold rowActive; rw [hrow]; exact ht
+    have hjc : i.2.1.val<columns (layout c BK) (launchIndex c q) := by
+      have hii := i.1.isLt
+      unfold columns
+      dsimp [rowStart,layout] at hrow ⊢
+      omega
+    have hv := (perProgram c BK hK scale s hu q).choose_spec.2.1 hen i.2.1.val hjc i.1 hi
+    change (frames c BK hK scale s hu q).final.readMem _ _ = _ at hv
+    have hw : (frames c BK hK scale s hu q).writes ("attention",
+        RealIntraMath.outputAddress (layout c BK) (launchIndex c q) i.1.val i.2.1.val) :=
+      ⟨hen,rfl,i.2.1.val,hjc,(i.1,⟨⟩),hi,rfl⟩
+    have hm := Kernel.mergeFrames_mem_written (disjoint c BK hK scale s hu) q _ _ hw
+    have hv' : (result c BK hK scale s hu).readMem "attention"
+        (RealIntraMath.outputAddress (layout c BK) (launchIndex c q) i.1.val i.2.1.val)=
+        RealIntraMath.expected (layout c BK) (launchIndex c q) (Logical.intraInputs (InterGrid.inputs s)) scale i.1.val i.2.1.val := by
+      unfold result BlockState.readMem
+      rw [hm]
+      exact hv
+    rw [Logical.intra_expected _ _ _ _ _ _ rfl rfl,if_pos hij,hrow] at hv'
+    have hcolumn : rowStart (layout c BK) (launchIndex c q)+i.2.1.val=t.val/c.BT*c.BT+j.val := by
+      unfold rowStart
+      change t.val/c.BT*c.BT+(launchIndex c q).block*16+i.2.1.val= _
+      omega
+    rw [hcolumn] at hv'
+    rw [source_address] at hv'
+    dsimp only [q,i] at hv'
+    rw [owner_address c h t j hsame] at hv'
+    simpa only [owner_launch,Logical.attention,hcausal,ite_true] using hv'
 
 #axiomsClean readback_causal
 #guard_msgs (drop info) in

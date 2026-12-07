@@ -1,5 +1,6 @@
 import bench.tritonbench_g.llama_ff_triton.Proofs.SourceSafety
 import bench.tritonbench_g.llama_ff_triton.Proofs.IOExecution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.LlamaFFScalarCast.SourceSafety
 open VeriTile.Triton FP.Structural Safety Execution Interface
@@ -47,29 +48,30 @@ theorem counted_safe (a : Arithmetic α) (native : Bool) (p : Parameters)
 theorem source_safe (a : Arithmetic α) (p : Parameters) (initial : State α)
     (bytes : ByteValues initial) (bounds : RegionName → Nat) (hb : Bounds p initial bounds) :
     TraceSafe a.model bounds (source p) initial := by
-  change traceSafeList a.model bounds (source p).surfaceBody initial
-  rw [partition,traceSafeList_append,traceSafeList_append]
-  let start := prefixExecution a.model p initial
-  have hs := initialInvariant a Bool.false p initial
-  obtain ⟨mid,hm,hi⟩ := loopExecution a Bool.false p initial start.val 0 (by omega) hs bytes
-  have hmid : FP.Structural.step a.model
-      (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (body p)) start.val=some mid := by
-    rw [countedExecution a p start.val _ hs.k]
-    simpa [loopBody] using hm
-  refine ⟨⟨prelude_safe a.model p initial bounds,?_⟩,?_⟩
-  · intro st he
-    rw [start.property] at he
-    cases Option.some.inj he
-    simpa only [traceSafeList_unfold,loopBody,Bool.false_eq_true,ite_false] using
-      And.intro (counted_safe a Bool.false p initial start.val hs bytes bounds hb)
-        (show (match FP.Structural.step a.model
-          (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (body p)) start.val with
-          | some _ => True | none => True) from by split <;> trivial)
-  · intro st he
-    rw [run_append,start.property] at he
-    simp only [Option.bind_some,run,hmid] at he
-    cases Option.some.inj he
-    exact epilogue_safe a p initial mid hi bounds hb
+  inline_lets =>
+    change traceSafeList a.model bounds (source p).surfaceBody initial
+    rw [partition,traceSafeList_append,traceSafeList_append]
+    let start := prefixExecution a.model p initial
+    have hs := initialInvariant a Bool.false p initial
+    obtain ⟨mid,hm,hi⟩ := loopExecution a Bool.false p initial start.val 0 (by omega) hs bytes
+    have hmid : FP.Structural.step a.model
+        (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (body p)) start.val=some mid := by
+      rw [countedExecution a p start.val _ hs.k]
+      simpa [loopBody] using hm
+    refine ⟨⟨prelude_safe a.model p initial bounds,?_⟩,?_⟩
+    · intro st he
+      rw [start.property] at he
+      cases Option.some.inj he
+      simpa only [traceSafeList_unfold,loopBody,Bool.false_eq_true,ite_false] using
+        And.intro (counted_safe a Bool.false p initial start.val hs bytes bounds hb)
+          (show (match FP.Structural.step a.model
+            (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (body p)) start.val with
+            | some _ => True | none => True) from by split <;> trivial)
+    · intro st he
+      rw [run_append,start.property] at he
+      simp only [Option.bind_some,run,hmid] at he
+      cases Option.some.inj he
+      exact epilogue_safe a p initial mid hi bounds hb
 
 end
 end VeriTile.Bench.Repairs.LlamaFFScalarCast.SourceSafety

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.Source
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization
 noncomputable section
@@ -66,11 +70,8 @@ structure QuantIndexABI (G K BK : Nat) (q : QuantBuffers) : Prop where
 theorem positive_width_one_iteration (K BK : Nat) (positive : 0<K) (bk : 0<BK) (cover : K≤BK) :
     (K+BK-1)/BK=1 := by
   apply Nat.div_eq_of_lt_le <;> omega
-/-- Concrete ordinary contiguous FP32 row index, without allocating a tensor. -/
-theorem original_signed32_row_wrap :
-    ((BitVec.ofNat 32 65536)*(BitVec.ofNat 32 32768)).toInt= -2147483648 := by decide
-theorem repaired_signed64_row_exact :
-    ((BitVec.ofNat 64 65536)*(BitVec.ofNat 64 32768)).toInt=2147483648 := by decide
+alias original_signed32_row_wrap := VeriTile.Bench.Lemmas.IntCast.mul_65536_32768_toInt32_wraps
+alias repaired_signed64_row_exact := VeriTile.Bench.Lemmas.IntCast.mul_65536_32768_toInt64
 #axiomsClean FormedRectangle.exact
 #axiomsClean IndexABI.a_exact
 #axiomsClean positive_width_one_iteration

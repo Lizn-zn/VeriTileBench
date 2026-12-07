@@ -1,35 +1,51 @@
-import bench.tritonbench_g.attention_fwd_triton1.Proofs.Pair
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.attention_fwd_triton1.IO
 
-namespace VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for the chunked attention forward kernel
+and its shifted candidate, one program per head.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked
 open AttentionFwdTriton1.Whole001
 open scoped VeriTile.Spec
 noncomputable section
-set_option autoImplicit false
 
-/-- Complete original source schedule, all heads/chunks and both flags. -/
-def original {α : Type} [Inhabited α] (ops : Ops α) (literal : ℝ → α)
-    (c : Shape) (scale : ℝ) (storeFlag ifcond : Bool) :=
-  ProgramIO.Implementation.original (KernelIO.io ops literal c scale storeFlag ifcond) (fun _ => True)
+namespace IO.FP
+/-- The Q, K, V inputs and the O output (with the optional H history) of the source call. -/
+def io (c : Shape) (storeFlag : Bool) : ProgramIO Ext Ext :=
+  ofMemory (KernelIO.memory Ext c storeFlag)
 
-/-- Actual fixed-BT candidate: four temporal offsets use `i << 5`.
-The source graph, native observer, typed IO and full grid otherwise coincide. -/
-def shifted {α : Type} [Inhabited α] (ops : Ops α) (literal : ℝ → α)
-    (c : Shape) (scale : ℝ) (storeFlag ifcond : Bool) :=
-  ProgramIO.Implementation.ofVariant (Pair.variant ops literal c scale storeFlag ifcond) (fun _ => True)
+/-- No discrete input condition beyond the shapes. -/
+def admissible (c : Shape) (storeFlag : Bool) (_vals : (io c storeFlag).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- Exact integer strength reduction of the full repaired FP32 program.
-No floating arithmetic rewrite or numerical input restriction is used. -/
-specification grid_equiv {α : Type} [Inhabited α] (ops : Ops α) (literal : ℝ → α)
-    (c : Shape) (scale : ℝ) (storeFlag ifcond : Bool) :
-    original ops literal c scale storeFlag ifcond ≡[[]]
-      shifted ops literal c scale storeFlag ifcond :=
-  ProgramIO.Implementation.of_equivalent (Pair.variant ops literal c scale storeFlag ifcond)
-    (Pair.equivalent ops literal c scale storeFlag ifcond)
+section
+variable (c : Shape) (scale : ℝ) (storeFlag ifcond : Bool)
 
-#print_fp_assumptions grid_equiv
-#axiomsClean grid_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io c storeFlag) (IO.FP.admissible c storeFlag) where
+  launches := fun _ => [⟨Program.kernel c scale storeFlag ifcond, (KernelIO.schedule Ext c scale storeFlag ifcond).map programOf⟩]
+  outputPrecision := (List.replicate (KernelIO.outputs c).length .real)
+
+/-- The candidate shifts the chunk loop as in the existing pair. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io c storeFlag) (IO.FP.admissible c storeFlag) where
+  launches := fun _ => [⟨Pair.kernel c scale storeFlag ifcond, (Pair.schedule Ext c scale storeFlag ifcond).map programOf⟩]
+  outputPrecision := (List.replicate (KernelIO.outputs c).length .real)
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original c scale storeFlag ifcond ≡[R] candidate c scale storeFlag ifcond
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem c scale storeFlag ifcond R
+
 end
-end VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.RoundedFP

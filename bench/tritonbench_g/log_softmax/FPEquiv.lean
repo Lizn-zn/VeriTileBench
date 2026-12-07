@@ -1,36 +1,56 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.log_softmax.Proofs.IndexEquivalence
+import bench.tritonbench_g.log_softmax.IO
 
-namespace VeriTile.Bench.Repairs.LogSoftmax.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledMemory
+/-! Public rounded-real FP equivalence for the log-softmax forward and backward kernels
+and their index-commuted candidates over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.LogSoftmax.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
-open VeriTile.Bench.Repairs.SoftmaxFlaggems
 noncomputable section
+set_option autoImplicit false
 
-/-- Only integer index multiplication changes; no floating rewrite law. -/
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
+namespace IO.FP
+/-- The flat input (and, backward, the gradient) and the flat output. -/
+def io (direction : Direction) (M N K BM C : Nat) : ProgramIO Ext Ext :=
+  windows (IO.grid direction id id Exact.back Bool.false M N K BM C)
 
-def forwardOriginal (O X : RegionName) (M N K BM C : Nat) : Program :=
-  ⟨Source.log_softmax_kernel_repairedKernel O X M N K BM C,[]⟩
-def forwardCommutedKernel (O X : RegionName) (M N K BM C : Nat) : Program :=
-  ⟨Source.log_softmax_kernel_repaired_index_commutedKernel O X M N K BM C,[]⟩
-def backwardOriginal (Y G O : RegionName) (M N K BM C : Nat) : Program :=
-  ⟨Source.log_softmax_backward_kernel_repairedKernel Y G O M N K BM C,[]⟩
-def backwardCommutedKernel (Y G O : RegionName) (M N K BM C : Nat) : Program :=
-  ⟨Source.log_softmax_backward_kernel_repaired_index_commutedKernel Y G O M N K BM C,[]⟩
+/-- The existing forward condition: a positive column-block count. -/
+def admissible (direction : Direction) (M N K BM C : Nat) (_xs : (io direction M N K BM C).Inputs) : Prop :=
+  match direction with
+  | .forward => 0 < C
+  | .backward => True
+end IO.FP
 
-/-- Retains the general one-program equivalence with arbitrary named regions. -/
-specification forward_index_equiv (O X : RegionName) (M N K BM C : Nat) (hc : 0<C) :
-    forwardOriginal O X M N K BM C ≡[assumptions] forwardCommutedKernel O X M N K BM C :=
-  IndexEquivalence.forward_index_equiv O X M N K BM C hc
+section
+variable (direction : Direction) (M N K BM C : Nat)
 
-specification backward_index_equiv (Y G O : RegionName) (M N K BM C : Nat) :
-    backwardOriginal Y G O M N K BM C ≡[assumptions] backwardCommutedKernel Y G O M N K BM C :=
-  IndexEquivalence.backward_index_equiv Y G O M N K BM C
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io direction M N K BM C) (IO.FP.admissible direction M N K BM C) where
+  launches := fun _ => [.ofInvocations (KernelGrid.program direction Bool.false M N K BM C)
+      (IO.schedule direction Exact.back Bool.false M N K BM C)]
+  outputPrecision := ((IO.FP.io direction M N K BM C).outputs.map (·.dtype))
 
+/-- The candidate commutes the integer index multiplication. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io direction M N K BM C) (IO.FP.admissible direction M N K BM C) where
+  launches := fun _ => [.ofInvocations (KernelGrid.program direction Bool.true M N K BM C)
+      (IO.schedule direction Exact.back Bool.true M N K BM C)]
+  outputPrecision := ((IO.FP.io direction M N K BM C).outputs.map (·.dtype))
 
-#print_fp_assumptions forward_index_equiv
-#print_fp_assumptions backward_index_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original direction M N K BM C ≡[R] candidate direction M N K BM C
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem direction M N K BM C R
+
 end
-end VeriTile.Bench.Repairs.LogSoftmax.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.LogSoftmax.RoundedFP

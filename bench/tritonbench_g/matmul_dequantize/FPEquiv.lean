@@ -15,6 +15,7 @@ open VeriTile.Bench.Repairs.MatmulDequantizeWhole001
 open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- The selected kernel and its launch parameters. -/
 inductive Selected

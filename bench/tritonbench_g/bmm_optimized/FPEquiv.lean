@@ -15,6 +15,7 @@ open BmmOptimized
 open VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- A placeholder scalar backend; only the schedule's program ids are used. -/
 private def anyScalar : Scalar Ext := ⟨default, fun _ _ _ => default⟩

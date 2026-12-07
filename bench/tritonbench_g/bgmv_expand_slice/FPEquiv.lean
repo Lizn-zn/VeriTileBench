@@ -16,6 +16,7 @@ open Direct
 open Direct.FPValues
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- A placeholder reduction backend; only the schedule's program ids are used. -/
 private def anyReduction : Reduction Ext := ⟨fun _ _ _ _ _ _ _ => defaultValue _⟩

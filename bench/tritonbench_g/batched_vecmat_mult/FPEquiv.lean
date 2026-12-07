@@ -14,6 +14,7 @@ open VeriTile.Bench.Repairs.BatchedVecmatMult
 open VeriTile.Bench.TritonBenchG.BatchedVecmatMult
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- Every program of the complete `gridM × gridN` grid, with fresh registers. -/
 def launch (kernel : ComputeKernel) (p : Parameters) : KernelLaunch :=

@@ -13,6 +13,7 @@ open VeriTile.Bench.RoundedExt
 open KernelNumeric
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- Every program of the complete three-axis grid. -/
 def launch (kernel : ComputeKernel) (s : Shape) : KernelLaunch :=

@@ -14,6 +14,7 @@ open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.ApplyPenalty
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The public windows of one program: three FP32 penalties, the cumsum

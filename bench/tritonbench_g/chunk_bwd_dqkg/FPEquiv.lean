@@ -14,6 +14,7 @@ open Whole
 open KernelNativeCarrier
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- Every program of the complete grid, with fresh registers. -/
 def launch (kernel : ComputeKernel) (c : Config) : KernelLaunch :=

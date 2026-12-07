@@ -16,6 +16,7 @@ open VeriTile.Bench.Repairs.KldivTriton.Kernel
 open VeriTile.Bench.TritonBenchG.KldivTriton.FullMath (outputCount)
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- A placeholder tile model; only the memory layout of the interfaces is used. -/
 private def anyModel : Tile.Model Ext :=

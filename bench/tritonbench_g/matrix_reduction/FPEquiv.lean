@@ -15,6 +15,7 @@ open TypedSource
 open FPCorrect
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The `M × N` input matrix and the `M` row maxima in the selected storage. -/

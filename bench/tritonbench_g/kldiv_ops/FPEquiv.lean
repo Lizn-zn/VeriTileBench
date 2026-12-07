@@ -14,6 +14,7 @@ open VeriTile.Bench.Repairs.KldivOps
 open Interface
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- The selected KL kernel. -/
 inductive Pass

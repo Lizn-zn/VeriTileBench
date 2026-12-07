@@ -16,6 +16,7 @@ open LayerIO
 open VeriTile.Bench.TritonBenchG.TokenAttnReduceV.FPStages (SumPrimitive)
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- A placeholder sum primitive; only the invocation's program ids are used. -/
 private def anySum : SumPrimitive Ext := ⟨fun _ _ _ _ _ _ => defaultValue _⟩

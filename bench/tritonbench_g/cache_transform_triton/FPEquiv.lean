@@ -14,6 +14,7 @@ open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.CacheTransform
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- Signed row metadata, the byte cache and the gathered output bytes. -/

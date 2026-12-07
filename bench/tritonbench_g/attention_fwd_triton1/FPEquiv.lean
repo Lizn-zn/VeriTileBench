@@ -14,6 +14,7 @@ open VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked
 open AttentionFwdTriton1.Whole001
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The Q, K, V inputs and the O output (with the optional H history) of the source call. -/

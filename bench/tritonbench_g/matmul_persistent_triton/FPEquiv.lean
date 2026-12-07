@@ -13,6 +13,7 @@ open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.MatmulPersistentTriton
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The strided `A` and `B` matrices and the strided output `C`, all in the

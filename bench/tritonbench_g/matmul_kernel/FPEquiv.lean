@@ -15,6 +15,7 @@ open KernelSource
 open KernelScalar
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- A placeholder dot backend; only the schedule's program ids are used. -/
 private def anyDot : DotAcc Ext := ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ => default⟩

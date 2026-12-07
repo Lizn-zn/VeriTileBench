@@ -15,6 +15,7 @@ open VeriTile.Bench.Repairs.MatmulDequantInt4GridYChecked
 open PublicIO
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- Every program of the complete grid. -/
 def jobs (f : Source.Profile) (p : Source.Parameters) : List (Invocation Ext) :=

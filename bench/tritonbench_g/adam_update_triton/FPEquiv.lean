@@ -13,6 +13,7 @@ open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.AdamUpdateTriton
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The complete `P`, `G` and `M` arrays of `n` elements; `P` and `M` are

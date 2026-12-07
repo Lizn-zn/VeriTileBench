@@ -16,6 +16,7 @@ open VeriTile.Bench.TritonBenchG.AttentionFwdTriton3
 open Host Ownership
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- One channel per input port: every active point of the complete grid. -/
 def inputChannel (c : Call) (k : Fin 6) : IOChannel :=

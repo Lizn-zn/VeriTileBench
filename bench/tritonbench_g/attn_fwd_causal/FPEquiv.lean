@@ -15,6 +15,7 @@ open VeriTile.Bench.Repairs.AttnFwdCausal
 open Source Whole
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 /-- Every program of the complete grid, with fresh registers. -/
 def launch (kernel : ComputeKernel) (p : Parameters) : KernelLaunch :=

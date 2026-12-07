@@ -14,6 +14,7 @@ open Revision001
 open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The input and weight matrices and the output matrix. -/

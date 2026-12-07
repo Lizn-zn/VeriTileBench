@@ -15,6 +15,7 @@ open Interface
 open IOPair
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
 namespace IO.FP
 /-- The masked row windows of the selected stage at program `pid`. -/

@@ -1,28 +1,51 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.seeded_dropout.Proofs.ProgramPair
-import VeriTile.Triton.Float.ProfiledRewrite
 
-namespace VeriTile.Bench.Repairs.SeededDropout.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for one program of the seeded dropout kernel and
+its index-commuted candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.SeededDropout.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Both sources are safe and terminate, every active output agrees, and both
-preserve the entire exterior frame. The comparison port is a structural machine
-condition; no RNG, finite-value or floating arithmetic rewrite law is assumed. -/
-specification index_commuted_equiv {α : Type} [Inhabited α]
-    (M : Algebra α) (lt : α → α → Bool)
-    (comparison : M.compareLt (some .fp32) .real = some lt)
-    (k : SeedKind) (X O : RegionName) (n : Nat) (p : ℝ) (seed : SeedCarrier k)
-    (pid : Nat) (hn : n<2^31) (hp : pid<gridCount n) (hs : SeedABI k seed) :
-    original M k X O n p seed pid ≡[[]] indexCommuted M k X O n p seed pid :=
-  ProgramPair.index_commuted_equiv M lt comparison k X O n p seed pid hn hp hs
+namespace IO.FP
+/-- The masked 1024-lane input tile of program `pid` and its output tile. -/
+def io (k : SeedKind) (X O : RegionName) (n : Nat) (p : ℝ) (seed : SeedCarrier k) (pid : Nat) : ProgramIO Ext Ext :=
+  windows (KernelPublic.io Exact.back k X O n p seed pid)
 
-#print_fp_assumptions index_commuted_equiv
-#axiomsClean index_commuted_equiv
-#stmtSurfaceSubset index_commuted_equiv ⊆
-  [FP.Structural.Algebra,FP.Structural.Algebra.compareLt,ComputeDType,ComputeDType.fp32,FloatDType.real,SeedKind,RegionName,
-   SeedCarrier,gridCount,SeedABI,original,indexCommuted,Spec.Equiv,Spec.FloatingPoint,
-   originalIO,ProgramIO.Implementation,ProgramIO.Implementation.programSyntax,
-   ProgramIO.InputBindingMode.decoded,Spec.ProgramSyntax.Statement,ProgramIO.Inputs,Spec.RuleEntry]
+/-- The existing launch conditions: 32-bit size, `pid` in the grid, and the seed ABI. -/
+def admissible (k : SeedKind) (X O : RegionName) (n : Nat) (p : ℝ) (seed : SeedCarrier k) (pid : Nat) (_xs : (io k X O n p seed pid).Inputs) : Prop :=
+  n < 2 ^ 31 ∧ pid < gridCount n ∧ SeedABI k seed
+end IO.FP
+
+section
+variable (k : SeedKind) (X O : RegionName) (n : Nat) (p : ℝ) (seed : SeedCarrier k) (pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io k X O n p seed pid) (IO.FP.admissible k X O n p seed pid) where
+  launches := fun _ => [.at (kernel k X O n p seed) pid]
+  outputPrecision := ((IO.FP.io k X O n p seed pid).outputs.map (·.dtype))
+
+/-- The candidate commutes the natural block-index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io k X O n p seed pid) (IO.FP.admissible k X O n p seed pid) where
+  launches := fun _ => [.at (indexCommutedKernel k X O n p seed) pid]
+  outputPrecision := ((IO.FP.io k X O n p seed pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original k X O n p seed pid ≡[R] candidate k X O n p seed pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem k X O n p seed pid R
+
 end
-end VeriTile.Bench.Repairs.SeededDropout.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.SeededDropout.RoundedFP

@@ -1,35 +1,52 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.l2_norm_triton1.Proofs.Support.PairIO
 import bench.tritonbench_g.l2_norm_triton1.Proofs.GridIO
 
-/-! Reader entry: full-grid equivalence of the actual selected sources.
-IO.lean displays both schedules, unchanged FP32 source precision and runtime
-scalar epsilon. Only integer row-base multiplication is commuted. -/
-namespace VeriTile.Bench.Repairs.L2NormTriton1.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for the L2-normalization forward kernel and its
+index-commuted candidate over the complete row grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.L2NormTriton1.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original := @PairIO.original
-abbrev commuted := @PairIO.commuted
+namespace IO.FP
+/-- The X rows and the normalized rows. -/
+def io (rows N B : Nat) (eps : Ext) : ProgramIO Ext Ext :=
+  windows (GridIO.gridIO Exact.back rows N B eps)
 
-/-- Both complete schedules are safe and succeed, every output agrees, and
-both preserve the entire exterior frame. Any primitive interpretation and
-all epsilon/input payloads are admitted, including all native FP32 words. -/
-specification source_equivalence {α : Type} [Inhabited α] (A : Algebra α)
-    (rows N B : Nat) (eps : α) :
-    original A rows N B eps ≡[[]] commuted A rows N B eps :=
-  ProgramIO.Implementation.of_equivalent (GridIO.candidate A rows N B eps)
-    (GridIO.equivalence A rows N B eps)
+/-- No condition beyond the call. -/
+def admissible (rows N B : Nat) (eps : Ext) (_xs : (io rows N B eps).Inputs) : Prop :=
+  True
+end IO.FP
 
-#stmtSurfaceSubset source_equivalence ⊆
-  [FP.Structural.Algebra, original, commuted, Spec.Equiv, ProgramIO.Implementation,
-   GridIO.gridIO, GridIO.candidate,
-   ProgramIO.Inputs, Spec.RuleEntry, Spec.ProgramSyntax.Statement,
-   ProgramIO.Implementation.programSyntax, ProgramIO.InputBindingMode.decoded]
--- No floating transformation law is a parameter of this shared IO judgment.
--- The exact historical whole-state equivalence remains in Misc/SourceEquivalence.lean.
-#axiomsClean source_equivalence
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (rows N B : Nat) (eps : Ext)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io rows N B eps) (IO.FP.admissible rows N B eps) where
+  launches := fun _ => [.ofInvocations (source N B) (GridIO.schedule Exact.back rows N B eps)]
+  outputPrecision := ((IO.FP.io rows N B eps).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer row product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io rows N B eps) (IO.FP.admissible rows N B eps) where
+  launches := fun _ => [.ofInvocations (indexCommuted N B) (GridIO.schedule Exact.back rows N B eps)]
+  outputPrecision := ((IO.FP.io rows N B eps).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original rows N B eps ≡[R] candidate rows N B eps
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem rows N B eps R
+
 end
-end VeriTile.Bench.Repairs.L2NormTriton1.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.L2NormTriton1.RoundedFP

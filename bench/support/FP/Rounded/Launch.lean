@@ -42,5 +42,10 @@ def KernelLaunch.grid (kernel : ComputeKernel) (count : Nat)
     (arguments : List (RegisterBinding Ext) := []) : KernelLaunch :=
   ⟨kernel, (List.range count).map fun pid => { arguments := arguments, pids := axis0 pid }⟩
 
+/-- One launch of `kernel` whose programs are the jobs of an existing
+schedule; the jobs' own kernels and backends are not used. -/
+def KernelLaunch.ofJobs (kernel : ComputeKernel) (jobs : List (Invocation Ext)) : KernelLaunch :=
+  ⟨kernel, jobs.map fun job => programOf job job.arguments⟩
+
 end
 end VeriTile.Bench.RoundedExt

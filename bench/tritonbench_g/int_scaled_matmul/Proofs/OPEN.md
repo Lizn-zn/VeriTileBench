@@ -1,0 +1,8 @@
+# 保留：公开 RoundedKernelPair 题目
+
+## VeriTile.Bench.Repairs.IntScaledMatmul.RoundedFP
+
+- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两对 kernel 各自在其完整 grid 上以任意顺序启动所有 program；IO 为整数输入、权重、（缩放版的）行缩放与输出；admissible 保留旧定理的 grid、块、覆盖与输出分离条件。
+- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在原生 FP32 字代数下证明两对完整 grid 程序等价。
+- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。

@@ -66,6 +66,12 @@ def KernelLaunch.ofJobs {β : Type} (kernel : ComputeKernel) (jobs : List (Invoc
     (arguments : List (RegisterBinding Ext) := []) : KernelLaunch :=
   ⟨kernel, jobs.map fun job => programOf job arguments⟩
 
+/-- One launch of `kernel` whose programs are existing invocations, each with its
+own scalar arguments; the invocations' own kernels and backends are not used. -/
+def KernelLaunch.ofInvocations (kernel : ComputeKernel) (jobs : List (Invocation Ext)) :
+    KernelLaunch :=
+  ⟨kernel, jobs.map fun job => programOf job job.arguments⟩
+
 /-- Each job of an existing schedule as its own launch of the job's kernel.
 Launches run in order, so this is used only for single-job schedules. -/
 def KernelLaunch.each {β : Type} (jobs : List (Invocation β)) : List KernelLaunch :=

@@ -169,9 +169,7 @@ def resultWord (profile : LocalProfile) (policy : CompilerPolicy) (c : Fin 98)
   castWord .real (dtype mode) (evaluate profile policy
     (KernelValues.activation algebra p.activation (preExpression c mode p (mapState Term.raw s) i)))
 
-theorem instruction_coverage (c : Fin 98) (mode : Mode) :
-    (configs c).bk/(selectedInstruction c mode).width*(selectedInstruction c mode).width=(configs c).bk :=
-  instruction_divides c mode
+alias instruction_coverage := VeriTile.Bench.Repairs.TritonLinearActivation.instruction_divides
 
 #axiomsClean accumulated_expression
 #axiomsClean instruction_coverage

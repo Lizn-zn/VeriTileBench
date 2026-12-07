@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rope_transform.Proofs.KernelResult
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RopeTransform.KernelContract
 open VeriTile.Triton FP.Structural
@@ -30,12 +31,13 @@ theorem coordinate_span (c : Call) (admit : Admitted c) (key : Bool) (offset : N
 
 theorem written_span (c : Call) (admit : Admitted c) (key : Bool) (address : Nat)
     (written : WrittenByte c key address) : InStorage (c.q key) address := by
-  have offset := written.2
-  let byte : Fin 4 := ⟨(address-(c.q key).dataPtr.toNat)%4,Nat.mod_lt _ (by decide)⟩
-  have span := coordinate_span c admit key _ offset byte
-  have eq : (c.q key).dataPtr.toNat+4*((address-(c.q key).dataPtr.toNat)/4)+byte.val=address := by
-    dsimp [byte]; have lower:=written.1; omega
-  rwa [eq] at span
+  inline_lets =>
+    have offset := written.2
+    let byte : Fin 4 := ⟨(address-(c.q key).dataPtr.toNat)%4,Nat.mod_lt _ (by decide)⟩
+    have span := coordinate_span c admit key _ offset byte
+    have eq : (c.q key).dataPtr.toNat+4*((address-(c.q key).dataPtr.toNat)/4)+byte.val=address := by
+      dsimp [byte]; have lower:=written.1; omega
+    rwa [eq] at span
 
 theorem opposite_apart (c : Call) (admit : Admitted c) (key : Bool) (address : Nat)
     (inside : InStorage (c.q key) address) : ¬WrittenByte c (!key) address := by

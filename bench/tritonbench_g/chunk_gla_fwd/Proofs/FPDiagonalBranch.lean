@@ -1,4 +1,8 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.FPDiagonalLoop
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.FPDiagonal
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange range_values)
@@ -13,10 +17,7 @@ private theorem not_decide_le (a b : Nat) : (!decide (a ≤ b))=decide (b<a) := 
   · simp [h,Nat.not_le.mpr h]
   · simp [h,Nat.le_of_not_gt h]
 
-private theorem if_lt_min (a b : Nat) : (if a<b then a else b)=min a b := by
-  by_cases h : a<b
-  · simp [h,Nat.min_eq_left (Nat.le_of_lt h)]
-  · simp [h,Nat.min_eq_right (Nat.le_of_not_gt h)]
+private alias if_lt_min := VeriTile.Bench.Lemmas.IntCast.ite_lt_eq_min
 
 def prologue (M : Algebra α) (split : Bool) (c : Layout) (scale : ℝ) (s : State α) :
     {t : State α // run (engine M) (branch split c scale).before s=some t} := by

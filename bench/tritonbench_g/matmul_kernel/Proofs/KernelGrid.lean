@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_kernel.Proofs.KernelComplete
 import bench.tritonbench_g.matmul_kernel.Proofs.Scheduling
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatmulKernel.KernelSource
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -43,29 +44,30 @@ theorem at_correct (M : Algebra α) (D : DotAcc α) (p : Config) (hc : p.Valid)
         t.mem "C" (p.C.addr w.1 w.2)=stored (point M D p hc s w)) ∧
       (∀ (r : RegionName) a,(r≠"C" ∨ ∀ w,p.Active w → owner p w=pid → a≠p.C.addr w.1 w.2) →
         t.mem r a=s.mem r a) := by
-  obtain ⟨t,he,_,readback,frame⟩:=correctness M D p (atProgram s pid) (tile_injective p hc _)
-  refine ⟨t,he,?_,?_⟩
-  · intro w hw own
-    have active : active p (atProgram s pid) (lane p hc w) := by
-      rw [←own]
-      simpa only [active,own_row,own_col] using hw
-    have off : cOffset p (atProgram s pid) (lane p hc w)=p.C.addr w.1 w.2 := by
-      rw [←own]
-      simp only [cOffset,own_row,own_col,View.addr,Nat.mul_comm]
-    rw [←off,readback _ active]
-    simp only [point,own]
-  · intro r a outside
-    apply frame
-    rcases outside with outside|outside
-    · exact Or.inl outside
-    · right
-      intro i hi
-      let w : Work := (row p (atProgram s pid) i.1,col p (atProgram s pid) i.2.1)
-      have own : owner p w=pid := by
-        apply Prod.ext
-        · exact tile_div pid.1 i.1.val p.BM hc.bm i.1.isLt
-        · exact tile_div pid.2 i.2.1.val p.BN hc.bn i.2.1.isLt
-      simpa [w,cOffset,View.addr,Nat.mul_comm] using outside w hi own
+  inline_lets =>
+    obtain ⟨t,he,_,readback,frame⟩:=correctness M D p (atProgram s pid) (tile_injective p hc _)
+    refine ⟨t,he,?_,?_⟩
+    · intro w hw own
+      have active : active p (atProgram s pid) (lane p hc w) := by
+        rw [←own]
+        simpa only [active,own_row,own_col] using hw
+      have off : cOffset p (atProgram s pid) (lane p hc w)=p.C.addr w.1 w.2 := by
+        rw [←own]
+        simp only [cOffset,own_row,own_col,View.addr,Nat.mul_comm]
+      rw [←off,readback _ active]
+      simp only [point,own]
+    · intro r a outside
+      apply frame
+      rcases outside with outside|outside
+      · exact Or.inl outside
+      · right
+        intro i hi
+        let w : Work := (row p (atProgram s pid) i.1,col p (atProgram s pid) i.2.1)
+        have own : owner p w=pid := by
+          apply Prod.ext
+          · exact tile_div pid.1 i.1.val p.BM hc.bm i.1.isLt
+          · exact tile_div pid.2 i.2.1.val p.BN hc.bn i.2.1.isLt
+        simpa [w,cOffset,View.addr,Nat.mul_comm] using outside w hi own
 
 theorem point_stable (M : Algebra α) (D : DotAcc α) (p : Config) (hc : p.Valid)
     (s t : State α) (w : Work)

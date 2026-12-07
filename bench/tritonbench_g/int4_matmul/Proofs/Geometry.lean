@@ -1,5 +1,9 @@
 import bench.tritonbench_g.int4_matmul.Kernels
 import bench.tritonbench_g.int4_matmul.Proofs.GroupedGrid
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.Repairs.Int4Matmul
 set_option maxHeartbeats 4000000
 
@@ -19,8 +23,7 @@ theorem ceil_positive (a b : Nat) (ha : 0<a) (hb : 0<b) : 0<ceil a b := by
   rw [he,Nat.zero_mul] at h
   omega
 
-theorem div_coordinate (a b c : Nat) (hb : 0<b) (hc : c<b) : (a*b+c)/b=a := by
-  apply Nat.div_eq_of_lt_le <;> nlinarith
+alias div_coordinate := VeriTile.Bench.Lemmas.IndexBounds.mul_add_div_eq
 
 structure Lane where
   pid : Nat

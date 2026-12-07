@@ -1,9 +1,11 @@
 import bench.tritonbench_g.int4_matmul.Proofs.Geometry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.Int4Matmul
 set_option maxHeartbeats 4000000
 
-theorem rowMajor_bound (rows columns r c : Nat) (hr : r<rows) (hc : c<columns) :
-    r*columns+c<rows*columns := by nlinarith
 
 theorem active_addresses (s : Shape) (hs : s.Valid) (r c k : Nat)
     (hr : r<s.m) (hc : c<s.n) (hk : k<s.k) :
@@ -13,8 +15,8 @@ theorem active_addresses (s : Shape) (hs : s.Valid) (r c k : Nat)
   have hk8 : k/8<s.k/8 := (Nat.div_lt_iff_lt_mul (by decide : 0<8)).mpr (by simpa [Nat.div_mul_cancel hs.k8] using hk)
   have hkg : k/s.group<s.k/s.group := (Nat.div_lt_iff_lt_mul hs.gpos).mpr (by simpa [Nat.div_mul_cancel hs.groups] using hk)
   have hn8 : c/8<s.n/8 := (Nat.div_lt_iff_lt_mul (by decide : 0<8)).mpr (by simpa [Nat.div_mul_cancel hs.n8] using hc)
-  exact ⟨rowMajor_bound _ _ _ _ hr hk,rowMajor_bound _ _ _ _ hk8 hc,
-    rowMajor_bound _ _ _ _ hkg hc,rowMajor_bound _ _ _ _ hkg hn8,rowMajor_bound _ _ _ _ hr hc⟩
+  exact ⟨VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk8 hc,
+    VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hkg hc,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hkg hn8,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hc⟩
 
 /-- Includes the final pointer increment even after the last masked load. -/
 def kEnvelope (s : Shape) (t : Tile) := (rounds s t+1)*t.bk*t.splits
@@ -59,28 +61,24 @@ theorem formed_addresses (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid)
   have hn8 : c/8<s.n/8 := (Nat.div_lt_iff_lt_mul (by decide : 0<8)).mpr (by simpa [Nat.div_mul_cancel hs.n8] using hc)
   refine ⟨?_,?_,?_,?_⟩
   · have h := domain.a;unfold aAddress;nlinarith
-  · exact lt_trans (rowMajor_bound _ _ _ _ (by omega) hc) domain.q
-  · exact lt_trans (rowMajor_bound _ _ _ _ (by omega) hc) domain.scale
-  · exact lt_trans (rowMajor_bound _ _ _ _ (by omega) hn8) domain.zero
+  · exact lt_trans (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (by omega) hc) domain.q
+  · exact lt_trans (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (by omega) hc) domain.scale
+  · exact lt_trans (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (by omega) hn8) domain.zero
 
 theorem formed_output (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid)
     (domain : IndexDomain s t) (l : Lane) (hl : l.Valid s t) :
     cAddress s (laneWork s t l).row (laneWork s t l).col<2^31 := by
   obtain ⟨hr,hc⟩ := GroupedGrid.bounds (blocksM s t) (blocksN s t) t.gm l.pid
     (ceil_positive _ _ hs.npos ht.bnpos) ht.gmpos hl.1
-  have rr := rowMajor_bound (blocksM s t) t.bm _ l.i hr hl.2.2.1
-  have cc := rowMajor_bound (blocksN s t) t.bn _ l.j hc hl.2.2.2
+  have rr := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := (blocksM s t)) (m := t.bm) (b := l.i) hr hl.2.2.1
+  have cc := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := (blocksN s t)) (m := t.bn) (b := l.j) hc hl.2.2.2
   have h := domain.output
   dsimp [cAddress,laneWork]
   nlinarith
 
-theorem signed32_exact (n : Nat) (h : n<2^31) : (BitVec.ofNat 32 n).toInt=(n:Int) := by
-  rw [BitVec.toInt_eq_toNat_of_lt]
-  · simp
-    omega
-  · simp [Nat.mod_eq_of_lt (show n<2^32 by omega)];omega
+alias signed32_exact := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
-theorem byte_offset_bound (n : Nat) (h : n<2^31) (i : Fin 4) : 4*n+i.val<2^63 := by omega
+alias byte_offset_bound := VeriTile.Bench.Lemmas.IndexBounds.byte_offset_lt_pow63
 #axiomsClean active_addresses
 #axiomsClean formed_k
 #axiomsClean packed_advance

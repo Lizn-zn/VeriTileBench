@@ -1,4 +1,8 @@
 import bench.tritonbench_g.mixed_sparse_attention.Proofs.MixedSparseAttention_Source_Reference
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.MixedSparseAttention.Whole002.Whole
 open VeriTile Triton FP.Structural Source
 noncomputable section
@@ -30,37 +34,14 @@ structure Shape (c : Config) : Prop where
   rows : c.NR=(c.T+c.BM-1)/c.BM
   contiguous : Contiguous c
 
-theorem ceil_cover (N block : Nat) (hb : 0<block) :
-    N≤(N+block-1)/block*block := by
-  have rem:=Nat.mod_lt (N+block-1) hb
-  have eqn:=Nat.div_add_mod (N+block-1) block
-  rw [Nat.mul_comm block] at eqn
-  omega
+alias ceil_cover := VeriTile.Bench.Lemmas.IndexBounds.le_ceil_div_mul
 
-theorem query_lane_bound (N block pid lane : Nat) (hb : 0<block)
-    (hp : pid<(N+block-1)/block) (hl : lane<block) : pid*block+lane<N+block := by
-  have hprod:=Nat.mul_le_mul_right block (show pid+1≤(N+block-1)/block by omega)
-  have hdiv:=Nat.div_mul_le_self (N+block-1) block
-  rw [Nat.add_mul,Nat.one_mul] at hprod
-  omega
+alias query_lane_bound := VeriTile.Bench.Lemmas.IndexBounds.block_lane_lt_padded_of_pos
 
 theorem row_program_bound (N block n : Nat) (hb : 0<block) (hn : n<N) :
     n/block<(N+block-1)/block :=
   (Nat.div_lt_iff_lt_mul hb).mpr (lt_of_lt_of_le hn (ceil_cover N block hb))
 
-theorem block_unique (pitch x y i j : Nat) (hi : i<pitch) (hj : j<pitch)
-    (he : x*pitch+i=y*pitch+j) : x=y ∧ i=j := by
-  have hp : 0<pitch := by omega
-  have hx : (x*pitch+i)/pitch=x := by
-    rw [Nat.add_comm,Nat.add_mul_div_right _ _ hp,Nat.div_eq_of_lt hi]
-    omega
-  have hy : (y*pitch+j)/pitch=y := by
-    rw [Nat.add_comm,Nat.add_mul_div_right _ _ hp,Nat.div_eq_of_lt hj]
-    omega
-  have hxy : x=y := by
-    have h:=congrArg (fun n=>n/pitch) he
-    simpa only [hx,hy] using h
-  exact ⟨hxy,by simpa only [hxy,Nat.add_left_cancel_iff] using he⟩
 
 
 theorem contiguous_address {α : Type} [Inhabited α] (c : Config) (layout : Contiguous c)
@@ -75,6 +56,5 @@ theorem contiguous_address {α : Type} [Inhabited α] (c : Config) (layout : Con
     _=_ := by rw [hp]
 
 #axiomsClean contiguous_address
-#axiomsClean block_unique
 end
 end VeriTile.Bench.Repairs.MixedSparseAttention.Whole002.Whole

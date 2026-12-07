@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Mathematical_FPTyped
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Mathematical_FPBits
+import bench.support.FP.PortTable
 namespace VeriTile.Bench.TritonBenchG.MatmulDequantInt4.FPTyped
 open VeriTile.Triton FP.Structural
 open KcacheCopyTriton.TypedCopy (masked_readback_active)
@@ -62,7 +63,7 @@ theorem difference_fp32_exact {α : Type} [Inhabited α] (p : Parameters) (s : S
   have h := difference_bounds p s i
   generalize hn : difference p s i = n at *
   rcases h with ⟨hl, hu⟩
-  interval_cases n <;> decide +kernel
+  interval_cases n <;> kernel_decide
 
 /-- Concrete fp16 integer-conversion/multiply profile, confined to the exact
 operand path used here. Other backend callbacks remain explicit in `rest`. -/

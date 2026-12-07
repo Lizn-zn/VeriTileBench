@@ -16,10 +16,7 @@ set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-private theorem Rcast_real_real (R : RoundingModel) :
-    R.cast .real .real = FloatDType.cast .real .real := by
-  funext v
-  simp [RoundingModel.cast, FloatDType.cast]
+private alias Rcast_real_real := VeriTile.Bench.Lemmas.TritonDSL.cast_real_real
 
 /-- The prologue is cast-free: it steps identically under `stepStmtsR R`. -/
 private theorem rmsPrefix_castFree (R : RoundingModel) (x : RegionName)
@@ -62,70 +59,12 @@ private theorem rmsWbBody_castFree (R : RoundingModel) (x w o : RegionName)
   rfl
 
 
-private theorem stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
-/-- Cell-level frame of a `Bool`-masked exact `writeMem` scatter `foldl`:
-every cell not hit by an active lane is untouched (the cell-level sibling
-of the shared `foldl_store_preserve`). -/
-private theorem foldl_writeMem_bool_preserve_cell {α : Type}
-    {region : RegionName} (ofn : α → Nat) (vfn : α → ℝ) (mask : α → Bool)
-    (r : RegionName) (oo : Nat) (l : List α) (s : BlockState)
-    (hnot : ∀ k ∈ l, mask k → ¬(r = region ∧ oo = ofn k)) :
-    (l.foldl (fun acc k =>
-        if mask k then acc.writeMem region (ofn k) (vfn k) else acc) s).mem r oo
-      = s.mem r oo := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons hd tl ih =>
-      rw [List.foldl_cons]
-      cases hm : mask hd
-      · simp only [hm, Bool.false_eq_true, if_false]
-        exact ih _ fun k hk hmk => hnot k (List.mem_cons_of_mem hd hk) hmk
-      · simp only [hm, if_true]
-        rw [ih _ fun k hk hmk => hnot k (List.mem_cons_of_mem hd hk) hmk,
-          BlockState.writeMem_mem]
-        exact if_neg (hnot hd List.mem_cons_self (by rw [hm]))
+private alias foldl_writeMem_bool_preserve_cell := VeriTile.Bench.Lemmas.TritonDSL.foldl_masked_writeMem_preserve_cell
 
 set_option maxHeartbeats 8000000 in
-/-- **Cell-level frame of one pass-2 iteration** (the `mem` twin of
-`wbStep`, same walk): from the `wbInv` register pins, one storing body
-iteration leaves every cell off the `{(out, outOff k) : k < N_SIZE}`
-write window untouched — the masked scatter store only hits active lanes
-`i + j < N_SIZE`, whose offsets are `outOff (i + j)`. -/
-private theorem rms_wbBody_step_frame (x w o : RegionName)
-    (sxb sxm sxk srw sob som sok N B : Nat)
-    (s0 st st' : BlockState) (RS : ℝ) (i : Nat) (hiB : B ∣ i)
-    (hpids : st.pids = s0.pids)
-    (hrmx : st.readMem x = s0.readMem x) (hrmw : st.readMem w = s0.readMem w)
-    (hpb : st.regs .nat [] "pid_batch" = some (Tile.scalar (s0.pids 0)))
-    (hpm : st.regs .nat [] "pid_m" = some (Tile.scalar (s0.pids 1)))
-    (hblockN : st.regs .nat [B] "block_N" = some (Tile.vec (fun j : Fin B => j.val)))
-    (hoffsm : st.regs .nat [] "offs_m" = some (Tile.scalar (s0.pids 0 * sxb + s0.pids 1 * sxm)))
-    (hrstd : st.regs .real [] "rstd" = some (Tile.scalar (some RS)))
-    (hstep : stepStmts (wbBody x w o sxb sxm sxk srw sob som sok N B)
-        (st.setReg "block_n_start_idx" .nat [] (Tile.scalar i)) = some st')
-    (r : RegionName) (oo : Nat)
-    (hcond : r ≠ o ∨ ∀ k : Fin N, oo ≠ outOff s0 sob som sok k.val) :
-    st'.mem r oo = st.mem r oo := by
-  exact VeriTile.Bench.TritonBenchG.RmsnormTriton.rms_wbBody_step_frame
-    x w o sxb sxm sxk srw sob som sok N B s0 st st' RS i hiB hpids hrmx hrmw
-    hpb hpm hblockN hoffsm hrstd hstep r oo hcond
+private alias rms_wbBody_step_frame := VeriTile.Bench.TritonBenchG.RmsnormTriton.rms_wbBody_step_frame
 
 
 theorem run (R : RoundingModel) (x w o : RegionName)

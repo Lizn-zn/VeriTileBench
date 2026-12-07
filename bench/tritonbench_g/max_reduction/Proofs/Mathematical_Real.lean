@@ -1,5 +1,6 @@
 import bench.tritonbench_g.max_reduction.Proofs.Sources.Mathematical_Kernels
 import VeriTile.Triton
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-!
 # `max_reduction` — strict per-kernel correctness
@@ -238,37 +239,13 @@ theorem maxKernel1Spec_eq_of (inp : RegionName) (M BLOCK_SIZE : Nat)
     · rw [if_neg h, if_neg h]
   rw [maxKernel1Spec, maxTileSpecOf, htile]
 
-/-- `Op.FlattenOk` of a `reduceMax` reduces to its argument's obligation.
-Stated as its own lemma and used as a *term*: the per-case equation does not
-fire under `simp` on a `reduceMax` node, only under `rw`, and `rw` only succeeds
-in an isolated goal. -/
-private theorem flattenOk_reduceMax {shape : TileShape}
-    (ax : Fin shape.length) (keepDims : Bool) (e : Op .real shape)
-    (h : e.FlattenOk) : (Op.reduceMax ax keepDims e).FlattenOk := by
-  rw [Op.FlattenOk]
-  exact h
+private alias flattenOk_reduceMax := VeriTile.Bench.Lemmas.TritonDSL.flattenOk_reduceMax
 
-/-- `Op.FlattenOk` of a register reference is vacuous. -/
-private theorem flattenOk_ref (dtype : TileDType) (shape : TileShape)
-    (name : RegName) : (Op.ref dtype shape name).FlattenOk := by
-  rw [Op.FlattenOk]
-  trivial
+private alias flattenOk_ref := VeriTile.Bench.Lemmas.TritonDSL.flattenOk_ref
 
-/-- `Op.SafeAt` of a `reduceMax` is its argument's obligation (same `rw`-only
-caveat as `flattenOk_reduceMax`). -/
-private theorem safeAt_reduceMax {shape : TileShape} (bounds : RegionBounds)
-    (s : BlockState) (ax : Fin shape.length) (keepDims : Bool)
-    (e : Op .real shape) (h : Op.SafeAt bounds s e) :
-    Op.SafeAt bounds s (Op.reduceMax ax keepDims e) := by
-  rw [Op.SafeAt]
-  exact h
+private alias safeAt_reduceMax := VeriTile.Bench.Lemmas.TritonDSL.safeAt_reduceMax
 
-/-- `Op.SafeAt` of a register reference is vacuous. -/
-private theorem safeAt_ref (bounds : RegionBounds) (s : BlockState)
-    (dtype : TileDType) (shape : TileShape) (name : RegName) :
-    Op.SafeAt bounds s (Op.ref dtype shape name) := by
-  rw [Op.SafeAt]
-  trivial
+private alias safeAt_ref := VeriTile.Bench.Lemmas.TritonDSL.safeAt_ref
 
 /-- The first-stage kernel sits inside the flat-memory bridge's covered
 fragment. -/

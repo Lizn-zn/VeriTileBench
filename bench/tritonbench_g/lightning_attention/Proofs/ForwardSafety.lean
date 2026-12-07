@@ -1,4 +1,5 @@
 import bench.tritonbench_g.lightning_attention.Proofs.SourceSafetyBounds
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LightningAttention.KernelOnly.SourceSafety
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput (DotPrimitive)
@@ -73,20 +74,21 @@ theorem program (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (bounds : RegionName → Nat) (s : State α)
     (backed : ForwardBounds p ⟨s.pids 0,s.pids 1⟩ bounds) (hBT : p.BT≤2^31) :
     TraceSafe (engine (withDot M D)) bounds (_fwd_kernel p) s := by
-  let start := fwdEntry M D p s
-  have he := fwdEntry_ready M D p s hBT
-  change Safety.traceSafeList _ _ (_fwd_kernel p).surfaceBody s
-  rw [forward_parts,Safety.traceSafeList_append]
-  refine ⟨entry M D p bounds s,?_⟩
-  intro t ran
-  have same : t = start.val := Option.some.inj (ran.symm.trans start.property)
-  subst t
-  have safe := loop M D p ⟨s.pids 0,s.pids 1⟩ bounds backed s.mem start.val he.1 he.2.1 he.2.2
-  simp only [Safety.traceSafeList_unfold,Safety.stepSafe_unfold,Safety.safeOp_unfold,
-    evalOp_unfold,true_and]
-  refine ⟨safe,?_⟩
-  cases step (engine (withDot M D))
-    (.forRange "i" 0 p.NT 1 (fwdParts p).body) start.val <;> trivial
+  inline_lets =>
+    let start := fwdEntry M D p s
+    have he := fwdEntry_ready M D p s hBT
+    change Safety.traceSafeList _ _ (_fwd_kernel p).surfaceBody s
+    rw [forward_parts,Safety.traceSafeList_append]
+    refine ⟨entry M D p bounds s,?_⟩
+    intro t ran
+    have same : t = start.val := Option.some.inj (ran.symm.trans start.property)
+    subst t
+    have safe := loop M D p ⟨s.pids 0,s.pids 1⟩ bounds backed s.mem start.val he.1 he.2.1 he.2.2
+    simp only [Safety.traceSafeList_unfold,Safety.stepSafe_unfold,Safety.safeOp_unfold,
+      evalOp_unfold,true_and]
+    refine ⟨safe,?_⟩
+    cases step (engine (withDot M D))
+      (.forRange "i" 0 p.NT 1 (fwdParts p).body) start.val <;> trivial
 
 #axiomsClean program
 

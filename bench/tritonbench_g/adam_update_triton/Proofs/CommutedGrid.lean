@@ -2,7 +2,6 @@ import bench.tritonbench_g.adam_update_triton.Proofs.CommutedTile
 import bench.tritonbench_g.swiglu_triton.Proofs.Grid
 namespace VeriTile.Bench.Repairs.AdamUpdateTriton.CommutedGrid
 open VeriTile.Triton FP.Structural
-open VeriTile.Bench.Repairs.SwigluTriton.Grid (row_unique)
 noncomputable section
 set_option maxHeartbeats 6000000
 set_option maxRecDepth 20000
@@ -23,7 +22,7 @@ theorem program_frame {α : Type} [Inhabited α] (sem : Tile.Semantics α) (para
   intro output
   right
   intro i _ equal
-  exact different (row_unique block observed col written i.1.val lane i.1.isLt equal).1
+  exact different (VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := block) (a := observed) (x := col) (b := written) (y := i.1.val) lane i.1.isLt equal).1
 
 /-- The programs may run in any permutation. Every program loads all three
 entry words before either store, and distinct programs have disjoint windows. -/
@@ -57,7 +56,7 @@ theorem programs_result {α : Type} [Inhabited α] (sem : Tile.Semantics α) (pa
           intro other member otherOutput
           right
           intro i _ equal
-          have same := (row_unique block head col other i.1.val lane i.1.isLt equal).1
+          have same := (VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := block) (a := head) (x := col) (b := other) (y := i.1.val) lane i.1.isLt equal).1
           exact notMember (same ▸ member)
         rw [keep]
         exact CommutedTile.readback sem params total chunk block head s output ⟨⟨col,lane⟩,PUnit.unit⟩ active

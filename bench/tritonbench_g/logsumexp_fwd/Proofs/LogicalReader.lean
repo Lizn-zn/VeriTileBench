@@ -1,5 +1,6 @@
 import bench.tritonbench_g.logsumexp_fwd.Proofs.RealIO
 import bench.tritonbench_g.logsumexp_fwd.IO
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LogsumexpFwd.ReaderProof
 open VeriTile.Triton FP.Structural ReaderIO
 open scoped BigOperators LogicalProgramIO
@@ -26,17 +27,18 @@ theorem realAt_eq (a : RawKernel.Geometry) (xs : Interface.Inputs (WithBot ℝ) 
 
 theorem domain_eq (a : RawKernel.Geometry) :
     (fun xs => realInputs a ((inputs a) xs)) = Interface.RealInputs a := by
-  funext xs
-  apply propext
-  constructor
-  · intro h i
-    let q := finProdFinEquiv.symm i
-    have hx := h q.1 q.2
-    change ∃ x : ℝ, Interface.value xs i = some x
-    change ∃ x : ℝ, xs (0 : Fin 1) (finProdFinEquiv q,()) = some x at hx
-    simpa only [q,Equiv.apply_symm_apply,Interface.value] using hx
-  · intro h row column
-    exact h (finProdFinEquiv (row,column))
+  inline_lets =>
+    funext xs
+    apply propext
+    constructor
+    · intro h i
+      let q := finProdFinEquiv.symm i
+      have hx := h q.1 q.2
+      change ∃ x : ℝ, Interface.value xs i = some x
+      change ∃ x : ℝ, xs (0 : Fin 1) (finProdFinEquiv q,()) = some x at hx
+      simpa only [q,Equiv.apply_symm_apply,Interface.value] using hx
+    · intro h row column
+      exact h (finProdFinEquiv (row,column))
 
 theorem target_eq (a : RawKernel.Geometry) (scale : ℝ) (jobs : List Nat) :
     (view a scale jobs).lift (fun xs row segment =>
@@ -45,19 +47,20 @@ theorem target_eq (a : RawKernel.Geometry) (scale : ℝ) (jobs : List Nat) :
         Real.exp (if a.hasScale then
           ReaderIO.realAt xs row (segment.val * a.block + i.val) * scale
         else ReaderIO.realAt xs row (segment.val * a.block + i.val))) : WithBot ℝ)) = (fun values => Interface.result (fun j => (KernelMath.block (Interface.realInput values) (j.val / a.blocks) (j.val % a.blocks) a.columns a.block a.hasScale scale : WithBot ℝ))) := by
-  funext xs o j
-  fin_cases o
-  let q : Fin a.rows × Fin a.blocks := finProdFinEquiv.symm j.1
-  change (Real.log (∑ i ∈ Finset.univ.filter
-    (fun i : Fin a.block => q.2.val*a.block+i.val<a.columns),
-    Real.exp (if a.hasScale then realAt ((inputs a) xs) q.1 (q.2.val*a.block+i.val)*scale
-      else realAt ((inputs a) xs) q.1 (q.2.val*a.block+i.val))) : WithBot ℝ) = _
-  unfold KernelMath.block
-  apply congrArg (fun value : ℝ => (Real.log value : WithBot ℝ))
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [realAt_eq a xs q.1 _ (Finset.mem_filter.mp hi).2]
-  rfl
+  inline_lets =>
+    funext xs o j
+    fin_cases o
+    let q : Fin a.rows × Fin a.blocks := finProdFinEquiv.symm j.1
+    change (Real.log (∑ i ∈ Finset.univ.filter
+      (fun i : Fin a.block => q.2.val*a.block+i.val<a.columns),
+      Real.exp (if a.hasScale then realAt ((inputs a) xs) q.1 (q.2.val*a.block+i.val)*scale
+        else realAt ((inputs a) xs) q.1 (q.2.val*a.block+i.val))) : WithBot ℝ) = _
+    unfold KernelMath.block
+    apply congrArg (fun value : ℝ => (Real.log value : WithBot ℝ))
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [realAt_eq a xs q.1 _ (Finset.mem_filter.mp hi).2]
+    rfl
 
 /-- Full old/new conditional judgment equivalence. The row/block scratch
 scope and ordinary-Real embedding domain are exactly the original ones. -/

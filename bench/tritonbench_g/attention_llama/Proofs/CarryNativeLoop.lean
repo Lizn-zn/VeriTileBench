@@ -28,9 +28,7 @@ theorem output_cast (A : Target.Ops α) (c : Config) (s : FP.Structural.State (T
   | zero => omega
   | succ n => rfl
 
-theorem count_positive (c : Config) (pid : Nat) (hN : 0<c.N) :
-    0<MaskCoverage.count (MaskCoverage.stop c.N c.causal c.SP pid) := by
-  cases hc : c.causal <;> simp [MaskCoverage.stop,hc,MaskCoverage.count] <;> omega
+alias count_positive := VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.Native.count_positive
 
 theorem output_binding (A : Target.Ops α) (C : ScalarABI.Conversions α)
     (arg : ScalarABI.Argument) (c : Config) (s : FP.Structural.State (Term α))

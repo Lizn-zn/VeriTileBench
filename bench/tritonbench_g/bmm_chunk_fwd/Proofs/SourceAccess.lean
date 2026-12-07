@@ -1,4 +1,8 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.SourcePointers
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.BmmChunkFwd.SourceAccess
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -9,8 +13,7 @@ set_option maxHeartbeats 12000000
 set_option maxRecDepth 30000
 set_option linter.unusedSimpArgs false
 
-private theorem signed_sub_mask (i K used : Nat) :
-    (i : Int)<(K : Int)-(used : Int) ↔ i<K-used := by omega
+private alias signed_sub_mask := VeriTile.Bench.Lemmas.IntCast.lt_sub_iff
 private theorem signed_limit_mask (h : Host.Call) (d : Coordinates) (i : Nat) :
     (i : Int)<signedLimit h d ↔ i<limit h d := by
   simp only [signedLimit,limit,lt_min_iff,← Int.natCast_mul,Int.ofNat_lt,signed_sub_mask]

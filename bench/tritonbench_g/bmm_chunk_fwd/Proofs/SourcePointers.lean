@@ -1,5 +1,9 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.FPInputs
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Geometry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.BmmChunkFwd.SourcePointers
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -29,10 +33,7 @@ def Controls {α : Type} (d : Coordinates) (s : State α) : Prop :=
   s.regs .int [] "pid_m"=some (fun _ => (d.m : Int)) ∧
   s.regs .int [] "pid_n"=some (fun _ => (d.n : Int))
 
-theorem minimum (a b : Nat) : (if a<b then a else b)=min a b := by
-  by_cases h : a<b
-  · rw [if_pos h,Nat.min_eq_left (Nat.le_of_lt h)]
-  · rw [if_neg h,Nat.min_eq_right (by omega)]
+alias minimum := VeriTile.Bench.Lemmas.IntCast.ite_lt_eq_min
 
 def row (c : Host.Config) (d : Coordinates) (i : Nat) := d.m*c.M+i
 def col (c : Host.Config) (d : Coordinates) (i : Nat) := d.n*c.N+i

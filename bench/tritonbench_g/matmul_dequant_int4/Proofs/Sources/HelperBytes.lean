@@ -48,7 +48,7 @@ theorem weight_bytes (codec : Codec α) (s : Shape) (hs : s.Valid) (a : Arithmet
     (quantizeBytes codec s a order initial scratch).weights (4*(p*s.n+n)+i.val)=
       encode32 (weightSpec s a order (load codec initial) p n) i := by
   change serialize wordCodec _ _ _ (wordCodec.width*(p*s.n+n)+i.val)=_
-  rw [serialize_bytes _ _ _ _ _ (rowMajor_bound _ _ _ _ hp hn),quantize_result s hs a order (load codec initial) p n hp hn]
+  rw [serialize_bytes _ _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hp hn),quantize_result s hs a order (load codec initial) p n hp hn]
   rfl
 theorem scale_bytes (codec : Codec α) (s : Shape) (hs : s.Valid) (a : Arithmetic α)
     (order : ReductionOrder s.group) (initial : Bytes) (scratch : Fin 3 → Nat → Byte)
@@ -56,14 +56,14 @@ theorem scale_bytes (codec : Codec α) (s : Shape) (hs : s.Valid) (a : Arithmeti
     (quantizeBytes codec s a order initial scratch).scales (codec.width*(g*s.n+n)+i.val)=
       codec.encode (scale s a order (load codec initial) g n) i := by
   change serialize codec _ _ _ (codec.width*(g*s.n+n)+i.val)=_
-  rw [serialize_bytes _ _ _ _ _ (rowMajor_bound _ _ _ _ hg hn),quantize_scales s hs a order (load codec initial) g n hn]
+  rw [serialize_bytes _ _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hg hn),quantize_scales s hs a order (load codec initial) g n hn]
 theorem zero_bytes (codec : Codec α) (s : Shape) (hs : s.Valid) (a : Arithmetic α)
     (order : ReductionOrder s.group) (initial : Bytes) (scratch : Fin 3 → Nat → Byte)
     (g p : Nat) (hg : g<s.k/s.group) (hp : p<s.n/8) (i : Fin 4) :
     (quantizeBytes codec s a order initial scratch).zeros (4*(g*(s.n/8)+p)+i.val)=
       encode32 (zeroSpec s a order (load codec initial) g p) i := by
   change serialize wordCodec _ _ _ (wordCodec.width*(g*(s.n/8)+p)+i.val)=_
-  rw [serialize_bytes _ _ _ _ _ (rowMajor_bound _ _ _ _ hg hp),quantize_zeros s hs a order (load codec initial) g p hp]
+  rw [serialize_bytes _ _ _ _ _ (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hg hp),quantize_zeros s hs a order (load codec initial) g p hp]
   rfl
 theorem caller_frame (codec : Codec α) (s : Shape) (a : Arithmetic α)
     (order : ReductionOrder s.group) (initial : Bytes) (scratch : Fin 3 → Nat → Byte) :

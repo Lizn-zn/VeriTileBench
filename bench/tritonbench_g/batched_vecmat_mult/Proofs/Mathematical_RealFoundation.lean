@@ -1,5 +1,9 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-! Existing full-loop real execution, independent GEMV formula and streamed
 flat-memory IO foundation. The .real source here is the precision-erased
@@ -504,25 +508,9 @@ private theorem evalR_btile (R : RoundingModel)
 
 /-! ### The tail under `execR R` -/
 
-/-- A `.real`-typed rounded write **is** the `writeMemAsR R .real` write:
-`writeMemTypedR` delegates `.real` to the exact `writeMemTyped`, and
-`RoundingModel.storeValue_real` says `R.storeValue .real` is exactly that
-store demotion. -/
-private theorem writeMemTypedR_real_eq (R : RoundingModel) (s : BlockState)
-    (region : RegionName) (offset : Nat) (v : TileCarrier TileDType.real) :
-    s.writeMemTypedR R .real region offset v
-      = s.writeMemAsR R .real region offset v := by
-  show s.writeMemTyped .real region offset v = _
-  simp only [BlockState.writeMemTyped, BlockState.writeMemAs, BlockState.writeMemAsR,
-    RoundingModel.storeValue_real]
+private alias writeMemTypedR_real_eq := VeriTile.Bench.Lemmas.TritonDSL.writeMemTypedR_real_eq
 
-/-- Tag-exact readback of a stored `.real` cell through `readMemAs .real`. -/
-private theorem readMemAs_real_of_cell {s : BlockState} {region : RegionName}
-    {offset : Nat} {x : ℝ}
-    (h : s.mem region offset
-      = MemCell.of FloatDType.real.toTileDType (FloatDType.real.ofReal x)) :
-    s.readMemAs .real region offset = FloatDType.real.ofReal x := by
-  simp [BlockState.readMemAs, h, FloatDType.storeValue, FloatDType.ofReal]
+private alias readMemAs_real_of_cell := VeriTile.Bench.Lemmas.TritonDSL.readMemAs_real_of_cell
 
 /-! ### Safety-walk invariant (weak shape half of `vecmatInvariant`) -/
 

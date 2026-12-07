@@ -1,32 +1,18 @@
 import bench.tritonbench_g.rotary_transform.Proofs.KernelPublic
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.RotaryTransformTileChecked.KernelIndex
 open VeriTile.Bench.Repairs.RotaryTransform
 noncomputable section
 
-theorem pointer_word (base offset : Nat) (bound : base+4*offset<2^64) :
-    (BitVec.ofNat 64 base+BitVec.ofNat 64 offset*BitVec.ofNat 64 4).toNat=base+4*offset := by
-  rw [←BitVec.ofNat_mul,←BitVec.ofNat_add]
-  simp only [BitVec.toNat_ofNat,Nat.mul_comm offset 4]
-  exact Nat.mod_eq_of_lt bound
+alias pointer_word := VeriTile.Bench.Lemmas.IntCast.pointer_word_toNat
 
-theorem signed32 (n : Nat) (bound : n<2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) := by
-  have word : (BitVec.ofNat 32 n).toNat=n := by
-    simp only [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt,word]
-  rw [word]
-  norm_num
-  omega
+alias signed32 := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
-theorem signed64 (n : Nat) (bound : n<2^31) : (BitVec.ofNat 64 n).toInt=(n : Int) := by
-  have word : (BitVec.ofNat 64 n).toNat=n := by
-    simp only [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt,word]
-  rw [word]
-  norm_num
-  omega
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_pow31
 
 theorem checked_indices (c : Checked.Call) (bytes : Physical.Bytes) (accepted : check c bytes=Bool.true) :
     IndexABI (Checked.configuration c bytes) := Checked.indices c bytes (admitted c bytes accepted)

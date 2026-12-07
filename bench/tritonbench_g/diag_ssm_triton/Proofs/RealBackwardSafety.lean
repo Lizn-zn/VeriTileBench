@@ -2,6 +2,7 @@ import bench.tritonbench_g.diag_ssm_triton.Proofs.BackwardFinal
 import bench.tritonbench_g.diag_ssm_triton.Proofs.SignedRealLoop
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_BackwardIO
 import VeriTile.Triton.Memory.TraceProofs
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.RealBackwardSafety
 open VeriTile.Triton BackwardTransport
@@ -127,51 +128,52 @@ theorem post_safe (p : BackwardLayout) (length : Nat) (base a b : BlockState)
 
 theorem trace_safe (p : BackwardLayout) (length : Nat) (u : BlockState) (bounds : RegionBounds)
     (hb : BackwardIO.Bounds p u length bounds) : (source p length).TraceSafe bounds u := by
-  unfold Kernel.TraceSafe
-  rw [BackwardFinal.source_code,List.append_assoc]
-  apply TraceProofs.append_safe _ u (prefix_safe p length u bounds hb)
-  intro a he
-  have arun := (setup p length u).property
-  have same : a=(setup p length u).val := Option.some.inj (he.symm.trans arun)
-  subst a
-  let P := fun a=>∃ b, Related p u a b
-  have initial : P (setup p length u).val := ⟨_,setup_related p length u⟩
-  have preserve : ∀ n a next, n<length → P a →
-      stepStmts (body p length) (a.setReg "i" .int [] (Tile.scalar (n : Int)))=some next → P next := by
-    intro n a next bound ha he
-    obtain ⟨b,related⟩:=ha
-    obtain ⟨carried,hca,hcb⟩:=related.carried
-    obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
-    obtain ⟨transition,hla,hlb⟩:=related.transition
-    let sa:=sourceNext p u length n bound a carried accumulated transition related.sourceColumns related.sourceMask hca hga hla
-    let sb:=modelNext p u length n bound b carried accumulated transition related.modelColumns related.modelMask hcb hgb hlb
-    have observed := next_related p u length n bound a b carried accumulated transition related hca hcb hga hgb hla hlb
-    have same : next=sa.val := Option.some.inj (he.symm.trans sa.property)
-    subst next
-    exact ⟨sb.val,observed⟩
-  refine Stmt.TraceSafeList.cons_intro ?_ ?_
-  · simp only [Stmt.TraceSafe,Op.SafeAt.eq_def,true_and,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
-    have hs := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.safe bounds "i" length (body p length) P
-      (fun n a bound ha=>by obtain ⟨b,related⟩:=ha; exact body_safe p u length n bound a b related bounds hb)
-      preserve 0 (Nat.zero_le _) _ initial
-    simpa only [Nat.cast_zero] using hs
-  · intro next he
-    obtain ⟨a,ha,hP⟩ := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.invariant "i" length
-      (body p length) (fun _=>P)
-      (fun n a bound h=>by
-        obtain ⟨b,related⟩:=h
-        obtain ⟨carried,hc,_⟩:=related.carried
-        obtain ⟨accumulated,hg,_⟩:=related.accumulated
-        obtain ⟨transition,hl,_⟩:=related.transition
-        let sa:=sourceNext p u length n bound a carried accumulated transition related.sourceColumns related.sourceMask hc hg hl
-        exact ⟨sa.val,sa.property,preserve n a sa.val bound ⟨b,related⟩ sa.property⟩)
-      0 (Nat.zero_le _) _ initial
-    simp only [Nat.cast_zero] at ha
-    simp only [stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast,ha] at he
-    have same : a=next := Option.some.inj he
-    subst next
-    obtain ⟨b,related⟩:=hP
-    exact post_safe p length u a b related bounds hb
+  inline_lets =>
+    unfold Kernel.TraceSafe
+    rw [BackwardFinal.source_code,List.append_assoc]
+    apply TraceProofs.append_safe _ u (prefix_safe p length u bounds hb)
+    intro a he
+    have arun := (setup p length u).property
+    have same : a=(setup p length u).val := Option.some.inj (he.symm.trans arun)
+    subst a
+    let P := fun a=>∃ b, Related p u a b
+    have initial : P (setup p length u).val := ⟨_,setup_related p length u⟩
+    have preserve : ∀ n a next, n<length → P a →
+        stepStmts (body p length) (a.setReg "i" .int [] (Tile.scalar (n : Int)))=some next → P next := by
+      intro n a next bound ha he
+      obtain ⟨b,related⟩:=ha
+      obtain ⟨carried,hca,hcb⟩:=related.carried
+      obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
+      obtain ⟨transition,hla,hlb⟩:=related.transition
+      let sa:=sourceNext p u length n bound a carried accumulated transition related.sourceColumns related.sourceMask hca hga hla
+      let sb:=modelNext p u length n bound b carried accumulated transition related.modelColumns related.modelMask hcb hgb hlb
+      have observed := next_related p u length n bound a b carried accumulated transition related hca hcb hga hgb hla hlb
+      have same : next=sa.val := Option.some.inj (he.symm.trans sa.property)
+      subst next
+      exact ⟨sb.val,observed⟩
+    refine Stmt.TraceSafeList.cons_intro ?_ ?_
+    · simp only [Stmt.TraceSafe,Op.SafeAt.eq_def,true_and,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
+      have hs := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.safe bounds "i" length (body p length) P
+        (fun n a bound ha=>by obtain ⟨b,related⟩:=ha; exact body_safe p u length n bound a b related bounds hb)
+        preserve 0 (Nat.zero_le _) _ initial
+      simpa only [Nat.cast_zero] using hs
+    · intro next he
+      obtain ⟨a,ha,hP⟩ := VeriTile.Bench.Repairs.DiagSsmTriton.SignedRealLoop.invariant "i" length
+        (body p length) (fun _=>P)
+        (fun n a bound h=>by
+          obtain ⟨b,related⟩:=h
+          obtain ⟨carried,hc,_⟩:=related.carried
+          obtain ⟨accumulated,hg,_⟩:=related.accumulated
+          obtain ⟨transition,hl,_⟩:=related.transition
+          let sa:=sourceNext p u length n bound a carried accumulated transition related.sourceColumns related.sourceMask hc hg hl
+          exact ⟨sa.val,sa.property,preserve n a sa.val bound ⟨b,related⟩ sa.property⟩)
+        0 (Nat.zero_le _) _ initial
+      simp only [Nat.cast_zero] at ha
+      simp only [stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast,ha] at he
+      have same : a=next := Option.some.inj he
+      subst next
+      obtain ⟨b,related⟩:=hP
+      exact post_safe p length u a b related bounds hb
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

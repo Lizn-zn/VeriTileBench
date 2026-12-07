@@ -60,7 +60,7 @@ theorem fused_instruction_real (s : Shape) (t : Tile) (ng : Bool) (h : FusedDoma
   apply sum_congr
   intro i hi
   have hl : chunk*16+i<t.bk := by
-    have bound := rowMajor_bound (t.bk/16) 16 chunk i hc hi
+    have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := (t.bk/16)) (m := 16) (a := chunk) (b := i) hc hi
     simpa [Nat.div_mul_cancel h.tile.bk16] using bound
   rw [Nat.mod_eq_of_lt hi,if_pos hr,fused_operand_real s t ng h fusion initial w.col block (chunk*16+i) hb hl]
   simp [realProduct,logicalA,aAddress,Nat.add_assoc]

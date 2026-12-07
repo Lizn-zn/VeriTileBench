@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attn_fwd_triton.Proofs.Iteration
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.AttnFwdTritonTileChecked.Model
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -24,18 +28,9 @@ def fixed (p : Config) (BD : Nat) (memory : RegionName→Nat→Cell Expr) (pm ph
       (pm*128+i.1.val)*p.queryRow+i.2.1.val*p.queryDim) else .zero
   queryScale := reads memory (p.QS,ph*((p.context+128-1)/128)+pm)
 
-private theorem offset_projection (pid heads batch head row rowStride dim dimStride : Nat) :
-    ((pid : Int)/(heads : Int)*(batch : Int) +
-      ((pid : Int)-(heads : Int)*((pid : Int)/(heads : Int)))*(head : Int) +
-      (row : Int)*(rowStride : Int)+(dim : Int)*(dimStride : Int)).toNat =
-      pid/heads*batch+pid%heads*head+row*rowStride+dim*dimStride := by
-  rw [←Int.emod_def]
-  simp only [←Int.natCast_ediv,←Int.natCast_emod,←Int.natCast_mul,
-    ←Int.natCast_add,Int.toNat_natCast]
+private alias offset_projection := VeriTile.Bench.Lemmas.IntCast.head_offset_toNat
 
-private theorem row_projection (pm lane context : Nat) :
-    ((pm : Int)*128+(lane : Int)<(context : Int)) ↔ pm*128+lane<context := by
-  omega
+private alias row_projection := VeriTile.Bench.Lemmas.IntCast.mul128_add_lt_iff
 
 theorem initial_exact (p : Config) (BD : Nat) (s : State Expr) :
     ∃ t, run (engine backend) ((code p BD).take 27) s=some t ∧

@@ -1,4 +1,5 @@
 import bench.tritonbench_g.triton_argmax.Proofs.Tree
+import bench.support.FP.KernelReplay
 
 /-! Explicit integer/bool store graph. The graph keeps each FP32 primitive and
 the final truncating cast separate. Bool storage is an i8 conversion followed
@@ -131,17 +132,18 @@ theorem padding_cannot_win {α : Type} [LinearOrder α] {n : Nat}
     (inactive : ∀ i : Fin n,active ≤ i.val → values i=padding)
     (neutral : ∀ i : Fin n,i.val < active → padding ≤ values i) :
     (tree.pick orderedGt orderedEq values).val < active := by
-  let first : Fin n := ⟨0,by omega⟩
-  let selected := tree.pick orderedGt orderedEq values
-  have maximum := mathematical_maximum values tree complete
-  by_contra h
-  have padded : values selected=padding := inactive selected (by omega)
-  have lower : padding ≤ values first := neutral first nonempty
-  have upper : values first ≤ padding := padded ▸ maximum.1 first
-  have equal : values first=values selected := (le_antisymm upper lower).trans padded.symm
-  have tie := maximum.2 first equal
-  change selected.val ≤ 0 at tie
-  omega
+  inline_lets =>
+    let first : Fin n := ⟨0,by omega⟩
+    let selected := tree.pick orderedGt orderedEq values
+    have maximum := mathematical_maximum values tree complete
+    by_contra h
+    have padded : values selected=padding := inactive selected (by omega)
+    have lower : padding ≤ values first := neutral first nonempty
+    have upper : values first ≤ padding := padded ▸ maximum.1 first
+    have equal : values first=values selected := (le_antisymm upper lower).trans padded.symm
+    have tie := maximum.2 first equal
+    change selected.val ≤ 0 at tie
+    omega
 
 theorem integer_padding_cannot_win (k : IntegerKind) (p : StorePrimitives k)
     (gt32 : Word → Word → Bool) (negInf32 : Word) (c : GlobalConfig)

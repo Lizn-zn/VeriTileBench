@@ -2,6 +2,10 @@ import bench.tritonbench_g.attn_fwd_triton.Kernels
 import VeriTile.Triton.Float.StructuralSafety
 import VeriTile.Triton.Float.ProfiledRewrite
 import VeriTile.Triton.Semantics.ProgramRewrite
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /- A source-derived view of a constexpr branch with a shared continuation.
 The frontend retains different integer register types on its two exits.
@@ -117,21 +121,11 @@ theorem signed_tail_add (i n cur : Nat) :
   · have hn : ¬cur+i<n := by omega
     simp [h,hn]
 
-theorem signed_min (x y : Nat) :
-    (if (x : Int)<(y : Int) then (x : Int) else (y : Int))=(min x y : Nat) := by
-  split_ifs with h
-  · rw [Nat.min_eq_left (by omega)]
-  · rw [Nat.min_eq_right (by omega)]
+alias signed_min := VeriTile.Bench.Lemmas.IntCast.signed_min_eq_nat
 
-theorem signed_div (x b : Nat) :
-    (if (x : Int)<0 then -(-(x : Int)/(b : Int)) else (x : Int)/(b : Int))=(x/b : Nat) := by
-  simp only [not_lt.mpr (Int.natCast_nonneg x),↓reduceIte,Int.natCast_ediv]
+alias signed_div := VeriTile.Bench.Lemmas.IntCast.signed_div_eq_nat
 
-theorem signed_mod (x b : Nat) :
-    (x : Int)-(if (x : Int)<0 then -((b : Int)*(-(x : Int)/(b : Int)))
-      else (b : Int)*((x : Int)/(b : Int)))=(x%b : Nat) := by
-  simp only [not_lt.mpr (Int.natCast_nonneg x),↓reduceIte]
-  rw [←Int.emod_def,←Int.natCast_emod]
+alias signed_mod := VeriTile.Bench.Lemmas.IntCast.signed_mod_eq_nat
 
 theorem signed_cdiv (x b : Nat) :
     (if (x : Int)+((b : Int)-1)<0 then

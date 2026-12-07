@@ -1,5 +1,9 @@
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_FPInteger
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_FPLayout
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.Fp4ToBf16.FPValue
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -9,8 +13,7 @@ set_option linter.unusedSimpArgs false
 local instance : Inhabited Word := ⟨FP.Value.zero .fp32⟩
 attribute [local irreducible] Bits.narrow
 
-private theorem half_nat (a : Nat) : (a : Int)/2 = ((a/2 : Nat) : Int) :=
-  (Int.natCast_ediv a 2).symm
+private alias half_nat := VeriTile.Bench.Lemmas.IntCast.natCast_div_two
 
 def loadExecution (rest : Algebra Word) (p : Parameters) (s : State Word) :
     {t : State Word // FP.Structural.run (backend rest) ((source p).surfaceBody.drop 0 |>.take 13) s = some t} := by

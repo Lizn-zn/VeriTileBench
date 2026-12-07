@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attention_llama.Proofs.SafetyStages
 import bench.tritonbench_g.attention_llama.Proofs.Execution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.Source
 open VeriTile Triton FP.Structural FP.ProfiledRewrite Safety
@@ -15,21 +16,22 @@ theorem range_safe (c : Config) (s : State (Term α)) (scale : Term α)
     (left n : Nat) (hn : n+left=count (stop c s))
     (t : State (Term α)) (h : Context c s scale n (accumulated c s scale n) t) :
     rangeSafe algebra bounds "start_n" (n*64) (stop c s) 64 (parts c).body t := by
-  induction left generalizing n t with
-  | zero =>
-    have ht : ¬n*64<stop c s := by rw [count_test]; omega
-    rw [rangeSafe_unfold]
-    simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
-  | succ left ih =>
-    have ht : n*64<stop c s := (count_test _ _).mpr (by omega)
-    let next:=iteration_of_reached c s t scale n (accumulated c s scale n) h bytes
-    have hc : Context c s scale (n+1) (accumulated c s scale (n+1)) next.val :=
-      iteration_context_of_reached c s t scale n (accumulated c s scale n) h bytes
-    rw [rangeSafe_unfold]
-    simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
-    refine ⟨iteration_safe c s t scale n _ h bytes bounds hb,?_⟩
-    rw [next.property]
-    simpa only [Nat.add_mul,Nat.one_mul] using ih (n+1) (by omega) next.val hc
+  inline_lets =>
+    induction left generalizing n t with
+    | zero =>
+      have ht : ¬n*64<stop c s := by rw [count_test]; omega
+      rw [rangeSafe_unfold]
+      simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
+    | succ left ih =>
+      have ht : n*64<stop c s := (count_test _ _).mpr (by omega)
+      let next:=iteration_of_reached c s t scale n (accumulated c s scale n) h bytes
+      have hc : Context c s scale (n+1) (accumulated c s scale (n+1)) next.val :=
+        iteration_context_of_reached c s t scale n (accumulated c s scale n) h bytes
+      rw [rangeSafe_unfold]
+      simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
+      refine ⟨iteration_safe c s t scale n _ h bytes bounds hb,?_⟩
+      rw [next.property]
+      simpa only [Nat.add_mul,Nat.one_mul] using ih (n+1) (by omega) next.val hc
 
 /-- Actual shared-source access safety for FP16 and E5M2, including preamble,
 all dynamic iterations and final masked stores. -/

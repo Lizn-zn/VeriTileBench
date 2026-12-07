@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IONativeGraph
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantizeInt4.IONativeAdapter
 open VeriTile.Triton FP.Structural
@@ -31,21 +32,22 @@ theorem block_run (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (h : FPFused.Invariant scalar (ISA.dot (mma op)) p initial k current) :
     runSchedule (blockJobs actual op p k) current=
       some (FPFused.bodyExecution scalar (ISA.dot (mma op)) p initial current k h).val := by
-  let start := FPFused.prefixExecution scalar (ISA.dot (mma op)) p initial current k h
-  have facts := FPFused.prefixFacts scalar (ISA.dot (mma op)) p initial current k h
-  have middle := fma_step_eq actual p start.val _ _ _ facts.b facts.scales facts.zeros
-    (fun j=>by
-      change -15≤weightNibble p initial k j ∧ weightNibble p initial k j≤15
-      have hv:=weightNibble_bounds p initial k j
-      omega)
-  rw [fma_eq actual mma ports] at middle
-  have hm := FPFused.fmaAssign_correct scalar (ISA.dot (mma op)) p initial start.val k facts
-  have hs := (FPFused.suffixExecution scalar (ISA.dot (mma op)) p initial start.val k facts).property
-  simp only [blockJobs,runSchedule,Invocation.run,held_initial,counter_initial]
-  simp only [held,FP.Structural.exec,ComputeKernel.surfaceBody,prefixKernel,fmaKernel,suffixKernel,
-    model_eq actual mma ports,start.property,bind,Option.bind,FP.Structural.run,
-    middle,hm,hs,FPFused.bodyExecution]
-  rfl
+  inline_lets =>
+    let start := FPFused.prefixExecution scalar (ISA.dot (mma op)) p initial current k h
+    have facts := FPFused.prefixFacts scalar (ISA.dot (mma op)) p initial current k h
+    have middle := fma_step_eq actual p start.val _ _ _ facts.b facts.scales facts.zeros
+      (fun j=>by
+        change -15≤weightNibble p initial k j ∧ weightNibble p initial k j≤15
+        have hv:=weightNibble_bounds p initial k j
+        omega)
+    rw [fma_eq actual mma ports] at middle
+    have hm := FPFused.fmaAssign_correct scalar (ISA.dot (mma op)) p initial start.val k facts
+    have hs := (FPFused.suffixExecution scalar (ISA.dot (mma op)) p initial start.val k facts).property
+    simp only [blockJobs,runSchedule,Invocation.run,held_initial,counter_initial]
+    simp only [held,FP.Structural.exec,ComputeKernel.surfaceBody,prefixKernel,fmaKernel,suffixKernel,
+      model_eq actual mma ports,start.property,bind,Option.bind,FP.Structural.run,
+      middle,hm,hs,FPFused.bodyExecution]
+    rfl
 
 theorem loop_run (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (ports : Native.Obligations actual mma) (op : Opcode) (p : Parameters)
@@ -69,20 +71,21 @@ theorem program_run (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (pid : Nat) (s : State Word) :
     runSchedule (programJobs actual op p pid) s=
       Native.exec actual op p (GridExecution.atProgram s pid) := by
-  rw [Native.exec_transport actual mma ports]
-  let initial := GridExecution.atProgram s pid
-  let start := FPFused.preludeExecution scalar (ISA.dot (mma op)) p initial
-  have invariant := FPFused.preludeInvariant scalar (ISA.dot (mma op)) p initial
-  have hstart : run (FPCompiled.backend scalar (ISA.dot (mma op))) (FPCompiled.prelude p)
-      (GridExecution.atProgram s pid)=some start.val := start.property
-  have numk : start.val.regs .nat [] "num_pid_k"=some (fun _=>steps p) := invariant.numk
-  unfold programJobs
-  rw [runSchedule_append,runSchedule_append]
-  simp only [runSchedule_singleton,Invocation.run,IOExecution.initial_eq,held_initial]
-  simp only [IOExecution.launch,held,FP.Structural.exec,preludeKernel,epilogueKernel,ComputeKernel.surfaceBody,
-    model_eq actual mma ports,hstart,Option.bind_some]
-  rw [loop_run actual mma ports op p initial start.val 0 (steps p) invariant]
-  simp only [FPFused.exec,hstart,Option.bind_some,bind,Option.bind,numk]
+  inline_lets =>
+    rw [Native.exec_transport actual mma ports]
+    let initial := GridExecution.atProgram s pid
+    let start := FPFused.preludeExecution scalar (ISA.dot (mma op)) p initial
+    have invariant := FPFused.preludeInvariant scalar (ISA.dot (mma op)) p initial
+    have hstart : run (FPCompiled.backend scalar (ISA.dot (mma op))) (FPCompiled.prelude p)
+        (GridExecution.atProgram s pid)=some start.val := start.property
+    have numk : start.val.regs .nat [] "num_pid_k"=some (fun _=>steps p) := invariant.numk
+    unfold programJobs
+    rw [runSchedule_append,runSchedule_append]
+    simp only [runSchedule_singleton,Invocation.run,IOExecution.initial_eq,held_initial]
+    simp only [IOExecution.launch,held,FP.Structural.exec,preludeKernel,epilogueKernel,ComputeKernel.surfaceBody,
+      model_eq actual mma ports,hstart,Option.bind_some]
+    rw [loop_run actual mma ports op p initial start.val 0 (steps p) invariant]
+    simp only [FPFused.exec,hstart,Option.bind_some,bind,Option.bind,numk]
 
 theorem grid_run (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (ports : Native.Obligations actual mma) (c : RawKernel.Layout) (i : Fin 17) (s : State Word) :

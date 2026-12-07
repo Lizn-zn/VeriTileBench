@@ -102,7 +102,7 @@ theorem pointer_exact (a : Allocation) (rows block : Nat) (capacity : rows*block
       a.baseByte≤(pointer a.baseByte chunk.first block pid lane).toNat+byte ∧
       (pointer a.baseByte chunk.first block pid lane).toNat+byte<a.baseByte+a.bytes ∧
       (pointer a.baseByte chunk.first block pid lane).toNat+byte<2^64 := by
-  have index := index_bound rows block (chunk.first+pid) lane (by omega) laneBound
+  have index := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := rows) (m := block) (a := (chunk.first+pid)) (b := lane) (by omega) laneBound
   have representable := a.representable
   have byteCapacity : 4*a.words≤a.bytes := by unfold Allocation.words; omega
   have arithmetic : a.baseByte+4*(chunk.first*block)+pid*block*4+4*lane=

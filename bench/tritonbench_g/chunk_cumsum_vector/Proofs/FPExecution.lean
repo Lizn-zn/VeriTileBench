@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_cumsum_vector.Proofs.FPStep
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkCumsumVector.FPExecution
 open VeriTile.Triton FP.Structural IndexProgram FPProgram FPValues
@@ -180,22 +181,23 @@ theorem source_correct (M : Algebra α) (dot : DotBackend α) (h : Call) (layout
         v.mem h.output (h.outputStrides.address h.H p.row time (p.feature*BS+j.val))=
           FPMemory.stored M h (expected M dot h c positive p u time j)) ∧
       FPMemory.Frame h p u v := by
-  obtain ⟨v,he,inv⟩ := loop_executes M dot u h layout c positive p 0 (initial M h c p u) (invariant M dot h c p u)
-  simp only [Nat.cast_zero] at he
-  refine ⟨v,?_,?_,inv.frame⟩
-  · change run (machine M dot) (Kernels.chunk_global_cumsum_vector_kernel h c).surfaceBody u=some v
-    rw [source_body,body,run_append,init_executes M dot h c p u hf hr]
-    simp only [Option.bind_some,run,statement_eval]
-    rw [he]
-    rfl
-  · intro time j ht hj
-    have cover := Geometry.coordinate_cover h.T c.BT time positive ht
-    let i : Fin c.BT := ⟨time%c.BT,cover.2.1⟩
-    have eq : time/c.BT*c.BT+i.val=time := cover.2.2
-    have active := (Geometry.active_iff h c p (time/c.BT) i.val j.val
-      (Geometry.chunk_start h c positive _ cover.1)).mpr (by simpa [eq] using And.intro ht hj)
-    have out := inv.output (time/c.BT) cover.1 i j active
-    simpa only [eq] using out
+  inline_lets =>
+    obtain ⟨v,he,inv⟩ := loop_executes M dot u h layout c positive p 0 (initial M h c p u) (invariant M dot h c p u)
+    simp only [Nat.cast_zero] at he
+    refine ⟨v,?_,?_,inv.frame⟩
+    · change run (machine M dot) (Kernels.chunk_global_cumsum_vector_kernel h c).surfaceBody u=some v
+      rw [source_body,body,run_append,init_executes M dot h c p u hf hr]
+      simp only [Option.bind_some,run,statement_eval]
+      rw [he]
+      rfl
+    · intro time j ht hj
+      have cover := Geometry.coordinate_cover h.T c.BT time positive ht
+      let i : Fin c.BT := ⟨time%c.BT,cover.2.1⟩
+      have eq : time/c.BT*c.BT+i.val=time := cover.2.2
+      have active := (Geometry.active_iff h c p (time/c.BT) i.val j.val
+        (Geometry.chunk_start h c positive _ cover.1)).mpr (by simpa [eq] using And.intro ht hj)
+      have out := inv.output (time/c.BT) cover.1 i j active
+      simpa only [eq] using out
 
 #axiomsClean source_correct
 end

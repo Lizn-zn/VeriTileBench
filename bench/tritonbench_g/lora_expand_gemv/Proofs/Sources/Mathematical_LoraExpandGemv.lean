@@ -1,5 +1,9 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-!
 # `lora_expand_gemv` — strict per-kernel correctness
@@ -544,15 +548,7 @@ private theorem gemvSpec_eq_streamSum
 
 /-! ### Cast-free collapses and the covered fragment -/
 
-/-- `R.cast .real .real` is the exact cast — `R.roundW .real` is the
-identity by the model's defining `round_real` (private copy of the shared
-wave-5 helper; bench files never import each other). Not actually hit by
-this kernel (the verified path has no `castFloat`), but kept in the collapse
-simp sets for uniformity with the genre recipe. -/
-private theorem Rcast_real_real (R : RoundingModel) :
-    R.cast .real .real = FloatDType.cast .real .real := by
-  funext v
-  simp [RoundingModel.cast, FloatDType.cast]
+private alias Rcast_real_real := VeriTile.Bench.Lemmas.TritonDSL.cast_real_real
 
 /-! ### Cell-level memory frames
 
@@ -561,47 +557,9 @@ additionally needs a per-**cell** frame, so the register-only prologue gets
 a generic assigns-don't-touch-memory lemma and the storing loop body gets a
 cell-level frame twin of `gemvWbInv_step`. -/
 
-/-- A run of `assign` statements never touches memory (private copy of the
-shared wave-5 helper). -/
-private theorem stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
-/-- Cell-level frame of a `Bool`-masked exact `writeMem` scatter `foldl`:
-every cell not hit by an active lane is untouched (private copy of the
-shared wave-5 helper). -/
-private theorem foldl_writeMem_bool_preserve_cell {α : Type}
-    {region : RegionName} (ofn : α → Nat) (vfn : α → ℝ) (mask : α → Bool)
-    (r : RegionName) (oo : Nat) (l : List α) (s : BlockState)
-    (hnot : ∀ k ∈ l, mask k → ¬(r = region ∧ oo = ofn k)) :
-    (l.foldl (fun acc k =>
-        if mask k then acc.writeMem region (ofn k) (vfn k) else acc) s).mem r oo
-      = s.mem r oo := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons hd tl ih =>
-      rw [List.foldl_cons]
-      cases hm : mask hd
-      · simp only [hm, Bool.false_eq_true, if_false]
-        exact ih _ fun k hk hmk => hnot k (List.mem_cons_of_mem hd hk) hmk
-      · simp only [hm, if_true]
-        rw [ih _ fun k hk hmk => hnot k (List.mem_cons_of_mem hd hk) hmk,
-          BlockState.writeMem_mem]
-        exact if_neg (hnot hd List.mem_cons_self (by rw [hm]))
+private alias foldl_writeMem_bool_preserve_cell := VeriTile.Bench.Lemmas.TritonDSL.foldl_masked_writeMem_preserve_cell
 
 /-! ### The `TraceSafeR` walk -/
 

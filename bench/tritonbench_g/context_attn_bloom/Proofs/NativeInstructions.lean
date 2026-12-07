@@ -1,5 +1,9 @@
 import bench.tritonbench_g.context_attn_bloom.Proofs.Kernels
 import Mathlib.Data.BitVec
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ContextAttnBloomWhole001.Native
 open VeriTile.Triton
@@ -97,13 +101,9 @@ def dotStep (D row col block : Nat) (q k : Fin D → Graph) (seed : Graph) : Gra
 def dot (D row col : Nat) (q k : Fin D → Graph) (seed : Graph) : Graph :=
   (List.range ((D+7)/8)).foldl (fun previous block => dotStep D row col block q k previous) seed
 
-theorem dot_feature_covered (D d : Nat) (hd : d<D) :
-    d/8 ∈ List.range ((D+7)/8) ∧ d%8<8 ∧ d/8*8+d%8=d := by
-  refine ⟨List.mem_range.mpr ?_,Nat.mod_lt _ (by decide),by simpa [Nat.mul_comm] using Nat.div_add_mod d 8⟩
-  omega
+alias dot_feature_covered := VeriTile.Bench.Lemmas.IndexBounds.div8_owner
 
-theorem dot_feature_unique (d block lane : Nat) (hl : lane<8) (he : block*8+lane=d) :
-    block=d/8 ∧ lane=d%8 := by omega
+alias dot_feature_unique := VeriTile.Bench.Lemmas.IndexBounds.block8_lane_unique
 
 theorem reduction_covered (t : OrderedTree n) (i : Fin n) : i ∈ t.tree.leaves :=
   t.complete.mem_iff.mpr (List.mem_finRange i)

@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_bwd_dqkg.Proofs.RealFormulaBinding
 import bench.tritonbench_g.chunk_bwd_dqkg.Proofs.KernelReal
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkBwdDqkg.RealIOResults
 open VeriTile Triton Whole AddressBounds
@@ -101,49 +102,50 @@ theorem g_coordinates (c : Config) (n : Nat) (hn : n<c.NK*c.heads*c.T) :
 
 theorem implements (c : Config) (order : List (CTA c)) (ho : order.Perm (allCTAs c)) :
     (IO.realIO c order).Implements (Target.mathematical c) := by
-  apply PreparedAlgorithmProgramIO.Implements.intro
-  · intro vals initial _ bounds bounded
-    exact schedule_safe c order initial bounds (capacity c order initial vals bounds bounded)
-  · intro vals initial inputs
-    obtain ⟨final,ran,result⟩:=KernelReal.source c initial order ho
-    have reads:=RealFormulaBinding.logical_inputs c order initial vals inputs
-    refine ⟨final,by exact (schedule c order initial).trans ran,?_,?_⟩
-    · intro o j _
-      fin_cases o
-      · change final.readMem "dq" j.val=Target.mathematical c vals 0 j
-        have bound : j.val<c.heads*c.T*c.K:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
-        let p:=Target.qCoordinates c j.val bound
-        have value:=result.q p.1 p.2.1 p.2.2
-        rw [q_coordinates c j.val bound] at value
-        rw [value]
-        exact (RealFormulaBinding.formula c _ _ reads (qOwner c p.1 p.2.1 p.2.2)
-          (p.2.1.val%64) p.2.2.val).1
-      · change final.readMem "dk" j.val=Target.mathematical c vals 1 j
-        have bound : j.val<c.heads*c.T*c.K:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
-        let p:=Target.qCoordinates c j.val bound
-        have value:=result.k p.1 p.2.1 p.2.2
-        rw [q_coordinates c j.val bound] at value
-        rw [value]
-        exact (RealFormulaBinding.formula c _ _ reads (qOwner c p.1 p.2.1 p.2.2)
-          (p.2.1.val%64) p.2.2.val).2.1
-      · change final.readMem "dg" j.val=Target.mathematical c vals 2 j
-        have bound : j.val<c.NK*c.heads*c.T:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
-        let p:=Target.gCoordinates c j.val bound
-        have value:=result.g p.1 p.2.1 p.2.2
-        rw [g_coordinates c j.val bound] at value
-        rw [value]
-        exact (RealFormulaBinding.formula c _ _ reads (gOwner c p.1 p.2.1 p.2.2)
-          (p.2.2.val%64) 0).2.2
-    · intro r i outside _
-      apply result.frame
-      rintro ⟨a,_,writes⟩
-      rcases (writes_cases c a r i).mp writes with ⟨rfl,row,e,active,rfl⟩|⟨rfl,row,e,active,rfl⟩|⟨rfl,row,active,rfl⟩
-      · have h:=outside (0 : Fin 3) ⟨_,q_address_bound c a row e active⟩ trivial
-        exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
-      · have h:=outside (1 : Fin 3) ⟨_,q_address_bound c a row e active⟩ trivial
-        exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
-      · have h:=outside (2 : Fin 3) ⟨_,g_address_bound c a row active⟩ trivial
-        exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
+  inline_lets =>
+    apply PreparedAlgorithmProgramIO.Implements.intro
+    · intro vals initial _ bounds bounded
+      exact schedule_safe c order initial bounds (capacity c order initial vals bounds bounded)
+    · intro vals initial inputs
+      obtain ⟨final,ran,result⟩:=KernelReal.source c initial order ho
+      have reads:=RealFormulaBinding.logical_inputs c order initial vals inputs
+      refine ⟨final,by exact (schedule c order initial).trans ran,?_,?_⟩
+      · intro o j _
+        fin_cases o
+        · change final.readMem "dq" j.val=Target.mathematical c vals 0 j
+          have bound : j.val<c.heads*c.T*c.K:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
+          let p:=Target.qCoordinates c j.val bound
+          have value:=result.q p.1 p.2.1 p.2.2
+          rw [q_coordinates c j.val bound] at value
+          rw [value]
+          exact (RealFormulaBinding.formula c _ _ reads (qOwner c p.1 p.2.1 p.2.2)
+            (p.2.1.val%64) p.2.2.val).1
+        · change final.readMem "dk" j.val=Target.mathematical c vals 1 j
+          have bound : j.val<c.heads*c.T*c.K:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
+          let p:=Target.qCoordinates c j.val bound
+          have value:=result.k p.1 p.2.1 p.2.2
+          rw [q_coordinates c j.val bound] at value
+          rw [value]
+          exact (RealFormulaBinding.formula c _ _ reads (qOwner c p.1 p.2.1 p.2.2)
+            (p.2.1.val%64) p.2.2.val).2.1
+        · change final.readMem "dg" j.val=Target.mathematical c vals 2 j
+          have bound : j.val<c.NK*c.heads*c.T:=by simpa [IO.realIO,IO.outputSize,IO.outputRegion,extent] using j.isLt
+          let p:=Target.gCoordinates c j.val bound
+          have value:=result.g p.1 p.2.1 p.2.2
+          rw [g_coordinates c j.val bound] at value
+          rw [value]
+          exact (RealFormulaBinding.formula c _ _ reads (gOwner c p.1 p.2.1 p.2.2)
+            (p.2.2.val%64) 0).2.2
+      · intro r i outside _
+        apply result.frame
+        rintro ⟨a,_,writes⟩
+        rcases (writes_cases c a r i).mp writes with ⟨rfl,row,e,active,rfl⟩|⟨rfl,row,e,active,rfl⟩|⟨rfl,row,active,rfl⟩
+        · have h:=outside (0 : Fin 3) ⟨_,q_address_bound c a row e active⟩ trivial
+          exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
+        · have h:=outside (1 : Fin 3) ⟨_,q_address_bound c a row e active⟩ trivial
+          exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
+        · have h:=outside (2 : Fin 3) ⟨_,g_address_bound c a row active⟩ trivial
+          exact h.elim (fun hn=>hn rfl) (fun hn=>hn rfl)
 
 #axiomsClean implements
 end

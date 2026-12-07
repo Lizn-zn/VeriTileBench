@@ -1,6 +1,7 @@
 import bench.tritonbench_g.matmul_persistent_triton.Proofs.Support.PairIO
 import bench.tritonbench_g.matmul_persistent_triton.Proofs.Pair
 import VeriTile.Triton.Float.ProgramEquivalenceSyntax
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.PairIO
 open VeriTile.Triton FP.Structural
@@ -39,18 +40,19 @@ theorem tile_frame (P : Source.Arithmetic α α) (p : Parameters)
     ∃ final,run (backend P) (outer p)
         (initial.setReg "tile_ordinal" .int [] (fun _ => (ordinal : Int)))=some final ∧
       Registers p pid final ∧ Frame p initial final := by
-  let setup := tilePreludeExecution P p pid ordinal initial regs
-  have invariant := tile_initial P p pid ordinal initial regs tileBound
-  have registers := tile_registers P p pid ordinal initial regs
-  obtain ⟨last,ran,inv,reg⟩ := innerLoop P p initial setup.val pid (p.problem.tile pid ordinal) 0
-    (Nat.zero_le _) invariant registers
-  simp only [Nat.cast_zero] at ran
-  refine ⟨suffixResult P p initial last (p.problem.tile pid ordinal),?_,
-    suffix_registers P p initial last pid (p.problem.tile pid ordinal) reg,
-    suffix_frame P p initial last _ inv⟩
-  rw [outer_decomposition,run_append,setup.property,Option.bind_some,run,
-    dynamicInner P p setup.val pid registers,ran]
-  exact suffixExecution P p initial last _ inv
+  inline_lets =>
+    let setup := tilePreludeExecution P p pid ordinal initial regs
+    have invariant := tile_initial P p pid ordinal initial regs tileBound
+    have registers := tile_registers P p pid ordinal initial regs
+    obtain ⟨last,ran,inv,reg⟩ := innerLoop P p initial setup.val pid (p.problem.tile pid ordinal) 0
+      (Nat.zero_le _) invariant registers
+    simp only [Nat.cast_zero] at ran
+    refine ⟨suffixResult P p initial last (p.problem.tile pid ordinal),?_,
+      suffix_registers P p initial last pid (p.problem.tile pid ordinal) reg,
+      suffix_frame P p initial last _ inv⟩
+    rw [outer_decomposition,run_append,setup.property,Option.bind_some,run,
+      dynamicInner P p setup.val pid registers,ran]
+    exact suffixExecution P p initial last _ inv
 
 private theorem sequence_frame (p : Parameters) (one : Nat → State α → Option (State α))
     (ready : State α → Prop) (ids : List Nat) (legal : Nat → Prop)
@@ -72,36 +74,37 @@ private theorem sequence_frame (p : Parameters) (one : Nat → State α → Opti
 theorem program_frame (P : Source.Arithmetic α α) (p : Parameters)
     (sms : 0<p.problem.SMS) (pid : Nat) (valid : pid<p.problem.grid) (initial : State α) :
     ∃ final,program P p pid initial=some final ∧ Frame p initial final := by
-  open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution in
-  let prepared := preludeExecution P p (atProgram initial pid)
-  have regs : Registers p pid prepared.val := by
-    simpa [VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram]
-      using (prelude_invariant P p
-        (VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram initial pid)).1
-  have memory : prepared.val.mem=initial.mem :=
-    (prelude_invariant P p
-      (VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram initial pid)).2
-  have single : ∀ ordinal,ordinal<p.problem.work pid → ∀ current,Registers p pid current →
-      ∃ final,Compose.ordinal (backend P) "tile_ordinal" (outer p) ordinal current=some final ∧
-        Registers p pid final ∧ Frame p current final := by
-    intro ordinal ho current ready
-    have tileBound : p.problem.tile pid ordinal<p.problem.tiles :=
-      (Source.tiles_exact p.problem sms _).mp
-        ((Source.tile_mem p.problem _).mpr ⟨pid,valid,ordinal,ho,rfl⟩)
-    exact tile_frame P p current pid ordinal ready tileBound
-  obtain ⟨final,ran,_,frame⟩ := sequence_frame p
-    (Compose.ordinal (backend P) "tile_ordinal" (outer p)) (Registers p pid)
-    (List.range' 0 (p.problem.work pid)) (fun ordinal => ordinal<p.problem.work pid)
-    (by intro ordinal ho;simpa [List.mem_range'] using ho) single prepared.val regs
-  refine ⟨final,?_,?_⟩
-  · unfold program
-    change run (backend P) (source p).surfaceBody _=some final
-    rw [source_decomposition,run_append,prepared.property,Option.bind_some,run,
-      dynamicOuter P p prepared.val pid regs,Compose.range_from_zero]
-    simp only [Nat.sub_zero,ran,run]
-    rfl
-  · intro r o ho
-    exact (frame r o ho).trans (congrFun (congrFun memory r) o)
+  inline_lets =>
+    open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution in
+    let prepared := preludeExecution P p (atProgram initial pid)
+    have regs : Registers p pid prepared.val := by
+      simpa [VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram]
+        using (prelude_invariant P p
+          (VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram initial pid)).1
+    have memory : prepared.val.mem=initial.mem :=
+      (prelude_invariant P p
+        (VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.GridExecution.atProgram initial pid)).2
+    have single : ∀ ordinal,ordinal<p.problem.work pid → ∀ current,Registers p pid current →
+        ∃ final,Compose.ordinal (backend P) "tile_ordinal" (outer p) ordinal current=some final ∧
+          Registers p pid final ∧ Frame p current final := by
+      intro ordinal ho current ready
+      have tileBound : p.problem.tile pid ordinal<p.problem.tiles :=
+        (Source.tiles_exact p.problem sms _).mp
+          ((Source.tile_mem p.problem _).mpr ⟨pid,valid,ordinal,ho,rfl⟩)
+      exact tile_frame P p current pid ordinal ready tileBound
+    obtain ⟨final,ran,_,frame⟩ := sequence_frame p
+      (Compose.ordinal (backend P) "tile_ordinal" (outer p)) (Registers p pid)
+      (List.range' 0 (p.problem.work pid)) (fun ordinal => ordinal<p.problem.work pid)
+      (by intro ordinal ho;simpa [List.mem_range'] using ho) single prepared.val regs
+    refine ⟨final,?_,?_⟩
+    · unfold program
+      change run (backend P) (source p).surfaceBody _=some final
+      rw [source_decomposition,run_append,prepared.property,Option.bind_some,run,
+        dynamicOuter P p prepared.val pid regs,Compose.range_from_zero]
+      simp only [Nat.sub_zero,ran,run]
+      rfl
+    · intro r o ho
+      exact (frame r o ho).trans (congrFun (congrFun memory r) o)
 
 theorem schedule_frame (P : Source.Arithmetic α α) (p : Parameters)
     (sms : 0<p.problem.SMS) (ids : List Nat) (valid : ∀ pid∈ids,pid<p.problem.grid)

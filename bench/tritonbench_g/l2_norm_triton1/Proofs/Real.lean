@@ -61,13 +61,7 @@ theorem scalar_real (N B : Nat) (eps : ℝ) (xs : Nat → ℝ) (i : Nat) (cover 
   simp only [algebra,formula,id_eq]
   ring
 
-/-- Existing independent padded L2 mathematics is reused without importing
-an old public entry or asserting correctness of the original host wrapper. -/
-theorem agrees_with_original_math (N B : Nat) (eps : ℝ) (xs : Fin B → ℝ)
-    (i : Fin B) (hi : i.val<N) :
-    VeriTile.Triton.TiledL2Norm.l2Norm (fun j => if j.val<N then xs j else 0) eps i=
-      VeriTile.Bench.TritonBenchG.L2NormTriton1.rowFormula N B eps xs i :=
-  VeriTile.Bench.TritonBenchG.L2NormTriton1.padded_formula N B eps xs i hi
+alias agrees_with_original_math := VeriTile.Bench.TritonBenchG.L2NormTriton1.padded_formula
 
 #specNonCircular formula avoiding [Tile.scalar,Tile.variance,algebra]
 #axiomsClean scalar_real

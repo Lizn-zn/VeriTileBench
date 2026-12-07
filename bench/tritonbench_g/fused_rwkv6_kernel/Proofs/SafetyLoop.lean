@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.SourceSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.SourceSafety
 open VeriTile Triton FP.Structural FP.ProfiledRewrite Safety FusedRwkv6Kernel Source
@@ -26,20 +27,21 @@ theorem source_safe (M : Algebra α) (c : Shape) (s : State α) (scale : α)
     (scalar : s.regs .real [] "scale"=some (fun _ => scale))
     (bounds : RegionName → Nat) (hb : Bounds c s bounds) :
     TraceSafe (engine M) bounds (kernel c) s := by
-  let start := entry M c s
-  obtain ⟨middle,run,ctx⟩ := loopExec M c s start.val scale 0 (by omega) (entry_context M c s scale scalar)
-  unfold TraceSafe
-  rw [source_body,List.append_assoc,traceSafeList_append]
-  refine ⟨entry_safe M c s bounds hb,?_⟩
-  intro next hnext
-  have heq : next=start.val := Option.some.inj (hnext.symm.trans start.property)
-  subst next
-  have ran : FP.Structural.step (engine M) (.forRange "_" 0 c.T 1 (parts c).body) start.val=some middle := by
-    simpa only [FP.Structural.step] using run
-  apply traceSafeList_cons_of_step (t:=middle) (executed:=ran)
-  · rw [stepSafe_unfold]
-    exact loop_safe M c s start.val scale 0 (by omega) (entry_context M c s scale scalar) bounds hb
-  · exact finish_safe M c s middle scale (ctx.final M c s middle scale) bounds hb
+  inline_lets =>
+    let start := entry M c s
+    obtain ⟨middle,run,ctx⟩ := loopExec M c s start.val scale 0 (by omega) (entry_context M c s scale scalar)
+    unfold TraceSafe
+    rw [source_body,List.append_assoc,traceSafeList_append]
+    refine ⟨entry_safe M c s bounds hb,?_⟩
+    intro next hnext
+    have heq : next=start.val := Option.some.inj (hnext.symm.trans start.property)
+    subst next
+    have ran : FP.Structural.step (engine M) (.forRange "_" 0 c.T 1 (parts c).body) start.val=some middle := by
+      simpa only [FP.Structural.step] using run
+    apply traceSafeList_cons_of_step (t:=middle) (executed:=ran)
+    · rw [stepSafe_unfold]
+      exact loop_safe M c s start.val scale 0 (by omega) (entry_context M c s scale scalar) bounds hb
+    · exact finish_safe M c s middle scale (ctx.final M c s middle scale) bounds hb
 
 #axiomsClean source_safe
 end

@@ -8,6 +8,10 @@ rev = "7577e5edd6892a3ec424ad165eed994f74d50109"
 subDir = "library"
 
 [[lean_lib]]
+name = "BenchmarkProofSupport"
+globs = ["bench.support.FP.+"]
+
+[[lean_lib]]
 name = "BugDetection"
 globs = ["bench.bug_detection.+"]
 

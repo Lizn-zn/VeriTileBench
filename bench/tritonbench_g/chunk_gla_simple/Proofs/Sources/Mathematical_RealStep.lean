@@ -2,6 +2,13 @@ import VeriTile.Triton
 import VeriTile.Triton.Semantics.BlockPadding
 import VeriTile.Meta.StatementAudit
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Sources.Mathematical_RealProgram
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.ChunkGlaSimple.Real
 open VeriTile.Triton
@@ -60,15 +67,7 @@ theorem load_bp_1d_ref (rg : RegionName) (s : BlockState) (name : RegName)
   · simp only [h, decide_false, if_false, BlockState.defaultCarrier, if_neg]
     rfl
 
-/-- Evaluation unfolding for the `≥` comparison op. -/
-theorem evalOp_ge_def {dtype : TileDType} {a b shape : TileShape}
-    (h : ComparableDType dtype) (bc : Broadcast a b shape)
-    (x : Op dtype a) (y : Op dtype b) (s : BlockState) :
-    evalOp (.ge h bc x y) s = (do
-      let vx ← evalOp x s
-      let vy ← evalOp y s
-      some (Tile.cop h.ge bc vx vy)) := by
-  simp [evalOp]
+alias evalOp_ge_def := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ge
 
 /-- **2D `makeBlockPtrDynOffsets` eval recipe.** Given the base / two offset ops
 evaluate to scalars, the block-pointer op evaluates to the constant tile holding
@@ -242,12 +241,7 @@ theorem accScale_op_eval (s : BlockState) (M Tt N : Nat) (sc : ℝ)
 
 /-! ## Matmul (dot) element primitives -/
 
-/-- A `WithBot ℝ` sum of `some`-valued cells is `some` of the real sum. -/
-theorem withBot_sum_some {N : Nat} (g : Fin N → ℝ) :
-    @Finset.sum (Fin N) (WithBot ℝ) _ Finset.univ (fun k => (some (g k) : WithBot ℝ))
-      = some (Finset.univ.sum g) := by
-  show (Finset.univ.sum fun k => ((g k : ℝ) : WithBot ℝ)) = ((Finset.univ.sum g : ℝ) : WithBot ℝ)
-  exact (WithBot.coe_sum Finset.univ g).symm
+alias withBot_sum_some := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some
 
 /-- **2D dot element lemma.** For all-`some` operand tiles `a : [M,K]`, `b : [K,N]`,
 the `(m, n)` cell of `dot a b` is `Σ_e a[m,e]·b[e,n]`. The generic matmul-readout
@@ -265,14 +259,7 @@ theorem dot2d_elem {M K N : Nat} (a : Tile .real [M, K]) (b : Tile .real [K, N])
       from Finset.sum_congr rfl (fun e _ => by rw [ha e, hb e]; rfl)]
   exact withBot_sum_some _
 
-/-- Scalar offset op `name * c` evaluates to `scalar (val * c)` given `name = val`. -/
-theorem mulConst_eval (s : BlockState) (name : RegName) (val c : Nat)
-    (hr : s.regs .nat [] name = some (Tile.scalar val)) :
-    evalOp (Op.mul .nat Broadcast.nil (Op.ref .nat [] name) (Op.constNat c)) s
-      = some (Tile.scalar (val * c)) := by
-  rw [evalOp_mul]
-  simp only [evalOp_ref, evalOp_constNat, hr, Option.bind_eq_bind, Option.bind_some]
-  rfl
+alias mulConst_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_constNat
 
 
 #guard_msgs (drop info) in

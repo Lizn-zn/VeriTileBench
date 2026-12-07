@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.FPInterValues
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.FPInter
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange range_values)
@@ -21,14 +22,15 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale 
     (initial current : State α) (ctx : Context c initial current) (ha : HasAcc (fun _ => zero M) current) :
     ∃ t, range (engine (withDot M D)) "i_k" 0 (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body current=some t ∧
       Context c initial t ∧ HasAcc (accumulated M D c scale initial) t := by
-  let I := fun (_ : Nat) (a : Index → α) (s : State α) => Context c initial s ∧ HasAcc a s
-  exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c scale initial)
-    I (fun a s => Context c initial s ∧ HasAcc a s) 0 (Geometry.ceilDiv c.K c.BK) 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D c scale initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : Index → α) (s : State α) => Context c initial s ∧ HasAcc a s
+    exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c scale initial)
+      I (fun a s => Context c initial s ∧ HasAcc a s) 0 (Geometry.ceilDiv c.K c.BK) 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D c scale initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 def finishExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ)
     (initial current : State α) (ctx : Context c initial current) (ha : HasAcc (accumulated M D c scale initial) current) :
@@ -94,29 +96,30 @@ theorem source_parts (c : Shape) (scale : ℝ) : (kernel c scale).surfaceBody = 
 theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c scale) s=some t ∧
       t.mem=(if enabled c s then written M D c scale s else s).mem := by
-  let start := entryExecution M D c scale s
-  have hs : run (engine (withDot M D)) (parts c scale).before (prologue M D c scale s).val=some start.val := by
-    simpa only [run_append,(prologue M D c scale s).property,Option.bind_some] using start.property
-  change ∃ t, run (engine (withDot M D)) (kernel c scale).surfaceBody s=some t ∧ _
-  rw [source_parts,run_append,(prologue M D c scale s).property]
-  simp only [Option.bind_some,run,step,outer_condition]
-  by_cases ht : rowStart c s<c.T
-  · simp only [ht,decide_true,↓reduceIte,inner_condition]
-    by_cases hl : s.pids 1%c.NC<s.pids 1/c.NC
-    · simp only [hl,decide_true,↓reduceIte,enabled,ht,and_self,ite_true]
-      obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
-        (entryContext M D c scale s).1 (entryContext M D c scale s).2
-      let finish := finishExecution M D c scale s mid hc ha
-      refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
-      have hloop : step (engine (withDot M D)) (.forRange "i_k" 0
-          (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body) start.val=some mid := by
-        simpa only [step] using hm
-      rw [List.append_assoc,run_append,hs]
-      simp only [Option.bind_some,List.singleton_append,run,hloop,bind,finish.property,↓reduceIte]
-    · simp only [hl,decide_false,Bool.false_eq_true,↓reduceIte,enabled,ht,true_and,ite_false,bind,Option.bind_some]
+  inline_lets =>
+    let start := entryExecution M D c scale s
+    have hs : run (engine (withDot M D)) (parts c scale).before (prologue M D c scale s).val=some start.val := by
+      simpa only [run_append,(prologue M D c scale s).property,Option.bind_some] using start.property
+    change ∃ t, run (engine (withDot M D)) (kernel c scale).surfaceBody s=some t ∧ _
+    rw [source_parts,run_append,(prologue M D c scale s).property]
+    simp only [Option.bind_some,run,step,outer_condition]
+    by_cases ht : rowStart c s<c.T
+    · simp only [ht,decide_true,↓reduceIte,inner_condition]
+      by_cases hl : s.pids 1%c.NC<s.pids 1/c.NC
+      · simp only [hl,decide_true,↓reduceIte,enabled,ht,and_self,ite_true]
+        obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
+          (entryContext M D c scale s).1 (entryContext M D c scale s).2
+        let finish := finishExecution M D c scale s mid hc ha
+        refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
+        have hloop : step (engine (withDot M D)) (.forRange "i_k" 0
+            (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body) start.val=some mid := by
+          simpa only [step] using hm
+        rw [List.append_assoc,run_append,hs]
+        simp only [Option.bind_some,List.singleton_append,run,hloop,bind,finish.property,↓reduceIte]
+      · simp only [hl,decide_false,Bool.false_eq_true,↓reduceIte,enabled,ht,true_and,ite_false,bind,Option.bind_some]
+        exact ⟨(prologue M D c scale s).val,rfl,by simp [prologue]⟩
+    · simp only [ht,decide_false,Bool.false_eq_true,↓reduceIte,enabled,false_and,ite_false,bind,Option.bind_some]
       exact ⟨(prologue M D c scale s).val,rfl,by simp [prologue]⟩
-  · simp only [ht,decide_false,Bool.false_eq_true,↓reduceIte,enabled,false_and,ite_false,bind,Option.bind_some]
-    exact ⟨(prologue M D c scale s).val,rfl,by simp [prologue]⟩
 
 theorem readback (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ) (s : State α) (i : Index)
     (hi : active c s i)

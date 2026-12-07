@@ -1,5 +1,6 @@
 import bench.tritonbench_g.cross_entropy1.Proofs.BackwardReads
 import bench.tritonbench_g.cross_entropy1.Proofs.RealHost
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.CrossEntropy1.Source
 open VeriTile.Triton
@@ -54,31 +55,32 @@ theorem backward_graph_values {α σ : Type} [Inhabited α] (obs : Observations 
     ∀ row, row<b.rows → ∀ col, col<b.cols → value obs final output (row*b.cols+col)=
       gradientScalar M b.parameters (targets row) (value obs initial c.logits (row*b.cols+col))
         (lses row) (value obs initial callerUpstream row) col := by
-  have returned := backward_return_values obs rt lib k dtype
-  intro row hr col hc
-  have bound : row*b.cols+col<output.numel := by
-    simp only [Tensor.numel,k.outputShape,b.shape,List.prod_cons,List.prod_nil,Nat.mul_one]
-    have product := Nat.mul_le_mul_right b.cols (Nat.succ_le_of_lt hr)
-    simp only [Nat.succ_mul] at product
-    omega
-  rw [returned.2 _ bound]
-  have coordinates := RealHost.block_coordinates b.cols col row hc
-  simp only [BackwardKernelData.gradientValues,coordinates.1,coordinates.2]
-  have positive : 0<b.parameters.block := Nat.pos_of_ne_zero b.nonzero
-  let block := col/b.parameters.block
-  let lane : Fin b.parameters.block := ⟨col%b.parameters.block,Nat.mod_lt col positive⟩
-  have columnEq : column b.parameters block lane.val=col := by
-    simpa only [column,block,lane,Nat.mul_comm b.parameters.block] using Nat.div_add_mod col b.parameters.block
-  have lseBound : row<c.lse.numel := by simpa [Tensor.numel,savedLSE.shapeEq] using hr
-  have lseRead := (backward_lse_read obs k
-    ⟨savedLSE.shapeEq,savedLSE.dtype,savedLSE.live,fun _ _ => rfl⟩ lseDense row hr).trans (savedLSE.values row lseBound)
-  have source := gradient_scalar_source M b.parameters k.launch.ready.memory row block lane
-    (by simpa only [columnEq] using hc) (targets row) (value obs initial c.logits (row*b.cols+col))
-    (lses row) (value obs initial callerUpstream row)
-    (backward_label_read obs ints k targets savedLabels labelsDense row hr)
-    (by simpa only [columnEq] using backward_logit_read obs k ctx layout row col hr hc)
-    lseRead (backward_upstream_read obs k upstreamShape upstreamDtype row hr)
-  simpa only [columnEq] using source
+  inline_lets =>
+    have returned := backward_return_values obs rt lib k dtype
+    intro row hr col hc
+    have bound : row*b.cols+col<output.numel := by
+      simp only [Tensor.numel,k.outputShape,b.shape,List.prod_cons,List.prod_nil,Nat.mul_one]
+      have product := Nat.mul_le_mul_right b.cols (Nat.succ_le_of_lt hr)
+      simp only [Nat.succ_mul] at product
+      omega
+    rw [returned.2 _ bound]
+    have coordinates := RealHost.block_coordinates b.cols col row hc
+    simp only [BackwardKernelData.gradientValues,coordinates.1,coordinates.2]
+    have positive : 0<b.parameters.block := Nat.pos_of_ne_zero b.nonzero
+    let block := col/b.parameters.block
+    let lane : Fin b.parameters.block := ⟨col%b.parameters.block,Nat.mod_lt col positive⟩
+    have columnEq : column b.parameters block lane.val=col := by
+      simpa only [column,block,lane,Nat.mul_comm b.parameters.block] using Nat.div_add_mod col b.parameters.block
+    have lseBound : row<c.lse.numel := by simpa [Tensor.numel,savedLSE.shapeEq] using hr
+    have lseRead := (backward_lse_read obs k
+      ⟨savedLSE.shapeEq,savedLSE.dtype,savedLSE.live,fun _ _ => rfl⟩ lseDense row hr).trans (savedLSE.values row lseBound)
+    have source := gradient_scalar_source M b.parameters k.launch.ready.memory row block lane
+      (by simpa only [columnEq] using hc) (targets row) (value obs initial c.logits (row*b.cols+col))
+      (lses row) (value obs initial callerUpstream row)
+      (backward_label_read obs ints k targets savedLabels labelsDense row hr)
+      (by simpa only [columnEq] using backward_logit_read obs k ctx layout row col hr hc)
+      lseRead (backward_upstream_read obs k upstreamShape upstreamDtype row hr)
+    simpa only [columnEq] using source
 
 #axiomsClean backward_graph_values
 #guard_msgs (drop info) in

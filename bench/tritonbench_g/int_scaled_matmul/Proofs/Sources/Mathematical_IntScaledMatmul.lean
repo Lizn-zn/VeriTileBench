@@ -1,5 +1,12 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-!
 # Complete execution of the two int_scaled_matmul source programs
@@ -66,9 +73,7 @@ kernel 1, `.real` for kernel 2). -/
 
 section SharedRecipes
 
-private theorem is_constInt_eval (n : Int) (t : BlockState) :
-    evalOp (Op.constInt n) t = some (Tile.scalar n) := by
-  simp [evalOp]
+private alias is_constInt_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_constInt
 
 private theorem is_full_eval {dtype : TileDType} (sh : TileShape) (e : Op dtype [])
     (t : BlockState) (v : Tile dtype []) (hv : evalOp e t = some v) :
@@ -77,119 +82,30 @@ private theorem is_full_eval {dtype : TileDType} (sh : TileShape) (e : Op dtype 
   rw [evalOp_full, hv]
   rfl
 
-private theorem is_mod_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .nat a) (y : Op .nat b) (t : BlockState)
-    (vx : Tile .nat a) (vy : Tile .nat b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mod IntegralDType.nat bc x y) t
-      = some (Tile.bop (IntegralDType.mod IntegralDType.nat) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias is_mod_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mod_nat
 
-private theorem is_floorDiv_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .nat a) (y : Op .nat b) (t : BlockState)
-    (vx : Tile .nat a) (vy : Tile .nat b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.floorDiv IntegralDType.nat bc x y) t
-      = some (Tile.bop (IntegralDType.floorDiv IntegralDType.nat) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias is_floorDiv_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_floorDiv_nat
 
-private theorem is_divTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.div h bc x y) t = some (Tile.bop h.div bc vx vy) := by
-  rw [evalOp_div, hx, hy]
-  rfl
+private alias is_divTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_div_of_eval
 
-private theorem is_ltTile_eval {dtype : TileDType} (h : ComparableDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.lt h bc x y) t = some (Tile.cop h.lt bc vx vy) := by
-  rw [evalOp_lt, hx, hy]
-  rfl
+private alias is_ltTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_lt_of_eval
 
-private theorem is_where_eval {dtype : TileDType} {sh : TileShape}
-    (c : Op .bool sh) (x y : Op dtype sh) (t : BlockState)
-    (vc : Tile .bool sh) (vx vy : Tile dtype sh)
-    (hc : evalOp c t = some vc) (hx : evalOp x t = some vx)
-    (hy : evalOp y t = some vy) :
-    evalOp (Op.where c x y) t = some (Tile.select vc vx vy) := by
-  rw [evalOp_where, hc, hx, hy]
-  rfl
+private alias is_where_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_where_of_eval
 
-private theorem is_ptrAdd_eval {a b : TileShape} {out : TileShape}
-    (bc : Broadcast a b out)
-    (pnm : RegName) (t : BlockState) (pt : Tile .ptr a) (off : Op .nat b)
-    (ov : Tile .nat b)
-    (hp : t.regs .ptr a pnm = some pt) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ref .ptr a pnm) off) t
-      = some (Tile.ptrAdd bc pt ov) := by
-  simp only [evalOp, evalOp_ref, hp, ho]
-  rfl
+private alias is_ptrAdd_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ptrAdd_ref
 
-private theorem is_ptrAddBase_eval {d : TileDType} {b out : TileShape}
-    (bc : Broadcast [] b out) (rg : Region d) (t : BlockState)
-    (off : Op .nat b) (ov : Tile .nat b) (ho : evalOp off t = some ov) :
-    evalOp (Op.ptrAdd bc (Op.ptrBase rg) off) t
-      = some (Tile.ptrAdd bc (Tile.scalar ((Region.cast rg : RegionName), 0)) ov) := by
-  simp only [evalOp, ho]
-  rfl
+private alias is_ptrAddBase_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_ptrAdd_base
 
-private theorem is_mulTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.mul h bc x y) t = some (Tile.bop h.mul bc vx vy) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
+private alias is_mulTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_of_eval
 
-private theorem is_addTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.add h bc x y) t = some (Tile.bop h.add bc vx vy) := by
-  rw [evalOp_add, hx, hy]
-  rfl
+private alias is_addTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_add_of_eval
 
-private theorem is_subTile_eval {dtype : TileDType} (h : NumericDType dtype)
-    {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op dtype a) (y : Op dtype b) (t : BlockState)
-    (vx : Tile dtype a) (vy : Tile dtype b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.sub h bc x y) t = some (Tile.bop h.sub bc vx vy) := by
-  rw [evalOp_sub, hx, hy]
-  rfl
+private alias is_subTile_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_sub_of_eval
 
-private theorem is_expandDim_eval {dtype : TileDType} {sh : TileShape}
-    (ax : Fin (sh.length + 1)) (x : Op dtype sh) (t : BlockState)
-    (v : Tile dtype sh) (hv : evalOp x t = some v) :
-    evalOp (Op.expandDim ax x) t = some (Tile.expandDim ax v) := by
-  rw [evalOp_expandDim, hv]
-  rfl
+private alias is_expandDim_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_expandDim_of_eval
 
-private theorem is_boolAnd_eval {a b out : TileShape} (bc : Broadcast a b out)
-    (x : Op .bool a) (y : Op .bool b) (t : BlockState)
-    (vx : Tile .bool a) (vy : Tile .bool b)
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.boolAnd bc x y) t
-      = some (Tile.bop (fun u v : Bool => u && v) bc vx vy) := by
-  simp only [evalOp, hx, hy]
-  rfl
+private alias is_boolAnd_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_boolAnd
 
-private theorem is_remap_eval {dtype : TileDType} {sh : TileShape}
-    (outShape : TileShape) (map : TileIndex outShape → TileIndex sh)
-    (x : Op dtype sh) (t : BlockState) (v : Tile dtype sh)
-    (hv : evalOp x t = some v) :
-    evalOp (Op.remap outShape map x) t = some (Tile.remap map v) := by
-  simp only [evalOp, hv]
-  rfl
 
 private theorem is_intToReal_eval {sh : TileShape} (x : Op .int sh)
     (t : BlockState) (v : Tile .int sh) (hv : evalOp x t = some v) :
@@ -197,41 +113,11 @@ private theorem is_intToReal_eval {sh : TileShape} (x : Op .int sh)
   simp only [evalOp, hv]
   rfl
 
-/-- `tl.dot` on the `.int` channel at rank 2. `erw`, not `rw`: the operand
-shapes are `[] ++ [M, K]`, which does not unfold at reducible transparency. -/
-private theorem is_dotInt_eval {M K N : Nat} (x : Op .int [M, K])
-    (y : Op .int [K, N]) (t : BlockState)
-    (vx : Tile .int [M, K]) (vy : Tile .int [K, N])
-    (hx : evalOp x t = some vx) (hy : evalOp y t = some vy) :
-    evalOp (Op.dotInt (batch := []) x y) t = some (Tile.dotInt [] vx vy) := by
-  erw [evalOp_dotInt, hx, hy]
-  rfl
+private alias is_dotInt_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_dotInt_of_eval
 
-/-- A masked-with-`other` `.ptr` load, fully general. -/
-private theorem is_load_ptr_maskOther {dtype : TileDType} {sh : TileShape}
-    (nm : RegName) (maskOp : Op .bool sh) (otherOp : Op dtype sh)
-    (t : BlockState) (pt : Tile .ptr sh) (masks : Tile .bool sh)
-    (others : Tile dtype sh)
-    (hp : t.regs .ptr sh nm = some pt)
-    (hm : evalOp maskOp t = some masks)
-    (ho : evalOp otherOp t = some others) :
-    evalOp (Op.load dtype (MemAccess.ptr (Op.ref .ptr sh nm))
-        (MaskOpt.maskOther maskOp otherOp)) t
-      = some (⟨fun i => if masks.data i
-            then t.readMemValue dtype (pt.data i).1 (pt.data i).2
-            else others.data i⟩ : Tile dtype sh) := by
-  simp only [evalOp, evalOp_ref, hp, hm, ho]
-  rfl
+private alias is_load_ptr_maskOther := VeriTile.Bench.Lemmas.TritonDSL.evalOp_load_ptr_mask_other
 
-/-- An unmasked `.ptr` load: every lane reads memory. -/
-private theorem is_load_ptr_plain {dtype : TileDType} {sh : TileShape}
-    (nm : RegName) (t : BlockState) (pt : Tile .ptr sh)
-    (hp : t.regs .ptr sh nm = some pt) :
-    evalOp (Op.load dtype (MemAccess.ptr (Op.ref .ptr sh nm)) MaskOpt.none) t
-      = some (⟨fun i => t.readMemValue dtype (pt.data i).1 (pt.data i).2⟩
-          : Tile dtype sh) := by
-  simp only [evalOp, evalOp_ref, hp]
-  rfl
+private alias is_load_ptr_plain := VeriTile.Bench.Lemmas.TritonDSL.evalOp_load_ptr
 
 private theorem is_broadcastInt_eval (sh : TileShape) (t : BlockState) :
     evalOp ((Op.constInt (0 : Int)).broadcast sh) t
@@ -241,12 +127,7 @@ private theorem is_broadcastInt_eval (sh : TileShape) (t : BlockState) :
 
 /-! ### `nat` scalar shapes -/
 
-private theorem is_mulScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
-    (hx : evalOp x t = some (Tile.scalar u))
-    (hy : evalOp y t = some (Tile.scalar v)) :
-    evalOp (Op.mul .nat Broadcast.nil x y) t = some (Tile.scalar (u * v)) := by
-  rw [evalOp_mul, hx, hy]
-  rfl
+private alias is_mulScalarNat_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_mul_scalar_nat
 
 private theorem is_addScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
     (hx : evalOp x t = some (Tile.scalar u))
@@ -255,12 +136,7 @@ private theorem is_addScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : 
   rw [evalOp_add, hx, hy]
   rfl
 
-private theorem is_subScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
-    (hx : evalOp x t = some (Tile.scalar u))
-    (hy : evalOp y t = some (Tile.scalar v)) :
-    evalOp (Op.sub .nat Broadcast.nil x y) t = some (Tile.scalar (u - v)) := by
-  rw [evalOp_sub, hx, hy]
-  rfl
+private alias is_subScalarNat_eval := VeriTile.Bench.Lemmas.TritonDSL.evalOp_sub_scalar_nat
 
 private theorem is_divScalarNat_eval (x y : Op .nat []) (t : BlockState) (u v : Nat)
     (hx : evalOp x t = some (Tile.scalar u))
@@ -311,17 +187,9 @@ private theorem is_mulRef_eval (t : BlockState) (nm : RegName) (val c : Nat)
   simp only [evalOp_ref, evalOp_constNat, hr, Option.bind_eq_bind, Option.bind_some]
   rfl
 
-/-- `min` is spelled as a `tl.where` by the DSL. -/
-private theorem is_min_as_where (u v : Nat) :
-    (if u < v then u else v) = min u v := by
-  rcases Nat.lt_or_ge u v with h | h
-  · rw [if_pos h]; omega
-  · rw [if_neg (by omega)]; omega
+private alias is_min_as_where := VeriTile.Bench.Lemmas.IntCast.ite_lt_eq_min
 
-/-- `setReg` leaves memory alone, at **function** level. -/
-private theorem is_setReg_mem {dtype : TileDType} {sh : TileShape}
-    (s : BlockState) (nm : RegName) (v : Tile dtype sh) :
-    (s.setReg nm dtype sh v).mem = s.mem := rfl
+private alias is_setReg_mem := VeriTile.Bench.Lemmas.TritonDSL.setReg_mem
 
 /-- `tl.cdiv` (`Op.div` over `(X + BX - 1)`). -/
 private theorem is_cdiv_eval (t : BlockState) (X BX : Nat) :
@@ -362,20 +230,9 @@ private theorem is_ifThenElse_step (cond : Bool) (tb eb : List Stmt)
 
 /-! ### `MemCell`-level scatter machinery -/
 
-private theorem is_writeMemTyped_mem_other {dtype : TileDType} (s : BlockState)
-    (rg : RegionName) (a : Nat) (v : TileCarrier dtype) (ρ : RegionName) (o : Nat)
-    (h : ¬(rg = ρ ∧ a = o)) :
-    (s.writeMemTyped dtype rg a v).mem ρ o = s.mem ρ o := by
-  cases dtype <;>
-    · show (if ρ = rg ∧ o = a then _ else s.mem ρ o) = s.mem ρ o
-      rw [if_neg (fun hc => h ⟨hc.1.symm, hc.2.symm⟩)]
+private alias is_writeMemTyped_mem_other := VeriTile.Bench.Lemmas.TritonDSL.writeMemTyped_mem_other
 
-private theorem is_writeMemTyped_int_mem_self (s : BlockState)
-    (rg : RegionName) (a : Nat) (v : Int) :
-    (s.writeMemTyped .int rg a v).mem rg a = MemCell.of .int v := by
-  show (if rg = rg ∧ a = a then MemCell.of .int v else s.mem rg a)
-    = MemCell.of .int v
-  rw [if_pos ⟨rfl, rfl⟩]
+private alias is_writeMemTyped_int_mem_self := VeriTile.Bench.Lemmas.TritonDSL.writeMemTyped_int_mem_self
 
 private theorem is_writeMemTyped_real_mem_self (s : BlockState)
     (rg : RegionName) (a : Nat) (v : TileCarrier .real) :
@@ -1345,7 +1202,7 @@ private theorem sm_aMask_eval (t : BlockState) (BM BK kv : Nat)
           (Op.expandDim ⟨0, by simp⟩ (Op.ref .nat [BK] "rk"))
           (Op.ref .nat [] "k"))) t
       = some (⟨fun idx => decide (idx.2.1.val < kv)⟩ : Tile .bool [BM, BK]) := by
-  rw [is_remap_eval _ _ _ t _
+  rw [VeriTile.Bench.Lemmas.TritonDSL.evalOp_remap _ _ t _
     (is_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
       (is_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
       (by rw [evalOp_ref]; exact hkk))]
@@ -1367,7 +1224,7 @@ private theorem sm_bMask_eval (t : BlockState) (BK BN kv : Nat)
           (Op.expandDim ⟨1, by simp⟩ (Op.ref .nat [BK] "rk"))
           (Op.ref .nat [] "k"))) t
       = some (⟨fun idx => decide (idx.1.val < kv)⟩ : Tile .bool [BK, BN]) := by
-  rw [is_remap_eval _ _ _ t _
+  rw [VeriTile.Bench.Lemmas.TritonDSL.evalOp_remap _ _ t _
     (is_ltTile_eval ComparableDType.nat Broadcast.scalarR _ _ t _ _
       (is_expandDim_eval _ _ t _ (by rw [evalOp_ref]; exact hk))
       (by rw [evalOp_ref]; exact hkk))]
@@ -1723,7 +1580,7 @@ private theorem sm_s1Load_eq (s0 : BlockState) (s1_ptr : RegionName)
     (Tile.remap ((Broadcast.consSame (Broadcast.consL Broadcast.nil)).leftIndex)
       (smIdxMTile BM pm))
     (smMaskTile M N BM BN pm pn)
-    (is_remap_eval _ _ _ t _ (by rw [evalOp_ref]; exact him)) (by
+    (VeriTile.Bench.Lemmas.TritonDSL.evalOp_remap _ _ t _ (by rw [evalOp_ref]; exact him)) (by
       rw [evalOp_ref]; exact hmk)]
   refine congrArg some ?_
   apply Tile.ext

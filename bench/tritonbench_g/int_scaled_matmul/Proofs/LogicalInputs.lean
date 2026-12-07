@@ -40,10 +40,10 @@ theorem scalar_inputs (read : Read) (scaled : Bool) (a b c scale : TensorBinding
   have mb := member_b scaled a.metadata b.metadata c.metadata scale.metadata
   have ia : r*columns a.metadata+k<a.metadata.numel := by
     rw [matrix_numel a.metadata (h.ranks _ ma)]
-    exact linear_bound _ _ _ _ hr hk
+    exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk
   have ib : k*columns b.metadata+col<b.metadata.numel := by
     rw [matrix_numel b.metadata (h.ranks _ mb),←h.shapes.1]
-    exact linear_bound _ _ _ _ hk hc
+    exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk hc
   constructor
   · rw [bound.left _ ia]
     exact direct_int8 read a la (h.contiguous _ ma) (h.resolved _ ma) _ ia

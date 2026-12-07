@@ -1,5 +1,6 @@
 import bench.tritonbench_g.cross_entropy1.Proofs.BackwardBuffers
 import bench.tritonbench_g.cross_entropy1.Proofs.ForwardArrays
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.CrossEntropy1.Host
 open VeriTile.Triton FP.Structural Source
@@ -79,31 +80,32 @@ theorem backward_work_values {α σ : Type} [Inhabited α] (obs : Observations �
     {e : BackwardData M rt c callerUpstream output initial final} (k : BackwardKernelData obs objects e)
     (dtype : c.logits.dtype="torch.float32") :
     ∀ i, i<e.work.numel → value obs e.computed e.work i=k.gradientValues i := by
-  intro i hi
-  have shape := k.work.buffer.shape.trans e.shape
-  have size : e.work.numel=e.rows*e.cols := by simp [Tensor.numel,shape]
-  have slot := flattened_slot e.rows e.cols i (by simpa [size] using hi)
-  have positive : 0<e.parameters.block := Nat.pos_of_ne_zero e.nonzero
-  let col := i%e.cols
-  let block := col/e.parameters.block
-  let lane : Fin e.parameters.block := ⟨col%e.parameters.block,Nat.mod_lt col positive⟩
-  have columnEq : column e.parameters block lane.val=col := by
-    simpa only [column,block,lane,Nat.mul_comm e.parameters.block] using Nat.div_add_mod col e.parameters.block
-  have coverage := Math.blocks_cover e.cols e.parameters.block positive
-  have blockBound : block<e.count := by
-    apply (Nat.div_lt_iff_lt_mul positive).mpr
-    exact lt_of_lt_of_le slot.1 coverage
-  have result := Grid.backward_output M e.parameters k.launch.ready.memory e.count (i/e.cols,block)
-    ((Grid.task_mem _ _ _).mpr ⟨slot.2.1,blockBound⟩) k.separation lane (by simpa only [columnEq] using slot.1)
-  have exit := lib.exit _ _ _ k.launch.exitCall
-  have stored := (exit.memory e.parameters.gradient (gradientAddress e.parameters (i/e.cols) col) k.workLive).trans
-    (by simpa only [columnEq] using result)
-  have coordinate := k.work.layout e.rows e.cols shape (i/e.cols) col slot.2.1 slot.1
-  rw [slot.2.2] at coordinate
-  simp only [value,k.work.buffer.notNeg,Bool.false_eq_true,↓reduceIte,coordinate]
-  change (e.computed.memory e.parameters.gradient (gradientAddress e.parameters (i/e.cols) col)).read .real=_
-  rw [stored,Source.Cell.read_same]
-  rfl
+  inline_lets =>
+    intro i hi
+    have shape := k.work.buffer.shape.trans e.shape
+    have size : e.work.numel=e.rows*e.cols := by simp [Tensor.numel,shape]
+    have slot := flattened_slot e.rows e.cols i (by simpa [size] using hi)
+    have positive : 0<e.parameters.block := Nat.pos_of_ne_zero e.nonzero
+    let col := i%e.cols
+    let block := col/e.parameters.block
+    let lane : Fin e.parameters.block := ⟨col%e.parameters.block,Nat.mod_lt col positive⟩
+    have columnEq : column e.parameters block lane.val=col := by
+      simpa only [column,block,lane,Nat.mul_comm e.parameters.block] using Nat.div_add_mod col e.parameters.block
+    have coverage := Math.blocks_cover e.cols e.parameters.block positive
+    have blockBound : block<e.count := by
+      apply (Nat.div_lt_iff_lt_mul positive).mpr
+      exact lt_of_lt_of_le slot.1 coverage
+    have result := Grid.backward_output M e.parameters k.launch.ready.memory e.count (i/e.cols,block)
+      ((Grid.task_mem _ _ _).mpr ⟨slot.2.1,blockBound⟩) k.separation lane (by simpa only [columnEq] using slot.1)
+    have exit := lib.exit _ _ _ k.launch.exitCall
+    have stored := (exit.memory e.parameters.gradient (gradientAddress e.parameters (i/e.cols) col) k.workLive).trans
+      (by simpa only [columnEq] using result)
+    have coordinate := k.work.layout e.rows e.cols shape (i/e.cols) col slot.2.1 slot.1
+    rw [slot.2.2] at coordinate
+    simp only [value,k.work.buffer.notNeg,Bool.false_eq_true,↓reduceIte,coordinate]
+    change (e.computed.memory e.parameters.gradient (gradientAddress e.parameters (i/e.cols) col)).read .real=_
+    rw [stored,Source.Cell.read_same]
+    rfl
 
 /-- Return the first allocated object, or the original saved in-place view.
 When a work tensor is distinct, the copy contract transfers logical values,

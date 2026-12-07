@@ -36,6 +36,6 @@ def CompilerBinding (p : Parameters) (storage : TensorStorage p)
       (fun r=>if pl.base r%16=0 then 16 else 0))=pointerClasses profile ∧
      (dynamicValues p).map argumentClass=integerClasses profile)
 
-theorem saved_resource_fit : (131076:Nat)≤163840 := by decide
+alias saved_resource_fit := VeriTile.Bench.Lemmas.Numerics.shared_memory_fit_131076
 #specNonCircular CompilerBinding avoiding [invoke,runPrograms,VeriTile.Triton.FP.Structural.exec]
 end VeriTile.Bench.Repairs.AttentionForwardTriton.Whole

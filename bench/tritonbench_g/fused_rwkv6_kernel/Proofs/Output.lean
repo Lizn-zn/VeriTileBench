@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.Loop
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.Source
 open VeriTile Triton FP.Structural FP.ProfiledRewrite FusedRwkv6Kernel
@@ -86,15 +87,16 @@ theorem source_memory (M : Algebra α) (c : Shape) (s : State α) (scale : α)
     (hs : s.regs .real [] "scale"=some (fun _ => scale)) :
     ∃ t, FP.Structural.exec (engine M) (kernel c) s=some t ∧
       t.mem=finalMemory M c s scale := by
-  let start:=entry M c s
-  obtain ⟨mid,hm,hc⟩:=loopExec M c s start.val scale 0 (by omega) (entry_context M c s scale hs)
-  let done:=finishExec M c s mid scale (hc.final M c s mid scale)
-  refine ⟨done.val,?_,finish_memory M c s mid scale _⟩
-  have hl : FP.Structural.step (engine M) (.forRange "_" 0 c.T 1 (parts c).body)
-      start.val=some mid := by simpa only [FP.Structural.step] using hm
-  change run (engine M) (kernel c).surfaceBody s=some done.val
-  rw [source_body,List.append_assoc,run_append,start.property]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,done.property]
+  inline_lets =>
+    let start:=entry M c s
+    obtain ⟨mid,hm,hc⟩:=loopExec M c s start.val scale 0 (by omega) (entry_context M c s scale hs)
+    let done:=finishExec M c s mid scale (hc.final M c s mid scale)
+    refine ⟨done.val,?_,finish_memory M c s mid scale _⟩
+    have hl : FP.Structural.step (engine M) (.forRange "_" 0 c.T 1 (parts c).body)
+        start.val=some mid := by simpa only [FP.Structural.step] using hm
+    change run (engine M) (kernel c).surfaceBody s=some done.val
+    rw [source_body,List.append_assoc,run_append,start.property]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,done.property]
 
 #axiomsClean finish_noninterference
 #axiomsClean source_memory

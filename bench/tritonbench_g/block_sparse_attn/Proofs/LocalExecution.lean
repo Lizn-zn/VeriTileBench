@@ -1,4 +1,5 @@
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.Execution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BlockSparseAttn.KernelOnly
 open VeriTile.Triton FP.Structural
@@ -91,18 +92,19 @@ theorem visitExecution_local {α : Type} [Inhabited α] (a : Arithmetic α) (nat
     ∃ final, run a.model (loopBody native p)
       (current.setReg "col_idx_idx" .int [] (fun _ => slot))=some final ∧
       Runtime a p initial (update a native p initial (csrColumn p initial slot) carry) final := by
-  let start := visitPrefixExecution_local a p initial current carry slot h integers
-  have hi : ChannelInvariant a p initial carry (csrColumn p initial slot)
-      (scoreAccumulation a native p initial (csrColumn p initial slot) 0) start.val :=
-    visitPrefixInvariant_local a p initial current carry slot h integers
-  obtain ⟨mid,hm,hmi⟩ := channelLoopExecution a native p initial start.val carry
-    (csrColumn p initial slot) 0 (by omega) hi
-  let finish := visitSuffixExecution a native p initial mid carry (csrColumn p initial slot) hmi
-  have hloop : run a.model [.forLoop "score_block" p.blocks (channelBody native p)] start.val=some mid := by
-    simp [run,FP.Structural.step,hm]
-  refine ⟨finish.val,?_,visitSuffixInvariant a native p initial mid carry (csrColumn p initial slot) hmi⟩
-  rw [loopBody_partition,run_append,run_append,start.property]
-  simp only [Option.bind_some,hloop,finish.property]
+  inline_lets =>
+    let start := visitPrefixExecution_local a p initial current carry slot h integers
+    have hi : ChannelInvariant a p initial carry (csrColumn p initial slot)
+        (scoreAccumulation a native p initial (csrColumn p initial slot) 0) start.val :=
+      visitPrefixInvariant_local a p initial current carry slot h integers
+    obtain ⟨mid,hm,hmi⟩ := channelLoopExecution a native p initial start.val carry
+      (csrColumn p initial slot) 0 (by omega) hi
+    let finish := visitSuffixExecution a native p initial mid carry (csrColumn p initial slot) hmi
+    have hloop : run a.model [.forLoop "score_block" p.blocks (channelBody native p)] start.val=some mid := by
+      simp [run,FP.Structural.step,hm]
+    refine ⟨finish.val,?_,visitSuffixInvariant a native p initial mid carry (csrColumn p initial slot) hmi⟩
+    rw [loopBody_partition,run_append,run_append,start.property]
+    simp only [Option.bind_some,hloop,finish.property]
 
 theorem outerLoopExecution_local {α : Type} [Inhabited α] (a : Arithmetic α) (native : Bool)
     (p : Parameters) (initial current : State (Replicas α))
@@ -155,20 +157,21 @@ theorem complete_local {α : Type} [Inhabited α] (a : Arithmetic α) (native : 
     (p : Parameters) (initial : State (Replicas α)) (integers : ReadInt32 p initial) :
     ∃ final, execution a native p initial=some final ∧
       final.mem=outputMemory p initial (output a native p initial) := by
-  let start := prefixExecution_local a.model p (bindScale (broadcast (a.argument p.scale)) initial) integers.rows
-  have hi : Runtime a p initial (accumulation a native p initial 0) start.val :=
-    initialRuntime_local a p initial integers.rows
-  obtain ⟨mid,hm,hmi⟩ := outerLoopExecution_local a native p initial start.val 0 (by omega) hi integers.columns
-  let finish := epilogueExecution a p initial mid
-    (accumulation a native p initial (visitCount p initial)) hmi
-  have loopRun : run a.model
-      [.forRangeInt "col_idx_idx" (.ref .int [] "start_l")
-        (.ref .int [] "end_l") (.constNat 1) (loopBody native p)] start.val=some mid := by
-    simpa [run,FP.Structural.step,evalOp_unfold,hi.first,hi.last] using hm
-  refine ⟨finish.val,?_,epilogueMemory a p initial mid _ hmi⟩
-  unfold execution
-  rw [execution_partition,run_append,run_append,start.property]
-  simp only [Option.bind_some,loopRun,finish.property]
+  inline_lets =>
+    let start := prefixExecution_local a.model p (bindScale (broadcast (a.argument p.scale)) initial) integers.rows
+    have hi : Runtime a p initial (accumulation a native p initial 0) start.val :=
+      initialRuntime_local a p initial integers.rows
+    obtain ⟨mid,hm,hmi⟩ := outerLoopExecution_local a native p initial start.val 0 (by omega) hi integers.columns
+    let finish := epilogueExecution a p initial mid
+      (accumulation a native p initial (visitCount p initial)) hmi
+    have loopRun : run a.model
+        [.forRangeInt "col_idx_idx" (.ref .int [] "start_l")
+          (.ref .int [] "end_l") (.constNat 1) (loopBody native p)] start.val=some mid := by
+      simpa [run,FP.Structural.step,evalOp_unfold,hi.first,hi.last] using hm
+    refine ⟨finish.val,?_,epilogueMemory a p initial mid _ hmi⟩
+    unfold execution
+    rw [execution_partition,run_append,run_append,start.property]
+    simp only [Option.bind_some,loopRun,finish.property]
 
 theorem Int32Memory.toReadInt32 {α : Type} [Inhabited α]
     (p : Parameters) (s : State α) (h : Int32Memory s) : ReadInt32 p s := by

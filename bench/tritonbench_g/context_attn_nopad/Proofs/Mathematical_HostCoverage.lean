@@ -1,4 +1,5 @@
 import bench.tritonbench_g.context_attn_nopad.Proofs.Mathematical_HostFormula
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.ContextAttnNopad.Host
 open VeriTile.Triton Formula Program
@@ -33,15 +34,16 @@ theorem covered (hm : Memory c r A s) (b h t d : Nat) (hb : b < c.batches)
       (c.launch idx).batch = b ∧ (c.launch idx).head = h ∧
       queryRow c.layout (c.launch idx) i.1.val = t ∧ i.2.1.val = d ∧
       RealIO.active c.layout (c.launch idx) (inputs s r) i := by
-  have hblock : t / 128 < c.blocks := by omega
-  let idx := c.index b h (t/128) hb hh hblock
-  let i : RealIO.Lane c.layout := (⟨t%128, Nat.mod_lt _ (by decide)⟩, ⟨d, hd⟩, PUnit.unit)
-  have htime : queryRow c.layout (c.launch idx) i.1.val = t := by
-    simp only [idx, index_launch, queryRow, Call.layout, i]
-    omega
-  refine ⟨idx, i, rfl, rfl, htime, rfl, ?_⟩
-  apply (active_iff hm idx i).mpr
-  simpa only [htime] using ht
+  inline_lets =>
+    have hblock : t / 128 < c.blocks := by omega
+    let idx := c.index b h (t/128) hb hh hblock
+    let i : RealIO.Lane c.layout := (⟨t%128, Nat.mod_lt _ (by decide)⟩, ⟨d, hd⟩, PUnit.unit)
+    have htime : queryRow c.layout (c.launch idx) i.1.val = t := by
+      simp only [idx, index_launch, queryRow, Call.layout, i]
+      omega
+    refine ⟨idx, i, rfl, rfl, htime, rfl, ?_⟩
+    apply (active_iff hm idx i).mpr
+    simpa only [htime] using ht
 
 def Call.inputRegions (_c : Call) (r : Regions) : List RegionName :=
   [r.query, r.key, r.value, r.start, r.sequence]

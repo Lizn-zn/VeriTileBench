@@ -1,4 +1,7 @@
 import VeriTile.Triton
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-!
 # `kcache_copy_triton` — strict per-kernel correctness
@@ -157,21 +160,6 @@ below supplies the three intro obligations: the bridge-fragment membership,
 the per-execution safety walk, and the region-model run (termination +
 readback + cell frame). -/
 
-/-- An unmasked scatter-store `foldl` leaves every memory cell it does not
-hit unchanged (cell-level frame for the unconditional output store). -/
-private theorem foldl_store_preserve_cell {α : Type} {region : RegionName}
-    (offsetFn : α → Nat) (valueFn : α → ℝ)
-    (r : RegionName) (o : Nat) (l : List α) (s : BlockState)
-    (hnot : ∀ k ∈ l, ¬(region = r ∧ offsetFn k = o)) :
-    (l.foldl (fun acc k => acc.writeMem region (offsetFn k) (valueFn k))
-      s).mem r o = s.mem r o := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons hd tl ih =>
-      rw [List.foldl_cons,
-        ih _ (fun k hk => hnot k (List.mem_cons_of_mem hd hk)),
-        BlockState.writeMem_mem]
-      exact if_neg (fun hc =>
-        hnot hd List.mem_cons_self ⟨hc.1.symm, hc.2.symm⟩)
+private alias foldl_store_preserve_cell := VeriTile.Bench.Lemmas.TritonDSL.foldl_writeMem_preserve_cell
 
 end VeriTile.Bench.TritonBenchG.KcacheCopyTriton

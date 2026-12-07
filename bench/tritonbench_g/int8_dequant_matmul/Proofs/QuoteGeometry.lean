@@ -14,10 +14,7 @@ private theorem signed_min (a b : Nat) :
   · simp [h,Int.ofNat_lt, Nat.min_eq_left (by omega : a≤b)]
   · simp [h,Int.ofNat_lt,Nat.min_eq_right (by omega : b≤a)]
 
-private theorem signed_rem (a b : Nat) :
-    (a:Int)-(b:Int)*((a:Int)/(b:Int))=(a%b : Nat) := by
-  rw [Int.natCast_emod]
-  exact (Int.emod_def (a:Int) (b:Int)).symm
+private alias signed_rem := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 def blockM (s : Shape) (c : Config) (pid : Nat) := Geometry.blockRow (geometry s c) pid
 def blockN (s : Shape) (c : Config) (pid : Nat) := Geometry.blockColumn (geometry s c) pid

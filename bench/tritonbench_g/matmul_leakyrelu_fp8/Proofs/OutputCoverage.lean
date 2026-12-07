@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_leakyrelu_fp8.Proofs.Execution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyreluFp8.Source
 open VeriTile.Bench.TritonBenchG.MatmulPersistentTriton
@@ -73,22 +74,23 @@ theorem output_covered (p : Problem) (row column : Nat)
     (hr : row<p.M) (hc : column<p.N) :
     ∃ tile∈tiles p, ∃ lane : Lane, active p tile lane ∧
       p.row tile lane.1.val=row ∧ p.column tile lane.2.val=column := by
-  have rm : row/128<p.rows := by
-    apply (Nat.div_lt_iff_lt_mul (by decide : 0<128)).mpr
-    exact lt_of_lt_of_le hr (RealMath.blocks_cover p.M 128 (by decide))
-  have cn : column/256<p.columns := by
-    apply (Nat.div_lt_iff_lt_mul (by decide : 0<256)).mpr
-    exact lt_of_lt_of_le hc (RealMath.blocks_cover p.N 256 (by decide))
-  obtain ⟨tile,ht,hrow,hcol⟩ := p.grouped_covered (p.group_positive (by omega)) _ _ rm cn
-  let lane : Lane := (⟨row%128,Nat.mod_lt _ (by decide)⟩,⟨column%256,Nat.mod_lt _ (by decide)⟩)
-  have rowEq : p.row tile lane.1.val=row := by
-    simp only [Problem.row,hrow,lane]
-    omega
-  have colEq : p.column tile lane.2.val=column := by
-    simp only [Problem.column,hcol,lane]
-    omega
-  refine ⟨tile,(tiles_exact p tile).mpr ht,lane,?_,rowEq,colEq⟩
-  exact ⟨rowEq ▸ hr,colEq ▸ hc⟩
+  inline_lets =>
+    have rm : row/128<p.rows := by
+      apply (Nat.div_lt_iff_lt_mul (by decide : 0<128)).mpr
+      exact lt_of_lt_of_le hr (RealMath.blocks_cover p.M 128 (by decide))
+    have cn : column/256<p.columns := by
+      apply (Nat.div_lt_iff_lt_mul (by decide : 0<256)).mpr
+      exact lt_of_lt_of_le hc (RealMath.blocks_cover p.N 256 (by decide))
+    obtain ⟨tile,ht,hrow,hcol⟩ := p.grouped_covered (p.group_positive (by omega)) _ _ rm cn
+    let lane : Lane := (⟨row%128,Nat.mod_lt _ (by decide)⟩,⟨column%256,Nat.mod_lt _ (by decide)⟩)
+    have rowEq : p.row tile lane.1.val=row := by
+      simp only [Problem.row,hrow,lane]
+      omega
+    have colEq : p.column tile lane.2.val=column := by
+      simp only [Problem.column,hcol,lane]
+      omega
+    refine ⟨tile,(tiles_exact p tile).mpr ht,lane,?_,rowEq,colEq⟩
+    exact ⟨rowEq ▸ hr,colEq ▸ hc⟩
 
 theorem source_output {α β : Type} (ops : Arithmetic α β) (p : Problem) (b : Buffers)
     (layout : Layout p b) (entry : Memory α) (tile : Nat)

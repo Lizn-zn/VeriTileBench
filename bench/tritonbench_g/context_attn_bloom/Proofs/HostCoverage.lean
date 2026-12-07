@@ -1,4 +1,5 @@
 import bench.tritonbench_g.context_attn_bloom.Proofs.HostLaunch
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ContextAttnBloomWhole001.Host
 open VeriTile.Triton
@@ -29,26 +30,27 @@ theorem covers (a : Arguments) (r : Regions) (A : FlatAlloc) (s : BlockState)
       active a r s idx i ∧ (launchOf a idx).batch = b ∧
       (launchOf a idx).head = h ∧
       queryRow (layout a) (launchOf a idx) i.1.val = row ∧ i.2.1.val = d := by
-  have hm := (ha.metadata b hb).2.2.2.1
-  have hmax : row < a.maxInput := by omega
-  have htile : row / block a < Bounds.ceilBlocks a.maxInput (block a) := by
-    apply (Bounds.lt_ceilBlocks _ _ _ (block_positive a)).mpr
-    exact lt_of_le_of_lt (Nat.div_mul_le_self _ _) hmax
-  let idx := index a ⟨b,hb⟩ ⟨h,hh⟩ ⟨row/block a,htile⟩
-  let i : RealIO.Lane (layout a) :=
-    (⟨row % block a, Nat.mod_lt _ (block_positive a)⟩,⟨d,lt_of_lt_of_le hd (padded_covers a)⟩,())
-  have ib : (launchOf a idx).batch = b := rfl
-  have ih : (launchOf a idx).head = h := rfl
-  have ir : queryRow (layout a) (launchOf a idx) i.1.val = row := by
-    change row / block a * block a + row % block a = row
-    simpa [Nat.mul_comm] using Nat.div_add_mod row (block a)
-  refine ⟨idx, i, ?_, ib, ih, ir, rfl⟩
-  constructor
-  · change (queryRow (layout a) (launchOf a idx) i.1.val : Int) <
-      (inputs s r).sequence (launchOf a idx).batch - (inputs s r).prompt (launchOf a idx).batch
-    rw [ib,ir]
-    exact hr
-  · exact hd
+  inline_lets =>
+    have hm := (ha.metadata b hb).2.2.2.1
+    have hmax : row < a.maxInput := by omega
+    have htile : row / block a < Bounds.ceilBlocks a.maxInput (block a) := by
+      apply (Bounds.lt_ceilBlocks _ _ _ (block_positive a)).mpr
+      exact lt_of_le_of_lt (Nat.div_mul_le_self _ _) hmax
+    let idx := index a ⟨b,hb⟩ ⟨h,hh⟩ ⟨row/block a,htile⟩
+    let i : RealIO.Lane (layout a) :=
+      (⟨row % block a, Nat.mod_lt _ (block_positive a)⟩,⟨d,lt_of_lt_of_le hd (padded_covers a)⟩,())
+    have ib : (launchOf a idx).batch = b := rfl
+    have ih : (launchOf a idx).head = h := rfl
+    have ir : queryRow (layout a) (launchOf a idx) i.1.val = row := by
+      change row / block a * block a + row % block a = row
+      simpa [Nat.mul_comm] using Nat.div_add_mod row (block a)
+    refine ⟨idx, i, ?_, ib, ih, ir, rfl⟩
+    constructor
+    · change (queryRow (layout a) (launchOf a idx) i.1.val : Int) <
+        (inputs s r).sequence (launchOf a idx).batch - (inputs s r).prompt (launchOf a idx).batch
+      rw [ib,ir]
+      exact hr
+    · exact hd
 
 /-- Every input allocation is stable in the merged launch. This uses actual
 finite allocation separation, not an inference from per-program alias safety. -/

@@ -1,6 +1,7 @@
 import bench.tritonbench_g.chunk_retention_ops.Proofs.Sources.KernelGradientProgram
 import bench.tritonbench_g.chunk_retention.Proofs.PureAccessSafety
 import VeriTile.Triton.Float.StructuralSafetyLoops
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelGradient
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -107,39 +108,40 @@ theorem source_safe (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (hdk : ∀ i,gradKeyActive p ⟨s.pids 0,s.pids 1,s.pids 2⟩ i →
       gradKeyOffset p ⟨s.pids 0,s.pids 1,s.pids 2⟩ i<bounds "keyGradient") :
     TraceSafe (engine (withDot M D)) bounds (kernel p scale) s := by
-  let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
-  let start := gradientEntry M D p scale s
-  have ready := gradientEntry_values M D p scale s hBT
-  let I := fun (_ : Nat) (t : State α) => GradientReady p pid (s.numPids 2) s.mem t ∧
-    GradientFixed M D p pid s.mem scale t ∧ ∃ a,HasGrad p a t
-  have safeLoop : Safety.rangeSafe (engine (withDot M D)) bounds "i_v" 0 (valueBlocks p) 1
-      (gradientParts p scale).body start.val := by
-    apply Safety.rangeSafe_of_invariant _ bounds "i_v" (valueBlocks p) 1 _ I
-    · intro n hn t inv
-      obtain ⟨a,ha⟩ := inv.2.2
-      exact body_safe M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha bounds hv hg hh hdh (hdv n hn)
-    · intro n _ t inv u ran
-      obtain ⟨a,ha⟩ := inv.2.2
-      let next := gradientBody M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha
-      have kept := gradientBody_values M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha
-      have same := Option.some.inj (next.property.symm.trans ran)
-      subst u
-      exact ⟨kept.1,kept.2.1,_,kept.2.2⟩
-    · exact ⟨ready.1,ready.2.1,_,ready.2.2.1⟩
-  obtain ⟨mid,hm,ctx,fixed,ha,_⟩ := gradientLoop M D p scale pid (s.numPids 2) s.mem start.val
-    ready.1 ready.2.1 ready.2.2.1
-  have loopRun : step (engine (withDot M D))
-      (.forRange "i_v" 0 (valueBlocks p) 1 (gradientParts p scale).body) start.val=some mid := by
-    simpa only [step] using hm
-  unfold TraceSafe
-  rw [gradient_parts,List.append_assoc,Safety.traceSafeList_append]
-  refine ⟨entry_safe M D p scale s bounds hq hk,?_⟩
-  intro t ran
-  rw [start.property] at ran
-  cases ran
-  apply Safety.traceSafeList_cons_of_step
-    (by simpa only [Safety.stepSafe_unfold] using safeLoop) loopRun
-  exact finish_safe M D p scale pid (s.numPids 2) s.mem mid _ ctx fixed ha bounds hdq hdk
+  inline_lets =>
+    let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
+    let start := gradientEntry M D p scale s
+    have ready := gradientEntry_values M D p scale s hBT
+    let I := fun (_ : Nat) (t : State α) => GradientReady p pid (s.numPids 2) s.mem t ∧
+      GradientFixed M D p pid s.mem scale t ∧ ∃ a,HasGrad p a t
+    have safeLoop : Safety.rangeSafe (engine (withDot M D)) bounds "i_v" 0 (valueBlocks p) 1
+        (gradientParts p scale).body start.val := by
+      apply Safety.rangeSafe_of_invariant _ bounds "i_v" (valueBlocks p) 1 _ I
+      · intro n hn t inv
+        obtain ⟨a,ha⟩ := inv.2.2
+        exact body_safe M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha bounds hv hg hh hdh (hdv n hn)
+      · intro n _ t inv u ran
+        obtain ⟨a,ha⟩ := inv.2.2
+        let next := gradientBody M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha
+        have kept := gradientBody_values M D p scale pid (s.numPids 2) s.mem t n a inv.1 inv.2.1 ha
+        have same := Option.some.inj (next.property.symm.trans ran)
+        subst u
+        exact ⟨kept.1,kept.2.1,_,kept.2.2⟩
+      · exact ⟨ready.1,ready.2.1,_,ready.2.2.1⟩
+    obtain ⟨mid,hm,ctx,fixed,ha,_⟩ := gradientLoop M D p scale pid (s.numPids 2) s.mem start.val
+      ready.1 ready.2.1 ready.2.2.1
+    have loopRun : step (engine (withDot M D))
+        (.forRange "i_v" 0 (valueBlocks p) 1 (gradientParts p scale).body) start.val=some mid := by
+      simpa only [step] using hm
+    unfold TraceSafe
+    rw [gradient_parts,List.append_assoc,Safety.traceSafeList_append]
+    refine ⟨entry_safe M D p scale s bounds hq hk,?_⟩
+    intro t ran
+    rw [start.property] at ran
+    cases ran
+    apply Safety.traceSafeList_cons_of_step
+      (by simpa only [Safety.stepSafe_unfold] using safeLoop) loopRun
+    exact finish_safe M D p scale pid (s.numPids 2) s.mem mid _ ctx fixed ha bounds hdq hdk
 
 #axiomsClean source_safe
 end

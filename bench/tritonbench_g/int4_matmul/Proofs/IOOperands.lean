@@ -43,7 +43,7 @@ theorem a_operand (x : Raw.Arguments) (hx : Raw.Geometry x) (t : Tile) (o : Ops 
   split_ifs with live
   · rw [Raw.aOffset_dense x hx,bound.input]
     · rfl
-    · exact rowMajor_bound _ _ _ _ (Nat.mod_lt _ hx.shape.mpos) live
+    · exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (Nat.mod_lt _ hx.shape.mpos) live
   · rfl
 
 theorem b_operand (x : Raw.Arguments) (hx : Raw.Geometry x) (t : Tile) (ht : t∈Host.sourceTiles)

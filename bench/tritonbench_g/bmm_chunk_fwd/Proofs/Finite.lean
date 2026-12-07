@@ -1,5 +1,9 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Support.KernelEntryAdapters
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Geometry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.BmmChunkFwd.Finite
 open VeriTile.Triton
@@ -73,12 +77,7 @@ theorem padded_index (n block pid lane : Nat) (positive : 0<block)
   have := block_base n block pid positive hp
   omega
 
-theorem signed64 (n : Nat) (hn : n<9223372036854775808) :
-    (BitVec.ofNat 64 n).toInt=n := by
-  have hn' : (BitVec.ofNat 64 n).toNat=n := by
-    simp only [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt, hn']
-  rw [hn']; norm_num; omega
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_int64Max
 
 theorem compare64 (a b : Nat) (ha : a<9223372036854775808) (hb : b<9223372036854775808) :
     (BitVec.ofNat 64 a).slt (BitVec.ofNat 64 b)=decide (a<b) := by

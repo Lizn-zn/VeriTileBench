@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rmsnorm_triton.Proofs.Mathematical_WholeHost
+import bench.support.FP.PortTable
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormTriton.Whole
 noncomputable section
@@ -238,7 +239,7 @@ theorem large_width_overflow :
     (i32 2147482624+i32 1024).toInt = -2147483648 ∧
     (i32 2147482624+i32 1024).slt (i32 2147482625) = Bool.true ∧
     (i32 2147482624+i32 1024).slt (i32 2147483647) = Bool.true := by
-  decide +kernel
+  kernel_decide
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

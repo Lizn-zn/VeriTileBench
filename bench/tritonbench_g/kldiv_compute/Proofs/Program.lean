@@ -2,6 +2,7 @@ import bench.tritonbench_g.kldiv_compute.Proofs.HistoricalKernels
 import bench.tritonbench_g.kldiv_compute.Kernels
 import bench.tritonbench_g.vector_addition.Proofs.Mathematical_PointwiseSchedule
 import bench.tritonbench_g.kldiv_compute.Proofs.Mathematical_FP
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.KldivCompute.Program
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs
@@ -90,23 +91,24 @@ theorem expected_cell {α : Type} [Inhabited α] (M : Algebra α)
       if r = p.output ∧ s.pids 0 * p.block ≤ o ∧
           o < s.pids 0 * p.block + p.block ∧ o < p.n then
         resultCell M p s.mem o else s.mem r o := by
-  by_cases h : r = p.output ∧ s.pids 0 * p.block ≤ o ∧
-      o < s.pids 0 * p.block + p.block ∧ o < p.n
-  · rw [if_pos h]
-    let i : TileIndex [p.block] := (⟨o - s.pids 0 * p.block, by omega⟩, PUnit.unit)
-    have ho : offset p s i = o := by simp only [offset, i]; omega
-    rw [h.1, ← ho]
-    exact expected_readback M p s i (by rw [ho]; exact h.2.2.2)
-  · rw [if_neg h]
-    apply expected_frame
-    by_cases hr : r = p.output
-    · right
-      intro i hi ho
-      apply h
-      have bound := i.1.isLt
-      unfold offset at hi ho
-      exact ⟨hr, by omega, by omega, by omega⟩
-    · exact Or.inl hr
+  inline_lets =>
+    by_cases h : r = p.output ∧ s.pids 0 * p.block ≤ o ∧
+        o < s.pids 0 * p.block + p.block ∧ o < p.n
+    · rw [if_pos h]
+      let i : TileIndex [p.block] := (⟨o - s.pids 0 * p.block, by omega⟩, PUnit.unit)
+      have ho : offset p s i = o := by simp only [offset, i]; omega
+      rw [h.1, ← ho]
+      exact expected_readback M p s i (by rw [ho]; exact h.2.2.2)
+    · rw [if_neg h]
+      apply expected_frame
+      by_cases hr : r = p.output
+      · right
+        intro i hi ho
+        apply h
+        have bound := i.1.isLt
+        unfold offset at hi ho
+        exact ⟨hr, by omega, by omega, by omega⟩
+      · exact Or.inl hr
 
 theorem complete_correct {α : Type} [Inhabited α] (M : Algebra α)
     (p : Parameters) (s : State α) :

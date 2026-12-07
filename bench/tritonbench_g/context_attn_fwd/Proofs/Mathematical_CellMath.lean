@@ -1,47 +1,26 @@
 import bench.tritonbench_g.context_attn_fwd.Proofs.Sources.Mathematical_Formula
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.TritonBenchG.ContextAttnFwd.CellMath
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ContextAttnBloom.Math
 open scoped BigOperators
 noncomputable section
-theorem ctxg_reduceMaxDrop_data_row {M N : Nat} (hN : 0 < N) (qk : Tile .real [M, N])
-    (rmaxT : Tile .real [M]) (hrm : Tile.reduceMaxDrop (⟨1, by simp⟩ : Fin [M,N].length) qk = some rmaxT)
-    (r : Fin M) (g : Fin N → WithBot ℝ) (hqk : ∀ jL : Fin N, qk.data (r, jL, PUnit.unit) = g jL) :
-    rmaxT.data (r, PUnit.unit) = Finset.univ.sup g := by
-  unfold Tile.reduceMaxDrop at hrm
-  rw [dif_pos (show 0 < TileShape.axisDim [M,N] (⟨1, by simp⟩ : Fin [M,N].length) from hN)] at hrm
-  rw [← Option.some.inj hrm]
-  simp only [Finset.sup'_eq_sup]
-  exact Finset.sup_congr rfl (fun jL _ => hqk jL)
+alias ctxg_reduceMaxDrop_data_row := VeriTile.Bench.Lemmas.OnlineSoftmax.reduceMaxDrop_row
 
-/-- `WithBot.realExp2` of a `some`-cell is `some (pow2 …)` (shape-generic). -/
-theorem ctxg_exp2_some {M N : Nat} (h : Fin M → Fin N → ℝ) (x : Tile .real [M, N])
-    (r : Fin M) (jL : Fin N) (hx : x.data (r, jL, PUnit.unit) = some (h r jL)) :
-    (Tile.uop WithBot.realExp2 x).data (r, jL, PUnit.unit) = some (pow2 (h r jL)) := by
-  show WithBot.realExp2 (x.data (r, jL, PUnit.unit)) = _
-  rw [hx]; simp [WithBot.realExp2, pow2, mul_comm]
+alias ctxg_exp2_some := VeriTile.Bench.Lemmas.TritonDSL.uop_exp2_cell
 
-/-- A `WithBot ℝ` sum of `some`-valued cells is `some` of the real sum. -/
-theorem ctxg_withBot_sum_some {N : Nat} (g : Fin N → ℝ) :
-    @Finset.sum (Fin N) (WithBot ℝ) _ Finset.univ (fun k => (some (g k) : WithBot ℝ))
-      = some (Finset.univ.sum g) :=
-  (WithBot.coe_sum Finset.univ g).symm
+alias ctxg_withBot_sum_some := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some
 
-/-- `realExp2` is total (never `⊥`): `realExp2 z = some ((realExp2 z).unbotD 0)`. -/
-theorem ctxg_realExp2_eq_some_unbotD (z : WithBot ℝ) :
-    WithBot.realExp2 z = some ((WithBot.realExp2 z).unbotD 0) := by
-  cases z <;> rfl
+alias ctxg_realExp2_eq_some_unbotD := VeriTile.Bench.Lemmas.OnlineSoftmax.realExp2_eq_some_unbotD
 
-/-- `m_ij = select(m_i > rmax) m_i rmax` collapses to `max` in `WithBot ℝ` (shape-generic). -/
-theorem ctxg_mij_max {M : Nat} (m_i rmaxT : Tile .real [M]) (r : Fin M)
-    (a b : WithBot ℝ) (hmi : m_i.data (r, PUnit.unit) = a) (hrm : rmaxT.data (r, PUnit.unit) = b) :
-    (Tile.select (Tile.cop ComparableDType.real.gt Broadcast.nil.consSame m_i rmaxT) m_i rmaxT).data
-        (r, PUnit.unit) = max a b := by
-  rw [Tile.select_data, Tile.cop_data]
-  simp only [Broadcast.leftIndex, Broadcast.rightIndex, ComparableDType.gt, hmi, hrm]
-  by_cases h : a ≤ b
-  · rw [if_neg (by simp [not_lt.mpr h]), max_eq_right h]
-  · rw [if_pos (by simpa using not_le.mp h), max_eq_left (le_of_lt (not_le.mp h))]
+alias ctxg_mij_max := VeriTile.Bench.Lemmas.OnlineSoftmax.select_gt_max_cell
 
 /-- A `dot` row over all `K` keys when both factors are all-`some` (shape-generic
 over `[M, K] · [K, N]`). -/
@@ -57,16 +36,7 @@ theorem ctxg_dot_row {M K N : Nat} (p : Tile .real [M, K]) (v : Tile .real [K, N
       from Finset.sum_congr rfl (fun k _ => by rw [hp k, hv k]; rfl)]
   exact ctxg_withBot_sum_some _
 
-theorem ctx_qk_sub_mij_cell {BM BN : Nat} (qkT : Tile .real [BM, BN]) (mijT : Tile .real [BM])
-    (i : Fin BM) (jL : Fin BN) (sc mij : ℝ)
-    (hqk : qkT.data (i, jL, PUnit.unit) = some sc)
-    (hmij : mijT.data (i, PUnit.unit) = some mij) :
-    (Tile.bop NumericDType.real.sub Broadcast.nil.consR.consSame qkT
-        (Tile.expandDim ⟨1, by simp⟩ mijT)).data (i, jL, PUnit.unit)
-      = some (sc - mij) := by
-  simp only [Tile.bop_data, Broadcast.leftIndex, Broadcast.rightIndex, Tile.expandDim_data,
-    TileShape.dropInsertedIndex, TileShape.insertAxisIndex, hqk, hmij,
-    NumericDType.sub, WithBot.realSub, Option.map₂, Option.bind, Option.map]
+alias ctx_qk_sub_mij_cell := VeriTile.Bench.Lemmas.OnlineSoftmax.qk_sub_m_ij_cell
 
 
 #guard_msgs (drop info) in

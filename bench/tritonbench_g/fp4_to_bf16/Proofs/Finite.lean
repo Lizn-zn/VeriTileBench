@@ -1,5 +1,10 @@
 import bench.tritonbench_g.fp4_to_bf16.Kernels
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_HostSchedule
+import bench.support.FP.PortTable
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.Fp4ToBf16.Finite
 open VeriTile.Triton VeriTile.Bench.TritonBenchG.Fp4ToBf16
@@ -37,15 +42,7 @@ theorem padded_bounds (n pid li lo : Nat) (capacity : 4*n < 9223372036854775808)
     pid*512+li < 9223372036854775808 ∧ pid*1024+lo < 9223372036854775808 := by
   omega
 
-theorem signed64 (n : Nat) (hn : n < 9223372036854775808) :
-    (BitVec.ofNat 64 n).toInt = (n : Int) := by
-  have hnat : (BitVec.ofNat 64 n).toNat = n := by
-    simp only [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt, hnat]
-  rw [hnat]
-  norm_num
-  omega
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_int64Max
 
 /-- Native signed-i32 program IDs and small counts are extended before use. -/
 theorem widen_signed32 (n : Nat) (hn : n<2147483648) :
@@ -158,7 +155,7 @@ theorem distinct_program_bytes (base p q j l k m : Nat) (hk : k<2) (hm : m<2)
 theorem original_counterexample_repaired :
     (outputCount 1073741824).toInt = 2147483648 ∧
     outputMask 1073741824 0 0 = Bool.true ∧
-    outputMask 1073741824 2097151 1023 = Bool.true := by decide +kernel
+    outputMask 1073741824 2097151 1023 = Bool.true := by kernel_decide
 
 #axiomsClean native_count_refinement
 #axiomsClean native_pid_refinement

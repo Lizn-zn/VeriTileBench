@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.Mathematical_FPComplete
 import bench.tritonbench_g.int4_matmul.Proofs.Mathematical_FPMixed
+import bench.support.FP.PortTable
 namespace VeriTile.Bench.TritonBenchG.MatmulDequantizeInt4.FPSoftware
 open VeriTile.Triton FP.Structural FPTyped
 open Int4Matmul.FPSoftware (Word bounded_integer_cast dot)
@@ -42,7 +43,7 @@ def dequantized (p : Parameters) (s : State Word) (step : Nat) (i : BIndex p) : 
 theorem aValue_scalar (rest : Algebra Word) (p : Parameters) (s : State Word) (step : Nat) :
     aValue (scalar rest) p s step = machineA p s step := by
   have hz : QuantizeKvTransform.MixedBits.narrow .ieeeValue (FP.Value.zero .fp32) =
-      QuantizeKvTransform.MixedBits.embed MatmulDequantInt4.Binary16.Value.zero := by decide +kernel
+      QuantizeKvTransform.MixedBits.embed MatmulDequantInt4.Binary16.Value.zero := by kernel_decide
   funext i
   simp [aValue, machineA, scalar, Int4Matmul.FPSoftware.scalar, hz]
 

@@ -49,12 +49,7 @@ theorem dimensions_fit (c : Shape) (hf : Fits c) (hn : 0 < c.heads*c.T*c.V) :
     lt_of_le_of_lt (Nat.le_mul_of_pos_left _ hht) hq,
     lt_of_le_of_lt (Nat.le_mul_of_pos_left _ hht) hv⟩
 
-theorem padded_coordinate (n b pid lane : Nat) (hp : pid < (n+b-1)/b) (hi : lane < b) :
-    pid*b+lane < n+b := by
-  have hdiv := Nat.div_mul_le_self (n+b-1) b
-  have hmul := Nat.mul_le_mul_right b (Nat.succ_le_of_lt hp)
-  simp only [Nat.succ_mul] at hmul
-  omega
+alias padded_coordinate := VeriTile.Bench.Lemmas.IndexBounds.block_lane_lt_padded
 
 theorem coordinate_fits (n b pid lane : Nat) (hn : n < 2^61) (hb : b < 2^32)
     (hp : pid < (n+b-1)/b) (hi : lane < b) : pid*b+lane < 2^63 := by

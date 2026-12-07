@@ -1,5 +1,6 @@
 import bench.tritonbench_g.kldiv_ops.Proofs.Frames
 import bench.tritonbench_g.kldiv_ops.Proofs.Backward
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.KldivOps.Program
 open VeriTile.Triton FP.Structural Tile
@@ -18,15 +19,16 @@ theorem chunk_value {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters)
     chunkMemory M p flag 0 row start eps s p.O (row*p.cols+col)=
       .mk .real (scalar M flag eps ((s.mem p.Y (row*p.cols+col)).read .real)
         ((s.mem p.T (row*p.cols+col)).read .real)) := by
-  let j : TileIndex [p.block] := (⟨col-start,by omega⟩,PUnit.unit)
-  have hj : start+j.1.val=col := by dsimp [j]; omega
-  unfold chunkMemory
-  rw [if_pos rfl,←VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs.masked_scatter_memory]
-  have h := State.masked_scatter_readback p.O
-    (fun j : TileIndex [p.block] => row*p.cols+(start+j.1.val))
-    (fun j => .mk .real (lane M p flag eps row start s j))
-    (fun j => start+j.1.val<p.cols) s j (by simpa only [hj] using active) (lane_injective p row start)
-  simpa only [hj,lane,active,if_true] using h
+  inline_lets =>
+    let j : TileIndex [p.block] := (⟨col-start,by omega⟩,PUnit.unit)
+    have hj : start+j.1.val=col := by dsimp [j]; omega
+    unfold chunkMemory
+    rw [if_pos rfl,←VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs.masked_scatter_memory]
+    have h := State.masked_scatter_readback p.O
+      (fun j : TileIndex [p.block] => row*p.cols+(start+j.1.val))
+      (fun j => .mk .real (lane M p flag eps row start s j))
+      (fun j => start+j.1.val<p.cols) s j (by simpa only [hj] using active) (lane_injective p row start)
+    simpa only [hj,lane,active,if_true] using h
 
 theorem loop_before {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters) (flag : Bool)
     (red row : Nat) (eps : α) (start : Nat) (data : Memory α×α) (i : Nat)

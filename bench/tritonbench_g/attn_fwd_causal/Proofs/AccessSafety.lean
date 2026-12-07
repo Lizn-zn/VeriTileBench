@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attn_fwd_causal.Proofs.Output
 import VeriTile.Triton.Float.StructuralSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.AttnFwdCausal.Source.AccessSafety
 open VeriTile Triton FP.Structural FP.ProfiledRewrite Safety
@@ -168,32 +169,33 @@ theorem source_safe (M : Algebra α) (dot : Dot α) (p : Parameters)
     (bounds : RegionName → Nat) (s : State α) (backed : Bounds p s bounds)
     (legal : s.pids 0*128<p.length) :
     TraceSafe (engine (withDot M dot)) bounds (kernel p) s := by
-  let start:=entry M dot p s
-  obtain ⟨mid,hm,row,hc⟩:=loopAt M dot p s start.val 0 (s.pids 0*128) (initialAcc M) (entry_context M dot p s)
-  let reset:=middleExec M dot p s mid row (prefixAcc M dot p s) hc
-  obtain ⟨last,hl,lastrow,hlc⟩:=loopAt M dot p s reset.val (s.pids 0*128) (stop p s)
-    (prefixAcc M dot p s) (middle_context M dot p s mid row _ hc)
-  have hfirst : step (engine (withDot M dot)) (firstStatement p) start.val=some mid :=
-    (first_step M dot p s start.val 0 _ (entry_context M dot p s)).trans hm
-  have hsecond : step (engine (withDot M dot)) (secondStatement p) reset.val=some last :=
-    (second_step M dot p s mid row _ hc).trans hl
-  unfold TraceSafe
-  rw [source_body]
-  simp only [List.append_assoc,List.singleton_append]
-  rw [traceSafeList_append]
-  refine ⟨before_safe M dot p bounds s backed,?_⟩
-  intro next ran
-  have same : next=start.val := Option.some.inj (ran.symm.trans start.property)
-  subst next
-  apply traceSafeList_cons_of_step (first_safe M dot p bounds s start.val backed _ legal (entry_context M dot p s)) hfirst
-  apply (traceSafeList_append (engine (withDot M dot)) bounds (Source.middle p)
-    (secondStatement p :: (diagonal p).after) mid).mpr
-  refine ⟨middle M dot p bounds s mid row _ hc,?_⟩
-  intro next ran
-  have same : next=reset.val := Option.some.inj (ran.symm.trans reset.property)
-  subst next
-  exact traceSafeList_cons_of_step (second_safe M dot p bounds s mid backed row _ hc) hsecond
-    (post M dot p bounds s last backed lastrow _ hlc)
+  inline_lets =>
+    let start:=entry M dot p s
+    obtain ⟨mid,hm,row,hc⟩:=loopAt M dot p s start.val 0 (s.pids 0*128) (initialAcc M) (entry_context M dot p s)
+    let reset:=middleExec M dot p s mid row (prefixAcc M dot p s) hc
+    obtain ⟨last,hl,lastrow,hlc⟩:=loopAt M dot p s reset.val (s.pids 0*128) (stop p s)
+      (prefixAcc M dot p s) (middle_context M dot p s mid row _ hc)
+    have hfirst : step (engine (withDot M dot)) (firstStatement p) start.val=some mid :=
+      (first_step M dot p s start.val 0 _ (entry_context M dot p s)).trans hm
+    have hsecond : step (engine (withDot M dot)) (secondStatement p) reset.val=some last :=
+      (second_step M dot p s mid row _ hc).trans hl
+    unfold TraceSafe
+    rw [source_body]
+    simp only [List.append_assoc,List.singleton_append]
+    rw [traceSafeList_append]
+    refine ⟨before_safe M dot p bounds s backed,?_⟩
+    intro next ran
+    have same : next=start.val := Option.some.inj (ran.symm.trans start.property)
+    subst next
+    apply traceSafeList_cons_of_step (first_safe M dot p bounds s start.val backed _ legal (entry_context M dot p s)) hfirst
+    apply (traceSafeList_append (engine (withDot M dot)) bounds (Source.middle p)
+      (secondStatement p :: (diagonal p).after) mid).mpr
+    refine ⟨middle M dot p bounds s mid row _ hc,?_⟩
+    intro next ran
+    have same : next=reset.val := Option.some.inj (ran.symm.trans reset.property)
+    subst next
+    exact traceSafeList_cons_of_step (second_safe M dot p bounds s mid backed row _ hc) hsecond
+      (post M dot p bounds s last backed lastrow _ hlc)
 
 #axiomsClean source_safe
 end

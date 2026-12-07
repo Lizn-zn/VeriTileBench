@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from scripts.bench.check_body_corpus import task_directories
 from scripts.bench.final_inventory import BENCH_SECTIONS, validate_layout
 
 
@@ -20,6 +21,13 @@ class BenchLayoutTests(unittest.TestCase):
             'source': base + 'add.py', 'kernel_source': base + 'Kernels.lean',
             'public_entries': [base + name + '.lean' for name in ('Contract', 'Correct', 'FPEquiv')],
         }}]}
+
+    def test_support_modules_do_not_create_benchmark_tasks(self):
+        support = self.root / 'bench/support/FP'
+        support.mkdir(parents=True)
+        (support / 'DenseRoundtrip.lean').write_text('namespace Example\nend Example\n')
+        validate_layout(self.root, self.ledger)
+        self.assertEqual(task_directories(self.root), [('tritonbench_g', self.task)])
 
     def test_infrastructure_and_extra_tasks_are_rejected(self):
         validate_layout(self.root, self.ledger)

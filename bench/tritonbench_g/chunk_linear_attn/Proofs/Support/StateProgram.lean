@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_linear_attn.Proofs.SignedRange
 import bench.tritonbench_g.chunk_linear_attn.Proofs.Support.StateFinish
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkLinearAttn
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput (DotPrimitive withDot)
@@ -27,18 +28,19 @@ theorem stateStep (M : Algebra α) (D : DotPrimitive α) (p : Parameters) (scale
       (stateIndex p rev n s)=some t ∧
       StateReady pid input t ∧ HasCarry p rev (stateNext M D p pid input scale rev n h) t ∧
       t.mem=writeHistory M p pid rev n h s.mem := by
-  let start := stateStoreExecution M D p scale rev seed final pid input s n h ctx hh
-  have hs := stateStore_ready M D p scale rev seed final pid input s n h ctx hh hn
-  have hp := stateStore_pointers M D p scale rev seed final pid input s n h ctx hh hn
-  let finish := stateUpdateExecution M D p scale rev seed final pid input start.val n h hs.1 hs.2.1 hs.2.2 hp
-  have hf := stateUpdate_values M D p scale rev seed final pid input start.val n h hs.1 hs.2.1 hs.2.2 hp
-  refine ⟨finish.val,?_,hf.1,hf.2.1,?_⟩
-  · have split : (stateParts p scale rev seed final).body=
-        stateStorePrefix p scale rev seed final ++ stateUpdateSuffix p scale rev seed final := by
-      exact (List.take_append_drop _ _).symm
-    rw [split,run_append]
-    simpa only [start.property,Option.bind_some] using finish.property
-  · exact hf.2.2.trans (stateStore_memory M D p scale rev seed final pid input s n h ctx hh hn)
+  inline_lets =>
+    let start := stateStoreExecution M D p scale rev seed final pid input s n h ctx hh
+    have hs := stateStore_ready M D p scale rev seed final pid input s n h ctx hh hn
+    have hp := stateStore_pointers M D p scale rev seed final pid input s n h ctx hh hn
+    let finish := stateUpdateExecution M D p scale rev seed final pid input start.val n h hs.1 hs.2.1 hs.2.2 hp
+    have hf := stateUpdate_values M D p scale rev seed final pid input start.val n h hs.1 hs.2.1 hs.2.2 hp
+    refine ⟨finish.val,?_,hf.1,hf.2.1,?_⟩
+    · have split : (stateParts p scale rev seed final).body=
+          stateStorePrefix p scale rev seed final ++ stateUpdateSuffix p scale rev seed final := by
+        exact (List.take_append_drop _ _).symm
+      rw [split,run_append]
+      simpa only [start.property,Option.bind_some] using finish.property
+    · exact hf.2.2.trans (stateStore_memory M D p scale rev seed final pid input s n h ctx hh hn)
 
 theorem stateLoop (M : Algebra α) (D : DotPrimitive α) (p : Parameters) (scale : ℝ)
     (rev seed final : Bool) (pid : PID) (input : Memory α) (s : State α)
@@ -106,29 +108,30 @@ theorem stateProgram (M : Algebra α) (D : DotPrimitive α) (p : Parameters) (sc
     ∃ t, FP.Structural.exec (engine (withDot M D)) (stateKernel p scale rev seed final) s=some t ∧
       t.mem=stateMemory M D p ⟨s.pids 0,s.pids 1,s.pids 2⟩ input s.mem scale rev seed final ∧
       StateInputs t.mem input := by
-  let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
-  let start := stateEntry M D p scale rev seed final s
-  have he := stateEntry_ready M D p scale rev seed final s
-  have hc : StateReady pid input start.val := ⟨he.1.inputs.trans hin,he.1.ik,he.1.iv,he.1.bh⟩
-  have hh : HasCarry p rev (stateInitial M p pid input rev seed) start.val := by
-    rw [← stateInitial_inputs M p pid s.mem input rev seed hin]
-    exact he.2
-  obtain ⟨mid,hm,hc2,hh2,hmem⟩ := stateLoop M D p scale rev seed final pid input start.val hc hh
-  let finish := stateFinish M D p scale rev seed final pid input mid
-    (stateValues M D p pid input scale rev seed p.NT) hc2 hh2
-  refine ⟨finish.val,?_,?_,?_⟩
-  · have hl := hm
-    change run (engine (withDot M D)) (stateKernel p scale rev seed final).surfaceBody s=some finish.val
-    rw [state_parts,List.append_assoc,run_append]
-    simp only [start.property,Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
-  · change (stateFinish M D p scale rev seed final pid input mid _ hc2 hh2).val.mem=_
-    rw [stateFinish_memory,hmem]
-    dsimp only [start]
-    rw [stateEntry_memory]
-    rfl
-  · change StateInputs (stateFinish M D p scale rev seed final pid input mid _ hc2 hh2).val.mem input
-    rw [stateFinish_memory]
-    exact (final_inputs _ _ _ _ _ _ _).trans hc2.inputs
+  inline_lets =>
+    let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
+    let start := stateEntry M D p scale rev seed final s
+    have he := stateEntry_ready M D p scale rev seed final s
+    have hc : StateReady pid input start.val := ⟨he.1.inputs.trans hin,he.1.ik,he.1.iv,he.1.bh⟩
+    have hh : HasCarry p rev (stateInitial M p pid input rev seed) start.val := by
+      rw [← stateInitial_inputs M p pid s.mem input rev seed hin]
+      exact he.2
+    obtain ⟨mid,hm,hc2,hh2,hmem⟩ := stateLoop M D p scale rev seed final pid input start.val hc hh
+    let finish := stateFinish M D p scale rev seed final pid input mid
+      (stateValues M D p pid input scale rev seed p.NT) hc2 hh2
+    refine ⟨finish.val,?_,?_,?_⟩
+    · have hl := hm
+      change run (engine (withDot M D)) (stateKernel p scale rev seed final).surfaceBody s=some finish.val
+      rw [state_parts,List.append_assoc,run_append]
+      simp only [start.property,Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+    · change (stateFinish M D p scale rev seed final pid input mid _ hc2 hh2).val.mem=_
+      rw [stateFinish_memory,hmem]
+      dsimp only [start]
+      rw [stateEntry_memory]
+      rfl
+    · change StateInputs (stateFinish M D p scale rev seed final pid input mid _ hc2 hh2).val.mem input
+      rw [stateFinish_memory]
+      exact (final_inputs _ _ _ _ _ _ _).trans hc2.inputs
 
 #axiomsClean stateStep
 #axiomsClean stateLoop

@@ -1,5 +1,9 @@
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Shape
 import VeriTile.Triton.Launch.Grid
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.Host
 open VeriTile.Triton
@@ -10,13 +14,7 @@ theorem block_pos (n : Nat) : 0 < min (nextPowerOfTwo n) 64 := by
   simp only [lt_min_iff,nextPowerOfTwo]
   exact ⟨Nat.pow_pos (by decide), by decide⟩
 
-theorem div_lt_cdiv {x n b : Nat} (hx : x < n) (hb : 0 < b) :
-    x / b < (n+b-1)/b := by
-  have hm := Nat.mod_lt (n+b-1) hb
-  have hd := Nat.mod_add_div (n+b-1) b
-  have hs : n+b-1+1 = n+b := by omega
-  apply (Nat.div_lt_iff_lt_mul hb).2
-  nlinarith
+alias div_lt_cdiv := VeriTile.Bench.Lemmas.IndexBounds.div_lt_ceil_div
 
 def index (c : Shape) (v : Fin c.NV) (t : Fin c.NT) (h : Fin c.heads) : GridIndex (grid c) :=
   fun a => match a with

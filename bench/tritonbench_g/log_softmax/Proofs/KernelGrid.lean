@@ -2,6 +2,7 @@ import bench.tritonbench_g.log_softmax.Proofs.KernelMath
 import bench.tritonbench_g.log_softmax.Proofs.Rewrite
 import bench.tritonbench_g.log_softmax.Proofs.Grid
 import bench.tritonbench_g.apply_penalty.Proofs.Scatter
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.LogSoftmax.KernelGrid
 open VeriTile.Triton FP.Structural
@@ -185,25 +186,26 @@ def programs (M N K BM : Nat) : List (Nat × Nat) :=
 
 theorem coverage (q : Coord M N K) (hb : 0<BM) (hc : N≤C) :
     q∈(programs M N K BM).flatMap (events M N K BM C) := by
-  let p : Nat × Nat := (q.1.val/BM,q.2.2.val)
-  let i : TileIndex [BM,C] := (⟨q.1.val%BM,Nat.mod_lt _ hb⟩,
-    ⟨q.2.1.val,lt_of_lt_of_le q.2.1.isLt hc⟩,PUnit.unit)
-  have row : q.1.val/BM*BM+q.1.val%BM=q.1.val := by
-    simpa only [Nat.mul_comm] using Nat.div_add_mod q.1.val BM
-  apply List.mem_flatMap.mpr
-  refine ⟨p,?_,?_⟩
-  · have nonempty : M*N*K≠0 := by
-      have := linear_bound q
-      omega
-    simp only [programs,if_neg nonempty]
+  inline_lets =>
+    let p : Nat × Nat := (q.1.val/BM,q.2.2.val)
+    let i : TileIndex [BM,C] := (⟨q.1.val%BM,Nat.mod_lt _ hb⟩,
+      ⟨q.2.1.val,lt_of_lt_of_le q.2.1.isLt hc⟩,PUnit.unit)
+    have row : q.1.val/BM*BM+q.1.val%BM=q.1.val := by
+      simpa only [Nat.mul_comm] using Nat.div_add_mod q.1.val BM
     apply List.mem_flatMap.mpr
-    exact ⟨p.1,List.mem_range.mpr (Grid.group_cover q.1.val q.1.isLt hb),
-      List.mem_map.mpr ⟨p.2,List.mem_range.mpr q.2.2.isLt,rfl⟩⟩
-  · apply List.mem_filterMap.mpr
-    refine ⟨i,TileShape.mem_allIndices _ i,?_⟩
-    have active : Kernel.active M N K BM p.1 p.2 i := by
-      exact ⟨by simpa only [p,i,row] using q.1.isLt,q.2.1.isLt,q.2.2.isLt⟩
-    simp only [coord,dif_pos active,p,i,row]
+    refine ⟨p,?_,?_⟩
+    · have nonempty : M*N*K≠0 := by
+        have := linear_bound q
+        omega
+      simp only [programs,if_neg nonempty]
+      apply List.mem_flatMap.mpr
+      exact ⟨p.1,List.mem_range.mpr (Grid.group_cover q.1.val q.1.isLt hb),
+        List.mem_map.mpr ⟨p.2,List.mem_range.mpr q.2.2.isLt,rfl⟩⟩
+    · apply List.mem_filterMap.mpr
+      refine ⟨i,TileShape.mem_allIndices _ i,?_⟩
+      have active : Kernel.active M N K BM p.1 p.2 i := by
+        exact ⟨by simpa only [p,i,row] using q.1.isLt,q.2.1.isLt,q.2.2.isLt⟩
+      simp only [coord,dif_pos active,p,i,row]
 
 theorem key_injective : Function.Injective (@key M N K) := by
   intro a b same

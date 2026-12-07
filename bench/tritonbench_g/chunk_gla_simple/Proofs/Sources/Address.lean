@@ -49,11 +49,7 @@ theorem unique_writers (c : Shape) (l m : Launch) (i j : TileIndex [c.BT,c.BV])
       outputAddress (layout c) m j.1.val j.2.1.val) : l = m ∧ i = j :=
   address_injective c l m i j hi hj he
 
-/-- Native address representability follows from the ordinary allocation
-capacity, instead of imposing a smaller shape/tile fixture. Native.lean gives
-the complete active-address and padded-mask i64 refinement. -/
-theorem signed64_of_capacity (off extent : Nat) (ho : off < extent)
-    (he : extent ≤ 2^63) : off < 2^63 := lt_of_lt_of_le ho he
+alias signed64_of_capacity := VeriTile.Bench.Lemmas.IndexBounds.lt_pow63_of_lt_capacity
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

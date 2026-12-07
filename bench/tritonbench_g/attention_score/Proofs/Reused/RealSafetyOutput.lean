@@ -9,9 +9,7 @@ set_option maxHeartbeats 1000000
 set_option linter.unusedSimpArgs false
 noncomputable section
 
-private theorem pointer_offset (base lane start B : Nat) :
-    ((base:Int)+((lane:Int)+(start:Int)*(B:Int))).toNat = base+start*B+lane := by
-  norm_cast <;> omega
+private alias pointer_offset := VeriTile.Bench.Lemmas.IntCast.base_lane_start_toNat
 
 theorem correct (bounds : RegionBounds) (s : BlockState) (Out : RegionName)
     (B NK soz soh batch head startN : Nat)

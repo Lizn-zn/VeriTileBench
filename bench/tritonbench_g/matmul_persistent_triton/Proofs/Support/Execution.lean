@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_persistent_triton.Proofs.Support.Prelude
 import bench.tritonbench_g.matmul_persistent_triton.Proofs.Support.Outer
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.Core
 open VeriTile.Triton FP.Structural
@@ -41,39 +42,40 @@ theorem programExecution (P : Source.Arithmetic α α) (p : Parameters) (b : Buf
     (sms : 0<p.problem.SMS) (pidBound : pid<p.problem.grid) :
     ∃ final,program P p pid initial=some final ∧
       Post "C" (logicalAddress p) (referenceValue P p b entry) (ProgramOwns p pid) initial final := by
-  let prepared := preludeExecution P p (atProgram initial pid)
-  have regs : Registers p pid prepared.val := by
-    simpa [atProgram] using (prelude_invariant P p (atProgram initial pid)).1
-  have memory : prepared.val.mem=initial.mem := (prelude_invariant P p (atProgram initial pid)).2
-  have ip : Inputs p b prepared.val entry := by
-    constructor
-    · intro i; rw [memory]; exact inputs.a i
-    · intro i; rw [memory]; exact inputs.b i
-  have single : ∀ ordinal,ordinal<p.problem.work pid → ∀ current,Outside "C" prepared.val current →
-      Registers p pid current → ∃ final,
-        Compose.ordinal (backend P) "tile_ordinal" (outer p) ordinal current=some final ∧
-        Post "C" (logicalAddress p) (referenceValue P p b entry) (Owns p (p.problem.tile pid ordinal)) current final ∧
-        Registers p pid final := by
-    intro ordinal bound current outside ready
-    have tileBound : p.problem.tile pid ordinal<p.problem.tiles :=
-      (Source.tiles_exact p.problem sms _).mp ((Source.tile_mem p.problem _).mpr ⟨pid,pidBound,ordinal,bound,rfl⟩)
-    exact outerExecution P p b current entry pid ordinal layout strides
-      (inputs_outside p b prepared.val current entry ip outside) zero ready tileBound
-  obtain ⟨final,ran,post,ready⟩ := Compose.ready "C" (logicalAddress p)
-    (logical_injective p b layout strides) (referenceValue P p b entry)
-    (fun ordinal => Owns p (p.problem.tile pid ordinal))
-    (Compose.ordinal (backend P) "tile_ordinal" (outer p)) (Registers p pid)
-    prepared.val (p.problem.work pid) single (List.range' 0 (p.problem.work pid))
-    (by intro ordinal h; simpa [List.mem_range'] using h) prepared.val
-    (by intro r o h; rfl) regs
-  refine ⟨final,?_,?_⟩
-  · unfold program
-    change run (backend P) (source p).surfaceBody (atProgram initial pid)=some final
-    rw [source_decomposition,run_append,prepared.property,Option.bind_some,run,
-      dynamicOuter P p prepared.val pid regs,Compose.range_from_zero]
-    simp only [Nat.sub_zero,ran,run]
-    rfl
-  · simpa [Post,ProgramOwns,List.mem_range',memory] using post
+  inline_lets =>
+    let prepared := preludeExecution P p (atProgram initial pid)
+    have regs : Registers p pid prepared.val := by
+      simpa [atProgram] using (prelude_invariant P p (atProgram initial pid)).1
+    have memory : prepared.val.mem=initial.mem := (prelude_invariant P p (atProgram initial pid)).2
+    have ip : Inputs p b prepared.val entry := by
+      constructor
+      · intro i; rw [memory]; exact inputs.a i
+      · intro i; rw [memory]; exact inputs.b i
+    have single : ∀ ordinal,ordinal<p.problem.work pid → ∀ current,Outside "C" prepared.val current →
+        Registers p pid current → ∃ final,
+          Compose.ordinal (backend P) "tile_ordinal" (outer p) ordinal current=some final ∧
+          Post "C" (logicalAddress p) (referenceValue P p b entry) (Owns p (p.problem.tile pid ordinal)) current final ∧
+          Registers p pid final := by
+      intro ordinal bound current outside ready
+      have tileBound : p.problem.tile pid ordinal<p.problem.tiles :=
+        (Source.tiles_exact p.problem sms _).mp ((Source.tile_mem p.problem _).mpr ⟨pid,pidBound,ordinal,bound,rfl⟩)
+      exact outerExecution P p b current entry pid ordinal layout strides
+        (inputs_outside p b prepared.val current entry ip outside) zero ready tileBound
+    obtain ⟨final,ran,post,ready⟩ := Compose.ready "C" (logicalAddress p)
+      (logical_injective p b layout strides) (referenceValue P p b entry)
+      (fun ordinal => Owns p (p.problem.tile pid ordinal))
+      (Compose.ordinal (backend P) "tile_ordinal" (outer p)) (Registers p pid)
+      prepared.val (p.problem.work pid) single (List.range' 0 (p.problem.work pid))
+      (by intro ordinal h; simpa [List.mem_range'] using h) prepared.val
+      (by intro r o h; rfl) regs
+    refine ⟨final,?_,?_⟩
+    · unfold program
+      change run (backend P) (source p).surfaceBody (atProgram initial pid)=some final
+      rw [source_decomposition,run_append,prepared.property,Option.bind_some,run,
+        dynamicOuter P p prepared.val pid regs,Compose.range_from_zero]
+      simp only [Nat.sub_zero,ran,run]
+      rfl
+    · simpa [Post,ProgramOwns,List.mem_range',memory] using post
 
 def executeGrid (P : Source.Arithmetic α α) (p : Parameters) (initial : State α) : Option (State α) :=
   GridExecution.sequence (program P p) (List.range p.problem.grid) initial

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_kernel.Proofs.Engine
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionKernel.Whole001.Native
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -52,8 +56,7 @@ def dot16 (dtype : TypedSource.Storage) (D row col : Nat)
       (fun d=>if h : block*16+d.val<D then q ⟨block*16+d.val,h⟩ else zero)
       (fun d=>if h : block*16+d.val<D then k ⟨block*16+d.val,h⟩ else zero) acc) seed
 
-theorem mma_coverage (D : Nat) (d : Fin D) :
-    d.val/16<(D+15)/16 ∧ d.val/16*16+d.val%16=d.val := by omega
+alias mma_coverage := VeriTile.Bench.Lemmas.IndexBounds.div16_coverage
 
 inductive Tree where
   | leaf (index : Nat)

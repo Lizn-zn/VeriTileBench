@@ -1,5 +1,9 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.NativePhysical
 import bench.tritonbench_g.attention_score.Proofs.Reused.LogicalFormula
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.AttentionScoreTileChecked.Reused.NativeIdeal
 open VeriTile Triton NativeInstructions NativeStaging NativeReduction
@@ -39,11 +43,7 @@ def isa (decode : BitVec 32 → ℝ) : ISA ℝ where
     (if P then a else b).eval (isa decode)=(if P then a.eval (isa decode) else b.eval (isa decode)) := by
   by_cases h : P <;> simp [h]
 
-theorem list_range_sum (f : Nat → ℝ) (n : Nat) :
-    ((List.range n).map f).sum=∑ i∈Finset.range n, f i := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.range_succ,Finset.sum_range_succ,ih]
+alias list_range_sum := VeriTile.Bench.Lemmas.Numerics.list_range_map_sum
 
 def feature (decode : BitVec 32 → ℝ) (D : Nat) (q k : Fin D → Graph) (d : Nat) : ℝ :=
   if h : d<D then (q ⟨d,h⟩).eval (isa decode)*(k ⟨d,h⟩).eval (isa decode) else 0

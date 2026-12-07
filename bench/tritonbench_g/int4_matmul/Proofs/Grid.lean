@@ -65,7 +65,7 @@ theorem call_result (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid) (p : Op
   unfold call
   rw [execute_result s t p ws initial (zeroOutput s p initial) (zero_readonly s p initial)
     (fun w hw => (complete_active s t hs ht ws complete w).mp hw) r c hc]
-  simp [zeroOutput,cAddress,rowMajor_bound s.m s.n r c hr hc]
+  simp [zeroOutput,cAddress,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := s.m) (m := s.n) (a := r) (b := c) hr hc]
 
 theorem call_frame (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid) (p : Ops α)
     (ws : List Work) (complete : Complete s t ws) (initial : State α)
@@ -78,7 +78,7 @@ theorem call_frame (s : Shape) (t : Tile) (hs : s.Valid) (ht : t.Valid) (p : Ops
     · simp [zeroOutput,not_lt_of_ge h]
   · intro w hw ⟨hr,ha⟩
     have active := (complete_active s t hs ht ws complete w).mp hw
-    have bound := rowMajor_bound s.m s.n w.row w.col active.1 active.2.1
+    have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := s.m) (m := s.n) (a := w.row) (b := w.col) active.1 active.2.1
     rcases outside with h|h
     · exact h hr
     · change w.row*s.n+w.col<s.m*s.n at bound

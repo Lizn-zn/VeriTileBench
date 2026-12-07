@@ -2,6 +2,10 @@ import VeriTile.Triton.Float.Structural
 import VeriTile.Triton.Core.SignedCast
 import VeriTile.Triton.Float.FixedInteger
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.ParallelRetentionAttention.Kernel.Index32
 open VeriTile.Triton FP.Structural
 set_option maxHeartbeats 2000000
@@ -35,11 +39,7 @@ The lemma concerns integer evaluation only, for every floating backend. -/
 
 @[simp] theorem nat_negative (n : Nat) : ¬(n : Int)<0 := by omega
 
-theorem nat_remainder (n d : Nat) :
-    (n : Int)-(d : Int)*((n : Int)/(d : Int))=((n%d : Nat) : Int) := by
-  have equation:=congrArg (fun x : Nat=>(x : Int)) (Nat.mod_add_div n d)
-  simp only [Int.natCast_add,Int.natCast_mul,Int.natCast_ediv] at equation
-  omega
+alias nat_remainder := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 @[simp] theorem natural_product (x y : Nat) : Int.toNat ((x : Int)*y)=x*y := by
   rw [←Int.natCast_mul]

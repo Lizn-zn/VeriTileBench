@@ -2,6 +2,7 @@ import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.ScatterBridge
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.Backends
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.Output
 import bench.tritonbench_g.fused_rwkv6_kernel.Proofs.Real
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.Source
 open VeriTile Triton FP.Structural FusedRwkv6Kernel
@@ -42,17 +43,18 @@ theorem terminal_hit (c : Shape) (s : State α) (r : FusedRwkv6Kernel.Region) (b
     (∃ i∈TileShape.allIndices [c.BV,c.BK],
       (valueMask c s i.1 && keyMask c s i.2.1)=Bool.true ∧ regionName r="ht" ∧
       b=terminalAddress c s i) ↔ FinalWrite c (program s) r b := by
-  constructor
-  · rintro ⟨i,_,ha,hr,hb⟩
-    have ha' : valueIndex c (program s) i.1.val<c.V ∧ keyIndex c (program s) i.2.1.val<c.K := by
-      simpa [valueMask,keyMask,valueIndex,keyIndex,program] using ha
-    exact ⟨hf,(region_ht r).mp hr,i.1.val,i.1.isLt,i.2.1.val,i.2.1.isLt,
-      ha'.1,ha'.2,hb.trans (terminal_address c s i)⟩
-  · rintro ⟨_,hr,l,hl,j,hj,ha,hk,hb⟩
-    let i : TileIndex [c.BV,c.BK] := (⟨l,hl⟩,⟨j,hj⟩,())
-    refine ⟨i,TileShape.mem_allIndices _ i,?_,(region_ht r).mpr hr,?_⟩
-    · simpa [valueMask,keyMask,valueIndex,keyIndex,program,i] using And.intro ha hk
-    · exact hb.trans (terminal_address c s i).symm
+  inline_lets =>
+    constructor
+    · rintro ⟨i,_,ha,hr,hb⟩
+      have ha' : valueIndex c (program s) i.1.val<c.V ∧ keyIndex c (program s) i.2.1.val<c.K := by
+        simpa [valueMask,keyMask,valueIndex,keyIndex,program] using ha
+      exact ⟨hf,(region_ht r).mp hr,i.1.val,i.1.isLt,i.2.1.val,i.2.1.isLt,
+        ha'.1,ha'.2,hb.trans (terminal_address c s i)⟩
+    · rintro ⟨_,hr,l,hl,j,hj,ha,hk,hb⟩
+      let i : TileIndex [c.BV,c.BK] := (⟨l,hl⟩,⟨j,hj⟩,())
+      refine ⟨i,TileShape.mem_allIndices _ i,?_,(region_ht r).mpr hr,?_⟩
+      · simpa [valueMask,keyMask,valueIndex,keyIndex,program,i] using And.intro ha hk
+      · exact hb.trans (terminal_address c s i).symm
 
 /-- Full source-to-existing-model refinement. The row premise is discharged
 below by the actual reduction backend, rather than exposed as a result oracle. -/

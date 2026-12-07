@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attention_kernel.Proofs.Loop
 import bench.tritonbench_g.attention_kernel.Proofs.Scatter
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.AttentionKernel.Whole001.Source
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open Scatter (masked_scatter_memory masked_readback_active)
@@ -76,16 +77,17 @@ reduction, dot-value or floating-equivalence premise appears here. -/
 theorem source_memory (M : Algebra α) (dot : Dot α) (p : Parameters) (s : State α) (hbn : 0<p.bn) :
     ∃ t,FP.Structural.exec (engine (withDot M dot)) (kernel p) s=some t ∧
       t.mem=(written M p s (accumulated M dot p s)).mem := by
-  let start:=entry M dot p s
-  obtain ⟨mid,hm,row,hc⟩:=loopExec M dot p s start.val hbn (entry_context M dot p s)
-  let finish:=postExec M dot p s mid row (accumulated M dot p s) hc
-  refine ⟨finish.val,?_,post_memory M dot p s mid row _ hc⟩
-  have hl : step (engine (withDot M dot)) (sourceLoop p) start.val=some mid := by
-    simpa [sourceLoop,step,evalOp_unfold,(entry_bounds M dot p s).1,(entry_bounds M dot p s).2,start] using hm
-  change run (engine (withDot M dot)) (kernel p).surfaceBody s=some finish.val
-  have hs : run (engine (withDot M dot)) (parts p).before s=some start.val := start.property
-  rw [source_body,List.append_assoc,run_append,hs]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+  inline_lets =>
+    let start:=entry M dot p s
+    obtain ⟨mid,hm,row,hc⟩:=loopExec M dot p s start.val hbn (entry_context M dot p s)
+    let finish:=postExec M dot p s mid row (accumulated M dot p s) hc
+    refine ⟨finish.val,?_,post_memory M dot p s mid row _ hc⟩
+    have hl : step (engine (withDot M dot)) (sourceLoop p) start.val=some mid := by
+      simpa [sourceLoop,step,evalOp_unfold,(entry_bounds M dot p s).1,(entry_bounds M dot p s).2,start] using hm
+    change run (engine (withDot M dot)) (kernel p).surfaceBody s=some finish.val
+    have hs : run (engine (withDot M dot)) (parts p).before s=some start.val := start.property
+    rw [source_body,List.append_assoc,run_append,hs]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
 
 theorem readback (M : Algebra α) (p : Parameters) (s : State α) (a : Acc p α)
     (i : TileIndex [p.bm,p.dim]) (hi : active p s i)

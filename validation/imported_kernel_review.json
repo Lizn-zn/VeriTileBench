@@ -53899,7 +53899,7 @@
     "bench/pretrain_kernels/tasks/te_fused_attn_mla_thd_dv/Proofs/Backend.lean": "09415464d3e03083d4b58d7be07beb565f8a088764424799ce9be6790c9b899d",
     "bench/pretrain_kernels/tasks/te_fused_attn_mla_thd_dv/task.json": "ce9735151cf467d28fae4020d4a1399cf1e02ec6b5525665019c9f6d4a3fbbd8",
     "documents/bench/MAIN_THEOREM_CONVENTIONS.md": "9dc259248e787fc23d3b496b716d152a0ff1557845bd61e9f2bee53a057994ea",
-    "lakefile.toml": "d9b0487ebfcb1b63296acc255b9c4a97aac34a464e8963ab4ee83e6a544e2249",
+    "lakefile.toml": "0bb8c73ab587732c71e81ef0850620075a138b6d055d43960e2101606ff23786",
     "scripts/bench/check_imported_kernel_review.py": "cf8bbf727a427a7db6d8dad40b9d7b59f7e7ef3691b6413ec138bb4adcdae387",
     "tests/lean/FPGuardedProgramIO.lean": "0fdd3d571fbb4343cf7340232e862484535e900d62005684d1db51d641553fc3"
   },
@@ -54164,6 +54164,16 @@
     ],
     "previous_instruction_sha256": "b74592e8377c2e6c3e7a825b71f163860fc48ad498aed53b625dc78703d12794",
     "scope": "Instruction clarification only: the numerical judgement behind a public FP equivalence quantifies over both the model and the rule domain, carries no model-existence conjunct, and needs a separate non-vacuity witness and a candidate-substitution check before it is recorded as complete. The 334 deferred tasks, semantic dependencies and all pending classifications are unchanged.",
+    "proof_or_source_binding_status_changes": false
+  },
+  "tritonbench_g_shared_lemma_library": {
+    "date": "2026-12-07",
+    "core_revision": "7577e5edd6892a3ec424ad165eed994f74d50109",
+    "reviewed_inputs_changed": [
+      "lakefile.toml"
+    ],
+    "scope": "lakefile.toml adds the BenchmarkProofSupport library for bench/support/FP, which holds shared TritonBench-G lemmas. None of the 334 imported tasks imports it; reviewed task facts and shared dependency sources are unchanged.",
+    "semantic_certification": "NOT_ESTABLISHED",
     "proof_or_source_binding_status_changes": false
   }
 }

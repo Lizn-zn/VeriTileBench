@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matrix_reduction.Proofs.Projection
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-! Row-maximum mathematics and execution proofs use the checked projection
 of the actual typed source. -/
@@ -117,37 +118,13 @@ private theorem foldl_writeMem_frame_unmasked {α : Type} {region : RegionName}
       · exact h h1
       · exact h hd List.mem_cons_self h2.symm
 
-/-- `Op.FlattenOk` of a `reduceMax` reduces to its argument's obligation. Stated
-as its own lemma and used as a *term*: the per-case equation does not fire under
-`simp` on a `reduceMax` node, only under `rw`, and `rw` only succeeds in an
-isolated goal (third instance of this pattern — see #566 `castFloat`, #567
-`expandDim`, #568 `reduceMax`). -/
-private theorem flattenOk_reduceMax {shape : TileShape}
-    (ax : Fin shape.length) (keepDims : Bool) (e : Op .real shape)
-    (h : e.FlattenOk) : (Op.reduceMax ax keepDims e).FlattenOk := by
-  rw [Op.FlattenOk]
-  exact h
+private alias flattenOk_reduceMax := VeriTile.Bench.Lemmas.TritonDSL.flattenOk_reduceMax
 
-/-- `Op.SafeAt` of a `reduceMax` is its argument's obligation (same caveat). -/
-private theorem safeAt_reduceMax {shape : TileShape} (bounds : RegionBounds)
-    (s : BlockState) (ax : Fin shape.length) (keepDims : Bool)
-    (e : Op .real shape) (h : Op.SafeAt bounds s e) :
-    Op.SafeAt bounds s (Op.reduceMax ax keepDims e) := by
-  rw [Op.SafeAt]
-  exact h
+private alias safeAt_reduceMax := VeriTile.Bench.Lemmas.TritonDSL.safeAt_reduceMax
 
-/-- `Op.FlattenOk` of a register reference is vacuous. -/
-private theorem flattenOk_ref (dtype : TileDType) (shape : TileShape)
-    (name : RegName) : (Op.ref dtype shape name).FlattenOk := by
-  rw [Op.FlattenOk]
-  trivial
+private alias flattenOk_ref := VeriTile.Bench.Lemmas.TritonDSL.flattenOk_ref
 
-/-- `Op.SafeAt` of a register reference is vacuous. -/
-private theorem safeAt_ref (bounds : RegionBounds) (s : BlockState)
-    (dtype : TileDType) (shape : TileShape) (name : RegName) :
-    Op.SafeAt bounds s (Op.ref dtype shape name) := by
-  rw [Op.SafeAt]
-  trivial
+private alias safeAt_ref := VeriTile.Bench.Lemmas.TritonDSL.safeAt_ref
 
 /-- Lane address of the input tile: the block pointer's `[i, j]` cell. -/
 def xOffset (stride_xm stride_xn BLOCK_M BLOCK_N : Nat)

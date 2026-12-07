@@ -1,5 +1,9 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.SourcePointers
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Finite
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.BmmChunkFwd.NativePointers
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -215,9 +219,7 @@ theorem out_normal (h : Host.Call) (c : Host.Config) (p : Geometry.PID h c) (i j
           ring
       _ = _ := by rw [hh]; rfl
 
-theorem mul_add_bound {a b n x : Nat} (ha : a<b) (hx : x<n) : a*n+x<b*n := by
-  have hh := Nat.mul_le_mul_right n (Nat.succ_le_of_lt ha)
-  nlinarith
+alias mul_add_bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt
 
 theorem out_active (h : Host.Call) (c : Host.Config) (layout : Layout h)
     (p : Geometry.PID h c) (i j : Nat)

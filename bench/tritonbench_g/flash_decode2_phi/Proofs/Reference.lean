@@ -1,5 +1,9 @@
 import bench.tritonbench_g.flash_decode2_phi.Proofs.Execution
 import Mathlib.Analysis.SpecialFunctions.Exp
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.FlashDecode2.Reference
 open VeriTile.Triton FP.Structural
@@ -51,9 +55,7 @@ def recurrence (x : Nat → ℝ) (v : Nat → TileIndex [BD] → ℝ) : Nat → 
   | 0 => ⟨none,some 0,fun _ => some 0⟩
   | n+1 => merge (x n) (v n) (recurrence x v n)
 
-theorem exp_rescale (a b : ℝ) : Real.exp (-a)*Real.exp (a-b)=Real.exp (-b) := by
-  rw [←Real.exp_add]
-  congr 1 <;> ring
+alias exp_rescale := VeriTile.Bench.Lemmas.Numerics.exp_neg_mul_exp_sub
 
 theorem exp_weight (a b : ℝ) : Real.exp (a-b)=Real.exp a*Real.exp (-b) := by
   rw [←Real.exp_add]

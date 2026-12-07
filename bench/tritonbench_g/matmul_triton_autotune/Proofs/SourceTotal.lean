@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Sources.Mathematical_FPPrelude
+import bench.support.FP.KernelReplay
 
 /-! Successful execution of the complete repaired source for arbitrary program
 IDs. This proof does not assume a successful execution, valid output geometry,
@@ -74,15 +75,16 @@ theorem epilogue_executes {α : Type} [Inhabited α] (M : Algebra α) (D : DotAc
 
 theorem executes {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (p : Parameters) (s : State α) : ∃ t,FP.Structural.exec (backend M D) (source p .single) s=some t := by
-  let start:=preludeExecution M D p .single s
-  obtain ⟨mid,hm,hc⟩:=loop_executes M D p 0 (loopStop p) 1 start.val (prelude_ready M D p s)
-  obtain ⟨finish,hf⟩:=epilogue_executes M D p mid hc
-  refine ⟨finish,?_⟩
-  change run (backend M D) (source p .single).surfaceBody s=some finish
-  rw [source_decomposition,run_append,run_append,start.property]
-  simp only [Option.bind_some]
-  rw [FPValue.loop_run,hm]
-  exact hf
+  inline_lets =>
+    let start:=preludeExecution M D p .single s
+    obtain ⟨mid,hm,hc⟩:=loop_executes M D p 0 (loopStop p) 1 start.val (prelude_ready M D p s)
+    obtain ⟨finish,hf⟩:=epilogue_executes M D p mid hc
+    refine ⟨finish,?_⟩
+    change run (backend M D) (source p .single).surfaceBody s=some finish
+    rw [source_decomposition,run_append,run_append,start.property]
+    simp only [Option.bind_some]
+    rw [FPValue.loop_run,hm]
+    exact hf
 
 #axiomsClean executes
 end

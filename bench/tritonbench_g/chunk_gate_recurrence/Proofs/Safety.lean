@@ -14,7 +14,7 @@ theorem mixed_bound (a n m b : Nat) (ha : a<m) (hb : b<n) : a*n+b<m*n := by
 
 theorem digit_decode (n a b : Nat) (hn : n>0) (hb : b<n) :
     (a*n+b)/n=a ∧ (a*n+b)%n=b := by
-  have h := digit_injective n a b ((a*n+b)/n) ((a*n+b)%n) hb (Nat.mod_lt _ hn)
+  have h := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := n) (a := a) (x := b) (b := ((a*n+b)/n)) (y := ((a*n+b)%n)) hb (Nat.mod_lt _ hn)
     (by simpa [Nat.mul_comm] using (Nat.div_add_mod (a*n+b) n).symm)
   exact ⟨h.1.symm,h.2.symm⟩
 

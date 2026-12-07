@@ -1,5 +1,6 @@
 import bench.tritonbench_g.bgmv_shrink_kernel.Proofs.IOGeometry
 import bench.tritonbench_g.bgmv_shrink_kernel.Proofs.IOValues
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BgmvShrinkKernelPhysical.IOBinding
 open VeriTile.Triton FP.Structural FPValues
@@ -81,13 +82,14 @@ theorem patch_weight (vals : (io).Inputs) (base : State α) (binding : (io).Inpu
       .mk (dtype h.storage).toTileDType
         (ofFloat _ ((currentData M P h indices scale orders observe vals current base).weights
           (weightOffset h (indices b.val).toNat n.val k.val))) := by
-  rw [patch_other M P h indices scale orders observe vals current base "W" _ (by decide)]
-  let slot : Fin (IO.slots h indices) := ⟨(indices b.val).toNat,IO.selected_inside h indices b⟩
-  have original := binding 2 (slot,n,k,PUnit.unit) ⟨b,active,rfl⟩
-  change base.mem "W" (weightOffset h slot.val n.val k.val) =
-    .mk (dtype h.storage).toTileDType (ofFloat _ (IOValues.weights h indices vals (weightOffset h slot.val n.val k.val)))
-  rw [IOValues.weight_value]
-  simpa only [IO.programIO,IO.inputs,map_id,float_roundtrip] using original
+  inline_lets =>
+    rw [patch_other M P h indices scale orders observe vals current base "W" _ (by decide)]
+    let slot : Fin (IO.slots h indices) := ⟨(indices b.val).toNat,IO.selected_inside h indices b⟩
+    have original := binding 2 (slot,n,k,PUnit.unit) ⟨b,active,rfl⟩
+    change base.mem "W" (weightOffset h slot.val n.val k.val) =
+      .mk (dtype h.storage).toTileDType (ofFloat _ (IOValues.weights h indices vals (weightOffset h slot.val n.val k.val)))
+    rw [IOValues.weight_value]
+    simpa only [IO.programIO,IO.inputs,map_id,float_roundtrip] using original
 
 theorem patch_output (vals : (io).Inputs) (current : (io).RawOutputs) (base : State α)
     (b : Fin h.batches) (n : Fin h.N) :

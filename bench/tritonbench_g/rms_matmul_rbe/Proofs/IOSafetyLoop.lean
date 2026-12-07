@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.IOSafetyNativeBody
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.IOSafety
 open VeriTile.Triton FP.Structural Safety
@@ -82,34 +83,35 @@ theorem loop_safe (a : Arithmetic α) (native fp8 outputFP8 : Bool)
     (count cur : Nat) (current : State α) (le : cur≤count) (same : current.mem=initial.mem)
     (h : LoopRegisters (IOBytes.loop native a fp8 p initial (initialValues a p initial) cur) current) :
     rangeIntSafe a.model capacity "step" cur count 1 (IOBytes.code native fp8 outputFP8 p) current := by
-  have aux : ∀ left cur (current : State α),count-cur=left → cur≤count → current.mem=initial.mem →
-      LoopRegisters (IOBytes.loop native a fp8 p initial (initialValues a p initial) cur) current →
-      rangeIntSafe a.model capacity "step" cur count 1 (IOBytes.code native fp8 outputFP8 p) current := by
-    intro left
-    induction left using Nat.strong_induction_on with
-    | h left ih=>
-      intro cur current hc le hm hr
-      rw [rangeIntSafe_unfold,if_neg (by decide)]
-      by_cases less : cur<count
-      · rw [if_pos (show (cur:Int)<(count:Int) by omega)]
-        have byteCurrent : IOBytes.InputBytes fp8 p current := by
-          intro fp r member off
-          simpa only [hm] using bytes fp r member off
-        have regions:=IOBytes.loop_regions native a fp8 p initial (initialValues a p initial)
-          (IOBytes.initial_regions a p initial) cur
-        let next:=IOBytes.iteration a native fp8 outputFP8 p current _ hr byteCurrent regions cur
-        refine ⟨iteration_safe a native fp8 outputFP8 p current _ hr byteCurrent regions cur capacity
-          (loop_bounds a native fp8 p initial capacity bound cur),?_⟩
-        rw [next.property]
-        have nextMem : next.val.mem=initial.mem :=
-          (IOBytes.iteration_frame a native fp8 outputFP8 p current _ hr byteCurrent regions cur).trans hm
-        have nextRegs : LoopRegisters
-            (IOBytes.loop native a fp8 p initial (initialValues a p initial) (cur+1)) next.val := by
-          rw [IOBytes.loop_succ,←IOBytes.values_memory native a fp8 p initial current hm]
-          exact IOBytes.iteration_values a native fp8 outputFP8 p current _ hr byteCurrent regions cur
-        exact ih (count-(cur+1)) (by omega) (cur+1) next.val rfl (by omega) nextMem nextRegs
-      · simp only [if_neg (show ¬(cur:Int)<(count:Int) by omega)]
-  exact aux _ _ _ rfl le same h
+  inline_lets =>
+    have aux : ∀ left cur (current : State α),count-cur=left → cur≤count → current.mem=initial.mem →
+        LoopRegisters (IOBytes.loop native a fp8 p initial (initialValues a p initial) cur) current →
+        rangeIntSafe a.model capacity "step" cur count 1 (IOBytes.code native fp8 outputFP8 p) current := by
+      intro left
+      induction left using Nat.strong_induction_on with
+      | h left ih=>
+        intro cur current hc le hm hr
+        rw [rangeIntSafe_unfold,if_neg (by decide)]
+        by_cases less : cur<count
+        · rw [if_pos (show (cur:Int)<(count:Int) by omega)]
+          have byteCurrent : IOBytes.InputBytes fp8 p current := by
+            intro fp r member off
+            simpa only [hm] using bytes fp r member off
+          have regions:=IOBytes.loop_regions native a fp8 p initial (initialValues a p initial)
+            (IOBytes.initial_regions a p initial) cur
+          let next:=IOBytes.iteration a native fp8 outputFP8 p current _ hr byteCurrent regions cur
+          refine ⟨iteration_safe a native fp8 outputFP8 p current _ hr byteCurrent regions cur capacity
+            (loop_bounds a native fp8 p initial capacity bound cur),?_⟩
+          rw [next.property]
+          have nextMem : next.val.mem=initial.mem :=
+            (IOBytes.iteration_frame a native fp8 outputFP8 p current _ hr byteCurrent regions cur).trans hm
+          have nextRegs : LoopRegisters
+              (IOBytes.loop native a fp8 p initial (initialValues a p initial) (cur+1)) next.val := by
+            rw [IOBytes.loop_succ,←IOBytes.values_memory native a fp8 p initial current hm]
+            exact IOBytes.iteration_values a native fp8 outputFP8 p current _ hr byteCurrent regions cur
+          exact ih (count-(cur+1)) (by omega) (cur+1) next.val rfl (by omega) nextMem nextRegs
+        · simp only [if_neg (show ¬(cur:Int)<(count:Int) by omega)]
+    exact aux _ _ _ rfl le same h
 
 #axiomsClean loop_safe
 end

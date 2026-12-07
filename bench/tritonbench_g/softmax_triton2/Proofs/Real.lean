@@ -37,25 +37,7 @@ theorem io_correct (out inp : RegionName) (ib ob n B : Nat)
       · exact hr eq.1.symm
       · exact ha i hi (by simpa [softmaxIO] using eq.2.symm)
 
-/-- A covering tile's masked sum is exactly the sum over all logical columns.
-This is an equality in Real arithmetic, with no numerical assumption. -/
-theorem masked_sum_eq_logical (n B : Nat) (cover : n ≤ B) (xs : Fin B → ℝ) :
-    (∑ j : Fin B, if j.val < n then Real.exp (xs j) else 0) =
-      ∑ j : Fin n, Real.exp (xs (Fin.castLE cover j)) := by
-  classical
-  let f : Nat → ℝ := fun j => if hj : j < B then Real.exp (xs ⟨j, hj⟩) else 0
-  calc
-    _ = ∑ j ∈ Finset.range n, f j := by
-      convert RealModel.padded_sum_eq n B cover f using 1
-      apply Finset.sum_congr rfl
-      intro j _
-      simp only [f, dif_pos j.isLt]
-    _ = _ := by
-      rw [← Fin.sum_univ_eq_sum_range]
-      apply Finset.sum_congr rfl
-      intro j _
-      simp only [f, dif_pos (lt_of_lt_of_le j.isLt cover)]
-      rfl
+alias masked_sum_eq_logical := VeriTile.Bench.Repairs.SoftmaxTriton1.RealModel.masked_sum_eq_logical
 
 /-- The displayed finite-column formula agrees with Contract.reference.
 The extension outside the input tile is irrelevant because `n ≤ B`. -/

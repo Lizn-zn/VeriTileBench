@@ -76,8 +76,8 @@ theorem Grid.complete_nodup (g : Grid rows columns) (order : List Work) (h : g.C
     order.Nodup := h.nodup_iff.mpr g.schedule_nodup
 theorem Grid.formed (g : Grid rows columns) (i : g.Index) :
     (g.work i).row<ceil rows g.br*g.br ∧ (g.work i).col<ceil columns g.bc*g.bc :=
-  ⟨rowMajor_bound _ _ _ _ (g.program i.1).1.isLt i.2.1.isLt,
-   rowMajor_bound _ _ _ _ (g.program i.1).2.isLt i.2.2.isLt⟩
+  ⟨VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (g.program i.1).1.isLt i.2.1.isLt,
+   VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (g.program i.1).2.isLt i.2.2.isLt⟩
 
 theorem rectangular_coordinates (rows columns br bc : Nat) (hr : 0<br) (hc : 0<bc)
     (i : (rectangularGrid rows columns br bc hr hc).Index) :

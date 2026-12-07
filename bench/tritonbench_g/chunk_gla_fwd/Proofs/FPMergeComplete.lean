@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.FPMerge
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.FPMerge
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange range_values)
@@ -13,14 +14,15 @@ theorem loopExecution (M : Algebra α) (p : Layout) (initial current : State α)
     (ctx : Context p initial current) (ha : HasAcc p (fun _ => zero M) current) :
     ∃ t, range (engine M) "i_k" 0 p.NK 1 (parts p).body current=some t ∧
       Context p initial t ∧ HasAcc p (accumulated M p initial) t := by
-  let I := fun (_ : Nat) (a : Index p → α) (s : State α) => Context p initial s ∧ HasAcc p a s
-  exact range_values (engine M) "i_k" (parts p).body (update M p initial)
-    I (fun a s => Context p initial s ∧ HasAcc p a s) 0 p.NK 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M p initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M p initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : Index p → α) (s : State α) => Context p initial s ∧ HasAcc p a s
+    exact range_values (engine M) "i_k" (parts p).body (update M p initial)
+      I (fun a s => Context p initial s ∧ HasAcc p a s) 0 p.NK 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M p initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M p initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 def finishExecution (M : Algebra α) (p : Layout) (initial current : State α)
     (ctx : Context p initial current) (ha : HasAcc p (accumulated M p initial) current) :
@@ -77,29 +79,30 @@ recurrence and masked stores; this holds for every scalar algebra. -/
 theorem source_memory (M : Algebra α) (p : Layout) (s : State α) :
     ∃ t, FP.Structural.exec (engine M) (kernel p) s=some t ∧
       t.mem=(if enabled p s then written M p s else s).mem := by
-  let start := entryExecution M p s
-  have hs : run (engine M) (parts p).before (prologue M p s).val=some start.val := by
-    simpa only [run_append,(prologue M p s).property,Option.bind_some] using start.property
-  change ∃ t, run (engine M) (kernel p).surfaceBody s=some t ∧ _
-  rw [source_parts,run_append,(prologue M p s).property]
-  simp only [Option.bind_some,run,step,condition_eval]
-  by_cases hen : enabled p s
-  · simp only [hen,decide_true,↓reduceIte]
-    obtain ⟨mid,hm,hc,ha⟩ := loopExecution M p s start.val
-      (entryContext M p s).1 (entryContext M p s).2
-    let finish := finishExecution M p s mid hc ha
-    refine ⟨finish.val,?_,finishMemory M p s mid hc ha⟩
-    have hl : step (engine M) (.forRange "i_k" 0 p.NK 1 (parts p).body) start.val=some mid := by
-      have h0 : (parts p).start = .constNat 0 := rfl
-      have hn : (parts p).stop = .constNat p.NK := rfl
-      have h1 : (parts p).stride = .constNat 1 := rfl
-      simp only [step,h0,hn,h1,evalOp_unfold,Option.bind,Option.bind_some]
-      exact hm
-    rw [List.append_assoc,run_append,hs]
-    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property,↓reduceIte]
-  · simp only [hen,decide_false,Bool.false_eq_true,↓reduceIte,bind,Option.bind_some]
-    refine ⟨(prologue M p s).val,rfl,?_⟩
-    simp [prologue]
+  inline_lets =>
+    let start := entryExecution M p s
+    have hs : run (engine M) (parts p).before (prologue M p s).val=some start.val := by
+      simpa only [run_append,(prologue M p s).property,Option.bind_some] using start.property
+    change ∃ t, run (engine M) (kernel p).surfaceBody s=some t ∧ _
+    rw [source_parts,run_append,(prologue M p s).property]
+    simp only [Option.bind_some,run,step,condition_eval]
+    by_cases hen : enabled p s
+    · simp only [hen,decide_true,↓reduceIte]
+      obtain ⟨mid,hm,hc,ha⟩ := loopExecution M p s start.val
+        (entryContext M p s).1 (entryContext M p s).2
+      let finish := finishExecution M p s mid hc ha
+      refine ⟨finish.val,?_,finishMemory M p s mid hc ha⟩
+      have hl : step (engine M) (.forRange "i_k" 0 p.NK 1 (parts p).body) start.val=some mid := by
+        have h0 : (parts p).start = .constNat 0 := rfl
+        have hn : (parts p).stop = .constNat p.NK := rfl
+        have h1 : (parts p).stride = .constNat 1 := rfl
+        simp only [step,h0,hn,h1,evalOp_unfold,Option.bind,Option.bind_some]
+        exact hm
+      rw [List.append_assoc,run_append,hs]
+      simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property,↓reduceIte]
+    · simp only [hen,decide_false,Bool.false_eq_true,↓reduceIte,bind,Option.bind_some]
+      refine ⟨(prologue M p s).val,rfl,?_⟩
+      simp [prologue]
 
 theorem readback (M : Algebra α) (p : Layout) (s : State α) (i : Index p)
     (hi : active p s i)

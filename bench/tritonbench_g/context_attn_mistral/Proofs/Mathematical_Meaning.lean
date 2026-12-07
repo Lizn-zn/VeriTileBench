@@ -1,5 +1,9 @@
 import bench.tritonbench_g.context_attn_mistral.Proofs.Mathematical_Frames
 import bench.tritonbench_g.context_attn_mistral.Proofs.Mathematical_LoopState
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.TritonBenchG.ContextAttnMistral.Meaning
 open VeriTile.Triton Formula Program
 open VeriTile.Bench.TritonBenchG.ContextAttnBloom.NumericOps
@@ -11,17 +15,7 @@ set_option linter.unusedSimpArgs false
 theorem read_real (u v : BlockState) (h : u.mem = v.mem) (r : RegionName) (off : Nat) :
     u.readMem r off = v.readMem r off := by unfold BlockState.readMem; rw [h]
 
-theorem pointer_address (row headStride dimStride head d j : Nat) (start sn : Int)
-    (h : 0 ≤ start+sn) :
-    j*row+head*headStride+d*dimStride+((start+sn)*row).toNat =
-      ((start+sn+j)*row+head*headStride+d*dimStride).toNat := by
-  have hn : 0 ≤ (start+sn)*(row : Int) := mul_nonneg h (Int.natCast_nonneg _)
-  have hc : (((start+sn)*row).toNat : Int) = (start+sn)*row := by omega
-  have he : ((j*row+head*headStride+d*dimStride+((start+sn)*row).toNat : Nat) : Int) =
-      (start+sn+j)*row+head*headStride+d*dimStride := by
-    simp only [Nat.cast_add,Nat.cast_mul,hc]
-    ring
-  simpa only [Int.toNat_natCast] using congrArg Int.toNat he
+alias pointer_address := VeriTile.Bench.Lemmas.IntCast.shifted_row_address_toNat
 
 theorem key_matches (p : Layout) (r : Regions) (u initial : BlockState) (c : Nat)
     (hm : u.mem = initial.mem)

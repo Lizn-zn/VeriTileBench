@@ -1,6 +1,7 @@
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Source
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Addresses
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.SourcePair
+import bench.support.FP.KernelReplay
 
 /-! Reuse the repaired source's checked execution. The candidate's loop and
 writeback are literally the same, and the complete prefix is connected by the
@@ -98,21 +99,22 @@ theorem execution_memory {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc
     (p : Parameters) (initial : State α) (geo : FPValue.Geometry p initial) :
     ∃ final,FP.Structural.exec (backend M D) (kernel p) initial=some final ∧
       final.mem=(written M D p .single initial).mem := by
-  let start:=FPValue.preludeExecution M D p .single initial
-  obtain ⟨mid,hm,k,hc,ha⟩:=FPValue.loopExecution M D p .single initial start.val
-    (FPValue.preludeContext M D p .single initial geo).1
-    (FPValue.preludeContext M D p .single initial geo).2
-  let finish:=FPValue.epilogueExecution M D p .single initial mid k hc ha
-  refine ⟨finish.val,?_,FPValue.epilogueMemory M D p .single initial mid k hc ha⟩
-  rw [←SourcePair.execution_equal]
-  change run (backend M D) (FPValue.source p .single).surfaceBody initial=some finish.val
-  rw [FPValue.source_decomposition,run_append,run_append,start.property]
-  simp only [Option.bind_some]
-  have hr : run (backend M D) [FPValue.loopStatement p .single] start.val=some mid := by
-    rw [FPValue.loop_run,FPValue.loopStop_value]
-    exact hm
-  rw [hr]
-  exact finish.property
+  inline_lets =>
+    let start:=FPValue.preludeExecution M D p .single initial
+    obtain ⟨mid,hm,k,hc,ha⟩:=FPValue.loopExecution M D p .single initial start.val
+      (FPValue.preludeContext M D p .single initial geo).1
+      (FPValue.preludeContext M D p .single initial geo).2
+    let finish:=FPValue.epilogueExecution M D p .single initial mid k hc ha
+    refine ⟨finish.val,?_,FPValue.epilogueMemory M D p .single initial mid k hc ha⟩
+    rw [←SourcePair.execution_equal]
+    change run (backend M D) (FPValue.source p .single).surfaceBody initial=some finish.val
+    rw [FPValue.source_decomposition,run_append,run_append,start.property]
+    simp only [Option.bind_some]
+    have hr : run (backend M D) [FPValue.loopStatement p .single] start.val=some mid := by
+      rw [FPValue.loop_run,FPValue.loopStop_value]
+      exact hm
+    rw [hr]
+    exact finish.property
 
 #axiomsClean execution_memory
 #guard_msgs (drop info) in

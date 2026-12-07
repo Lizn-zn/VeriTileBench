@@ -1,4 +1,5 @@
 import bench.tritonbench_g.triton_attention.Proofs.RealForwardGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.TritonAttentionScalarABI.Erased
 open VeriTile Triton FP.Structural Source
 open VeriTile.Bench.Repairs.TritonAttention.Whole001
@@ -15,42 +16,43 @@ def SavedAt (c : Shape) (scale : ℝ) (μ : RegionName → Nat → ℝ) (i : Coo
 theorem forwardStep_saved (c : Shape) (scale : ℝ) (mem : Grid.Memory R)
     (μ : RegionName → Nat → ℝ) (h : ForwardInputs mem μ) (i : Coord c) :
     SavedAt c scale μ i (Grid.forwardStep model c scale (Grid.forwardProgram c i) mem) := by
-  let pid:=Grid.forwardProgram c i
-  let s:=Grid.entry (Grid.forwardGrid c) pid mem
-  let row : FRow (forwardParameters c scale):=((Grid.forwardLane c scale i).1,())
-  have hp:=Grid.forwardProgram_legal c i
-  have h0 : s.pids 0<c.blocks := hp.1
-  have h1 : s.pids 1<c.groups := hp.2
-  obtain ⟨final,he,hm,_,hl,hmax,_⟩:=forwardCorrectness algebra model (forwardParameters c scale) s
-    (by change 0<128;decide) (by dsimp [forwardStop,forwardParameters];exact dvd_mul_left 128 _)
-    (by simp [forwardParameters]) (by simp [forwardParameters]) (by simp [forwardParameters]) (forward_offset_injective _ _)
-  obtain ⟨m,hM,hL⟩:=forward_saved c scale s μ (inputs_forwardReads c scale pid mem μ h) h0 h1 row
-  refine ⟨m,?_,?_⟩
-  · have ans:=(hmax row).trans hM
-    rw [hm] at ans
-    change Grid.forwardStep model c scale (Grid.forwardProgram c i) mem "M"
-      (forwardRowOffset (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) (Grid.forwardProgram c i) mem)
-        ((Grid.forwardLane c scale i).1,()))=_ at ans
-    rw [Grid.forward_target_row] at ans
-    exact ans
-  · have ans:=(hl row).trans hL
-    rw [hm] at ans
-    change Grid.forwardStep model c scale (Grid.forwardProgram c i) mem "L"
-      (forwardRowOffset (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) (Grid.forwardProgram c i) mem)
-        ((Grid.forwardLane c scale i).1,()))=_ at ans
-    rw [Grid.forward_target_row] at ans
-    have hscore : logicalScore (forwardParameters c scale) s μ row.1=
-        Mathematical.score c.dim scale (tensorAt c μ "Q" i.1.val) (tensorAt c μ "K" i.1.val) i.2.1.val := by
-      funext j
-      change Mathematical.score c.dim scale
-        (qAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
-        (kAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
-        (pid.1*128+(Grid.forwardLane c scale i).1.val) j=_
-      rw [qAt_entry,kAt_entry]
-      simp [pid,Grid.forwardProgram,Grid.forwardLane,Nat.div_add_mod']
-    rw [hscore] at ans
-    simpa [row,tensorAt,logicalScore,qAt,kAt,forwardQueryRow,forwardHeadRow,forwardParameters,s,pid,
-      Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,c.dim_pos,Nat.div_add_mod'] using ans
+  inline_lets =>
+    let pid:=Grid.forwardProgram c i
+    let s:=Grid.entry (Grid.forwardGrid c) pid mem
+    let row : FRow (forwardParameters c scale):=((Grid.forwardLane c scale i).1,())
+    have hp:=Grid.forwardProgram_legal c i
+    have h0 : s.pids 0<c.blocks := hp.1
+    have h1 : s.pids 1<c.groups := hp.2
+    obtain ⟨final,he,hm,_,hl,hmax,_⟩:=forwardCorrectness algebra model (forwardParameters c scale) s
+      (by change 0<128;decide) (by dsimp [forwardStop,forwardParameters];exact dvd_mul_left 128 _)
+      (by simp [forwardParameters]) (by simp [forwardParameters]) (by simp [forwardParameters]) (forward_offset_injective _ _)
+    obtain ⟨m,hM,hL⟩:=forward_saved c scale s μ (inputs_forwardReads c scale pid mem μ h) h0 h1 row
+    refine ⟨m,?_,?_⟩
+    · have ans:=(hmax row).trans hM
+      rw [hm] at ans
+      change Grid.forwardStep model c scale (Grid.forwardProgram c i) mem "M"
+        (forwardRowOffset (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) (Grid.forwardProgram c i) mem)
+          ((Grid.forwardLane c scale i).1,()))=_ at ans
+      rw [Grid.forward_target_row] at ans
+      exact ans
+    · have ans:=(hl row).trans hL
+      rw [hm] at ans
+      change Grid.forwardStep model c scale (Grid.forwardProgram c i) mem "L"
+        (forwardRowOffset (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) (Grid.forwardProgram c i) mem)
+          ((Grid.forwardLane c scale i).1,()))=_ at ans
+      rw [Grid.forward_target_row] at ans
+      have hscore : logicalScore (forwardParameters c scale) s μ row.1=
+          Mathematical.score c.dim scale (tensorAt c μ "Q" i.1.val) (tensorAt c μ "K" i.1.val) i.2.1.val := by
+        funext j
+        change Mathematical.score c.dim scale
+          (qAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
+          (kAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
+          (pid.1*128+(Grid.forwardLane c scale i).1.val) j=_
+        rw [qAt_entry,kAt_entry]
+        simp [pid,Grid.forwardProgram,Grid.forwardLane,Nat.div_add_mod']
+      rw [hscore] at ans
+      simpa [row,tensorAt,logicalScore,qAt,kAt,forwardQueryRow,forwardHeadRow,forwardParameters,s,pid,
+        Grid.entry,Grid.ids,Grid.forwardProgram,Grid.forwardLane,c.dim_pos,Nat.div_add_mod'] using ans
 
 theorem fold_achieves {α : Type} (step : Grid.Program → Grid.Memory α → Grid.Memory α)
     (inv post : Grid.Memory α → Prop) (work : List Grid.Program) (mem : Grid.Memory α)

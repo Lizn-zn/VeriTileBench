@@ -1,6 +1,7 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.ProducerLoopSafety
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.ProducerPassConnection
 import VeriTile.Triton.Float.StructuralSafety
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelProducer.SourceSafety
 open VeriTile.Triton FP.Structural ControlArithmetic
 noncomputable section
@@ -91,22 +92,24 @@ theorem max_loop_safe {α : Type} [Inhabited α] (M : Algebra α) (integer8 : α
     (h : MaxPass.Invariant M p original start current) (width : 0<p.width)
     (bounds : RegionName→Nat) (bounded : Bounds p original bounds) :
     Safety.rangeIntSafe (backend M integer8) bounds "k" (start : Int) (stop : Int) 1 (maxBody p) current := by
-  refine loop_from_invariant (backend M integer8) bounds (maxBody p) (MaxPass.Invariant M p original)
-    (fun k state inv=>max_body_safe M integer8 p original state k inv bounds bounded) ?_ start stop current h
-  intro k state inv
-  let next:=MaxPass.iteration M integer8 p original state k inv width
-  exact ⟨next.val,next.property,MaxPass.iteration_invariant M integer8 p original state k inv width⟩
+  inline_lets =>
+    refine loop_from_invariant (backend M integer8) bounds (maxBody p) (MaxPass.Invariant M p original)
+      (fun k state inv=>max_body_safe M integer8 p original state k inv bounds bounded) ?_ start stop current h
+    intro k state inv
+    let next:=MaxPass.iteration M integer8 p original state k inv width
+    exact ⟨next.val,next.property,MaxPass.iteration_invariant M integer8 p original state k inv width⟩
 
 theorem quantize_loop_safe {α : Type} [Inhabited α] (M : Algebra α) (integer8 : α→BitVec 8)
     (p : Parameters) (original current : State α) (scale : α) (start stop : Nat)
     (h : QuantizePass.Invariant p original scale start current)
     (bounds : RegionName→Nat) (bounded : Bounds p original bounds) :
     Safety.rangeIntSafe (backend M integer8) bounds "k" (start : Int) (stop : Int) 1 (quantizeBody p) current := by
-  refine loop_from_invariant (backend M integer8) bounds (quantizeBody p) (QuantizePass.Invariant p original scale)
-    (fun k state inv=>quantize_body_safe M integer8 p original state scale k inv bounds bounded) ?_ start stop current h
-  intro k state inv
-  let next:=QuantizePass.iteration M integer8 p original state scale k inv
-  exact ⟨next.val,next.property,QuantizePass.iteration_invariant M integer8 p original state scale k inv⟩
+  inline_lets =>
+    refine loop_from_invariant (backend M integer8) bounds (quantizeBody p) (QuantizePass.Invariant p original scale)
+      (fun k state inv=>quantize_body_safe M integer8 p original state scale k inv bounds bounded) ?_ start stop current h
+    intro k state inv
+    let next:=QuantizePass.iteration M integer8 p original state scale k inv
+    exact ⟨next.val,next.property,QuantizePass.iteration_invariant M integer8 p original state scale k inv⟩
 
 theorem tail_safe {α : Type} [Inhabited α] (M : Algebra α) (integer8 : α→BitVec 8)
     (p : Parameters) (original current : State α) (scale : α) (iterations : Nat)

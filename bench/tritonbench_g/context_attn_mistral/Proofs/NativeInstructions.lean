@@ -112,9 +112,7 @@ theorem feature_coverage (k d : Nat) (hd : d<k) :
     d/8 ∈ List.range ((k+7)/8) ∧ d%8<8 ∧ d/8*8+d%8=d :=
   VeriTile.Bench.Repairs.ContextAttnFwd.NativeGraph.feature_coverage k d hd
 
-theorem feature_unique (d block lane : Nat) (hl : lane<8) (he : block*8+lane=d) :
-    block=d/8 ∧ lane=d%8 :=
-  VeriTile.Bench.Repairs.ContextAttnFwd.NativeGraph.feature_unique d block lane hl he
+alias feature_unique := VeriTile.Bench.Lemmas.IndexBounds.block8_lane_unique
 
 #axiomsClean primitives_eq
 #axiomsClean feature_coverage

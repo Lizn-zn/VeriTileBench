@@ -1,5 +1,9 @@
 import bench.tritonbench_g.l2_norm_triton1.Proofs.Scalar
 import bench.tritonbench_g.swiglu_backward.Proofs.Mathematical_WholeTile
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.L2NormTriton1.Tile
 open VeriTile.Triton FP.Structural
@@ -14,11 +18,9 @@ def rowState {α : Type} [Inhabited α] (row : Nat) (eps : α) (s : State α) : 
   { s with pids := fun ax => if ax=0 then row else 0
            regs := (State.setReg s (dtype := .real) (shape := []) "eps" (fun _ => eps)).regs }
 
-private theorem index_toNat (row N lane : Nat) :
-    ((row : Int)*(N : Int)+(lane : Int)).toNat=row*N+lane := by
-  rw [←Int.natCast_mul,←Int.natCast_add,Int.toNat_natCast]
+private alias index_toNat := VeriTile.Bench.Lemmas.IntCast.mul_add_toNat
 
-private theorem index_lt (lane N : Nat) : ((lane : Int)<(N : Int)) ↔ lane<N := by omega
+private alias index_lt := VeriTile.Bench.Lemmas.IntCast.natCast_lt_iff
 
 /-- Constructive execution of every statement of the complete typed source. -/
 def sourceRun {α : Type} [Inhabited α] (M : Algebra α) (N B row : Nat)

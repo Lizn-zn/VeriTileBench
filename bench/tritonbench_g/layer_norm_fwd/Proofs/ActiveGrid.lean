@@ -1,5 +1,6 @@
 import bench.tritonbench_g.layer_norm_fwd.Proofs.AliasGrid
 import bench.tritonbench_g.layer_norm_fwd.Proofs.NativeGeometry
+import bench.support.FP.KernelReplay
 
 /-! Actual active-output geometry: disabled outputs need no row stride.
 Reuses the existing scalar source proof, physical trace and independent formula.
@@ -68,17 +69,7 @@ theorem y_cell (f : Flags) (r : Regions) (stride : Strides) (M N : Nat)
   unfold Contract.expectedCell
   split_ifs <;> simp_all [Bool.and_eq_true]
 
-theorem y1_cell (f : Flags) (r : Regions) (stride : Strides) (M N : Nat)
-    (eps p : ℝ) (initial final : BlockState)
-    (hp : WholeGrid.Post f r stride M N eps p initial final) (hf : f.w1 = Bool.true)
-    (i : Fin M) (j : Fin N) :
-    final.mem r.y1 (i.val * stride.y1 + j.val) =
-      MemCell.real (Formula.y1 f (snapshot r stride initial) M N eps p i.val j.val) := by
-  have hi := Contract.inRow_of_col (base := i.val * stride.y1) j.isLt
-  have hw : Contract.written f r stride M N i.val r.y1 (i.val * stride.y1 + j.val) :=
-    Or.inl ⟨hf, rfl, hi⟩
-  rw [hp.1 i.val i.isLt _ _ hw]
-  simp [Contract.expectedCell, hf, hi]
+alias y1_cell := VeriTile.Bench.TritonBenchG.LayerNormFwd.HostReturn.y1_cell
 
 theorem rstd_cell (f : Flags) (r : Regions) (stride : Strides) (M N : Nat)
     (eps p : ℝ) (initial final : BlockState) (hg : NativeGeometry.Geometry f r stride M N)
@@ -208,16 +199,17 @@ theorem grid_return (f : Flags) (r : Regions) (stride : Strides)
         HostReturn.oracle f r stride M N eps p (AliasMemory.pull a initial template) ∧
       (∀ i : Fin a.capacity, (∀ k, AliasMemory.Writes f r stride M N k →
         a.address k ≠ i.val) → physical i = initial i) := by
-  obtain ⟨final,hrun,hpost⟩ := source_correct f r stride M N eps p block hBlock
-    hN hsep hg (AliasMemory.pull a initial template)
-  let physical := AliasMemory.runPhysical a initial (AliasGrid.events f r stride M N final)
-  have hpull := AliasGrid.source_trace_pull a initial template final f r stride M N eps p hf hpost
-  refine ⟨final,physical,hrun,hpull,hpost,?_,?_⟩
-  · rw [hpull]
-    exact observe_eq_oracle f r stride M N eps p _ _ hg hsep hpost
-  · intro i hi
-    exact AliasMemory.trace_frame a initial (AliasGrid.events f r stride M N final) i
-      (fun e he => Ne.symm (hi e.key (AliasGrid.events_written f r stride M N final e he)))
+  inline_lets =>
+    obtain ⟨final,hrun,hpost⟩ := source_correct f r stride M N eps p block hBlock
+      hN hsep hg (AliasMemory.pull a initial template)
+    let physical := AliasMemory.runPhysical a initial (AliasGrid.events f r stride M N final)
+    have hpull := AliasGrid.source_trace_pull a initial template final f r stride M N eps p hf hpost
+    refine ⟨final,physical,hrun,hpull,hpost,?_,?_⟩
+    · rw [hpull]
+      exact observe_eq_oracle f r stride M N eps p _ _ hg hsep hpost
+    · intro i hi
+      exact AliasMemory.trace_frame a initial (AliasGrid.events f r stride M N final) i
+        (fun e he => Ne.symm (hi e.key (AliasGrid.events_written f r stride M N final e he)))
 
 #axiomsClean grid_return
 #guard_msgs (drop info) in

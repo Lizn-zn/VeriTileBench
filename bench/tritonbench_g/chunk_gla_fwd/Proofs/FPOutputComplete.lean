@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.FPOutputValues
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange range_values)
@@ -35,14 +36,15 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : OutputGrid.Sha
     (initial current : State α) (ctx : Context c initial current) (ha : HasAcc c (fun _ => zero M) current) :
     ∃ t, range (engine (withDot M D)) "i_k" 0 (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body current=some t ∧
       Context c initial t ∧ HasAcc c (accumulated M D c scale initial) t := by
-  let I := fun (_ : Nat) (a : Index c → α) (s : State α) => Context c initial s ∧ HasAcc c a s
-  exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c scale initial)
-    I (fun a s => Context c initial s ∧ HasAcc c a s) 0 (Geometry.ceilDiv c.K c.BK) 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D c scale initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : Index c → α) (s : State α) => Context c initial s ∧ HasAcc c a s
+    exact range_values (engine (withDot M D)) "i_k" (parts c scale).body (update M D c scale initial)
+      I (fun a s => Context c initial s ∧ HasAcc c a s) 0 (Geometry.ceilDiv c.K c.BK) 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D c scale initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D c scale initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 def finishExecution (M : Algebra α) (D : DotPrimitive α) (c : OutputGrid.Shape) (scale : ℝ)
     (initial current : State α) (ctx : Context c initial current) (ha : HasAcc c (accumulated M D c scale initial) current) :
@@ -80,17 +82,18 @@ theorem source_parts (c : OutputGrid.Shape) (scale : ℝ) : (kernel c scale).sur
 theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : OutputGrid.Shape) (scale : ℝ) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c scale) s=some t ∧
       t.mem=(written M D c scale s).mem := by
-  let start := entryExecution M D c scale s
-  obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
-    (entryContext M D c scale s).1 (entryContext M D c scale s).2
-  let finish := finishExecution M D c scale s mid hc ha
-  refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
-  have hl : step (engine (withDot M D)) (.forRange "i_k" 0
-      (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body) start.val=some mid := by
-    simpa only [step] using hm
-  change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
-  rw [source_parts,List.append_assoc,run_append,start.property]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+  inline_lets =>
+    let start := entryExecution M D c scale s
+    obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
+      (entryContext M D c scale s).1 (entryContext M D c scale s).2
+    let finish := finishExecution M D c scale s mid hc ha
+    refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
+    have hl : step (engine (withDot M D)) (.forRange "i_k" 0
+        (Geometry.ceilDiv c.K c.BK) 1 (parts c scale).body) start.val=some mid := by
+      simpa only [step] using hm
+    change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
+    rw [source_parts,List.append_assoc,run_append,start.property]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
 
 theorem readback (M : Algebra α) (D : DotPrimitive α) (c : OutputGrid.Shape) (scale : ℝ) (s : State α) (i : Index c)
     (hi : active c s i)

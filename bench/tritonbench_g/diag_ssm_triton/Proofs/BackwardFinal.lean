@@ -1,4 +1,5 @@
 import bench.tritonbench_g.diag_ssm_triton.Proofs.BackwardTransport
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.BackwardFinal
 open VeriTile.Triton BackwardTransport
 open ForwardTransport (store_observations)
@@ -105,26 +106,27 @@ theorem runs_related (p : BackwardLayout) (length : Nat) (u : BlockState) :
     ∃ a b, exec (source p length) u=some a ∧
       exec (RealReference.diag_ssm_backward_kernel p.s p.l p.y p.gs p.gx p.gl p.gy
         length p.batch p.dim p.B).toAlgKernel u=some b ∧ a.ObsAgree b := by
-  let a0:=setup p length u
-  let b0:=modelSetup p u
-  have initial : Related p u a0.val b0.val := setup_related p length u
-  obtain ⟨a,b,ha,hb,related⟩:=loop_related p u length 0 (Nat.zero_le _) a0.val b0.val initial
-  simp only [Nat.cast_zero] at ha
-  obtain ⟨carried,hca,hcb⟩:=related.carried
-  obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
-  let lastA:=sourceLast p length u a carried accumulated related.sourceColumns related.sourceMask hca hga
-  let lastB:=modelLast p u b carried accumulated related.modelColumns related.modelMask hcb hgb
-  have observed : lastA.val.ObsAgree lastB.val := last_related p length u a b carried accumulated related hca hcb hga hgb
-  refine ⟨lastA.val,lastB.val,?_,?_,observed⟩
-  · unfold exec
-    rw [source_code,ProgramRewrite.append,ProgramRewrite.append,a0.property]
-    simp only [stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
-    rw [ha]
-    simpa only [Option.bind_some] using lastA.property
-  · unfold exec
-    rw [RealReference.diag_ssm_backward_kernel_toAlg_body]
-    simp only [RealReference.diagSsmBackwardProjectedBody,ProgramRewrite.append,b0.property,
-      stepStmts,stepStmt,Option.bind_some,hb,lastB.property]
+  inline_lets =>
+    let a0:=setup p length u
+    let b0:=modelSetup p u
+    have initial : Related p u a0.val b0.val := setup_related p length u
+    obtain ⟨a,b,ha,hb,related⟩:=loop_related p u length 0 (Nat.zero_le _) a0.val b0.val initial
+    simp only [Nat.cast_zero] at ha
+    obtain ⟨carried,hca,hcb⟩:=related.carried
+    obtain ⟨accumulated,hga,hgb⟩:=related.accumulated
+    let lastA:=sourceLast p length u a carried accumulated related.sourceColumns related.sourceMask hca hga
+    let lastB:=modelLast p u b carried accumulated related.modelColumns related.modelMask hcb hgb
+    have observed : lastA.val.ObsAgree lastB.val := last_related p length u a b carried accumulated related hca hcb hga hgb
+    refine ⟨lastA.val,lastB.val,?_,?_,observed⟩
+    · unfold exec
+      rw [source_code,ProgramRewrite.append,ProgramRewrite.append,a0.property]
+      simp only [stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some,Int.ofNat_eq_natCast]
+      rw [ha]
+      simpa only [Option.bind_some] using lastA.property
+    · unfold exec
+      rw [RealReference.diag_ssm_backward_kernel_toAlg_body]
+      simp only [RealReference.diagSsmBackwardProjectedBody,ProgramRewrite.append,b0.property,
+        stepStmts,stepStmt,Option.bind_some,hb,lastB.property]
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

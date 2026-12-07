@@ -1,5 +1,9 @@
 import bench.tritonbench_g.add_example.Proofs.Mathematical_Kernels
 import VeriTile.Examples.Common
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Real execution, bounds and memory-frame lemmas. Public IO and mathematical
 formulas are in ../Correct.lean. -/
@@ -163,9 +167,7 @@ section Commuted
 
 set_option maxHeartbeats 5000000
 
-theorem optional_add_comm (a b : Option ℝ) :
-    Option.map₂ (fun x y => x + y) a b = Option.map₂ (fun x y => x + y) b a :=
-  Option.map₂_comm add_comm
+alias optional_add_comm := VeriTile.Bench.Lemmas.Numerics.option_map₂_add_comm
 
 end Commuted
 

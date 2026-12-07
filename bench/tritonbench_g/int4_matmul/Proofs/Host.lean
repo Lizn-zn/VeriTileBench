@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int4_matmul.Proofs.Physical
 import bench.tritonbench_g.int4_matmul.Proofs.Helpers
+import bench.support.FP.PortTable
 namespace VeriTile.Bench.Repairs.Int4Matmul.Host
 set_option maxHeartbeats 6000000
 
@@ -44,12 +45,12 @@ def sourceTiles : List Tile := [
 theorem all_tiles_valid (t : Tile) (h : t∈sourceTiles) : t.Valid := by
   simp only [sourceTiles,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  all_goals subst t;constructor <;> decide +kernel
+  all_goals subst t;constructor <;> kernel_decide
 
 theorem all_tiles_divide1024 (t : Tile) (h : t∈sourceTiles) : t.bk*t.splits∣1024 := by
   simp only [sourceTiles,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  all_goals subst t;decide +kernel
+  all_goals subst t;kernel_decide
 
 def kernelKGuard (s : Shape) := ceil s.k 1024*1024+1024
 
@@ -79,7 +80,7 @@ theorem tile_k_guard (s : Shape) (t : Tile) (member : t∈sourceTiles) :
 theorem all_tiles_dim_divide (t : Tile) (h : t∈sourceTiles) : t.bm∣128 ∧ t.bn∣128 := by
   simp only [sourceTiles,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  all_goals subst t;constructor <;> decide +kernel
+  all_goals subst t;constructor <;> kernel_decide
 
 structure Guard (s : Shape) : Prop where
   a : s.m*s.k+kernelKGuard s<2^31
@@ -113,7 +114,7 @@ theorem guarded_indices (s : Shape) (guard : Guard s) (t : Tile) (member : t∈s
 theorem all_tiles_group_le_n (t : Tile) (h : t∈sourceTiles) : t.gm≤t.bn := by
   simp only [sourceTiles,List.mem_cons,List.not_mem_nil,or_false] at h
   rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
-  all_goals subst t;decide +kernel
+  all_goals subst t;kernel_decide
 
 theorem grid_indices (s : Shape) (guard : Guard s) (t : Tile) (member : t∈sourceTiles) :
     blocksM s t*blocksN s t<2^31 ∧ t.gm*blocksN s t<2^31 := by

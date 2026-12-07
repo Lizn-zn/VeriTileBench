@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_score.Proofs.Reused.NativeReduction
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.AttentionScoreTileChecked.Reused.NativeInstructions
 open VeriTile.Triton
@@ -50,13 +54,9 @@ def dotStep (D row col block : Nat) (q k : Fin D → Graph) (seed : Graph) : Gra
 def dot (D row col : Nat) (q k : Fin D → Graph) (seed : Graph) : Graph :=
   (List.range ((D+7)/8)).foldl (fun previous block => dotStep D row col block q k previous) seed
 
-theorem feature_owner (D d : Nat) (hd : d<D) :
-    d/8 ∈ List.range ((D+7)/8) ∧ d%8<8 ∧ d/8*8+d%8=d := by
-  refine ⟨List.mem_range.mpr ?_, Nat.mod_lt _ (by decide), by simpa [Nat.mul_comm] using Nat.div_add_mod d 8⟩
-  omega
+alias feature_owner := VeriTile.Bench.Lemmas.IndexBounds.div8_owner
 
-theorem feature_unique (d block lane : Nat) (hl : lane<8) (he : block*8+lane=d) :
-    block=d/8 ∧ lane=d%8 := by omega
+alias feature_unique := VeriTile.Bench.Lemmas.IndexBounds.block8_lane_unique
 
 def reduce (profile : Fin 3) (values : Nat → Graph) : Graph :=
   (NativeReduction.plan profile).value zero values Graph.move Graph.addRN

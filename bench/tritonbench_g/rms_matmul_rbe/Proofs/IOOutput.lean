@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.IOGrid
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.IOCoverage
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.IOOutput
 open VeriTile.Triton FP.Structural
@@ -29,24 +30,25 @@ theorem output (a : Arithmetic α) (native fp8 : Bool) (p : Fin 3 → Arguments)
     (memory : final.mem=((IO.events order).foldl (IOEvents.put a native fp8 p epsilon theta vals) initial).mem) :
     (IO.qkvIO a native fp8 p epsilon theta order).OutputBinding vals
       (expected a native fp8 p epsilon theta order vals) final := by
-  intro phase j winner
-  change Fin 3 at phase
-  let lane:=IO.outputIndex fp8 p order phase j
-  let e : IO.Event order:=⟨lane.1,phase,lane.2⟩
-  have hw : IO.lastAt p order (IO.eventRegion p e) (IO.eventOffset p e)=some e := winner
-  have read : final.mem (IO.eventRegion p e) (IO.eventOffset p e)=IOEvents.value a native fp8 p epsilon theta vals e := by
-    rw [memory,IOEvents.scatter_last,hw]
-    rfl
-  have cell:=expected_cell a native fp8 p epsilon theta order vals phase j
-  change mapCell id (final.mem (IO.outputs fp8 p order)[phase].buf (IO.eventOffset p e))=_
-  rw [IO.output_channel]
-  change mapCell id (final.mem (IO.eventRegion p e) (IO.eventOffset p e))=_
-  rw [read]
-  have idValue : mapCell id (IOEvents.value a native fp8 p epsilon theta vals e)=
-      IOEvents.value a native fp8 p epsilon theta vals e := by
-    unfold IOEvents.value outputCell
-    split <;> rfl
-  exact idValue.trans cell.symm
+  inline_lets =>
+    intro phase j winner
+    change Fin 3 at phase
+    let lane:=IO.outputIndex fp8 p order phase j
+    let e : IO.Event order:=⟨lane.1,phase,lane.2⟩
+    have hw : IO.lastAt p order (IO.eventRegion p e) (IO.eventOffset p e)=some e := winner
+    have read : final.mem (IO.eventRegion p e) (IO.eventOffset p e)=IOEvents.value a native fp8 p epsilon theta vals e := by
+      rw [memory,IOEvents.scatter_last,hw]
+      rfl
+    have cell:=expected_cell a native fp8 p epsilon theta order vals phase j
+    change mapCell id (final.mem (IO.outputs fp8 p order)[phase].buf (IO.eventOffset p e))=_
+    rw [IO.output_channel]
+    change mapCell id (final.mem (IO.eventRegion p e) (IO.eventOffset p e))=_
+    rw [read]
+    have idValue : mapCell id (IOEvents.value a native fp8 p epsilon theta vals e)=
+        IOEvents.value a native fp8 p epsilon theta vals e := by
+      unfold IOEvents.value outputCell
+      split <;> rfl
+    exact idValue.trans cell.symm
 
 theorem frame (a : Arithmetic α) (native fp8 : Bool) (p : Fin 3 → Arguments)
     (epsilon theta : α) (order : List (Nat → Nat)) (vals : ArrayValues α (IO.inputs fp8 p))

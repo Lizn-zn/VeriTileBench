@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int4_matmul.Proofs.Kernel.SourceProof
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Int4Matmul.KernelExecution
 open VeriTile.Triton FP.Structural KernelSource
@@ -113,18 +114,19 @@ branches. No injectivity premise is needed for this whole-memory result. -/
 theorem correctness_memory [Inhabited α] (o : Ops α) (rest : Algebra α)
     (p : Parameters) (initial : RegisterState α) :
     ∃ final,exec o rest p initial=some final ∧ final.mem=(written o p initial).mem := by
-  let start := preludeExecution o rest p initial
-  obtain ⟨mid,hm,hi⟩ := loopExecution o rest p initial start.val 0 (by omega)
-    (preludeInvariant o rest p initial)
-  let finish := epilogueExecution o rest p initial mid hi
-  refine ⟨finish.val,?_,epilogueMemory o rest p initial mid hi⟩
-  change run o rest (kernel p).surfaceBody initial=some finish.val
-  rw [source_decomposition,run_append,run_append,start.property]
-  have hsingle (s : RegisterState α) :
-      run o rest [loopStatement p] s=
-        range o rest "k" 0 (steps p) 1 (body p) s := by simp [run,step_loop]
-  simp only [Option.bind_some,hsingle,hm]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution o rest p initial
+    obtain ⟨mid,hm,hi⟩ := loopExecution o rest p initial start.val 0 (by omega)
+      (preludeInvariant o rest p initial)
+    let finish := epilogueExecution o rest p initial mid hi
+    refine ⟨finish.val,?_,epilogueMemory o rest p initial mid hi⟩
+    change run o rest (kernel p).surfaceBody initial=some finish.val
+    rw [source_decomposition,run_append,run_append,start.property]
+    have hsingle (s : RegisterState α) :
+        run o rest [loopStatement p] s=
+          range o rest "k" 0 (steps p) 1 (body p) s := by simp [run,step_loop]
+    simp only [Option.bind_some,hsingle,hm]
+    exact finish.property
 
 #axiomsClean loopExecution
 #axiomsClean epilogueExecution

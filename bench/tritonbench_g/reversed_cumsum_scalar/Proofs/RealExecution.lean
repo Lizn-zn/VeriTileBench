@@ -1,5 +1,6 @@
 import bench.tritonbench_g.reversed_cumsum_scalar.Proofs.RealStep
 import bench.tritonbench_g.reversed_cumsum_scalar.Proofs.Mathematical_RealInit
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ReversedCumsumScalar.RealExecution
 open VeriTile.Triton RealValues RealProgram
@@ -42,48 +43,49 @@ theorem iteration (initial : BlockState) (h : Call) (layout : Geometry.OutputLay
     (hj : j<1) (hjreg : u.regs .int [] "__rev_i_t"=some (Tile.scalar j))
     (inv : Holds initial h c row input ((-j).toNat+1) u) :
     ∃ v, stepStmts (loopBody h c) u=some v ∧ Holds initial h c row input (-j).toNat v := by
-  let q := (-j).toNat
-  let f := value h input
-  let acc := accumulated h c input (q+1)
-  let pre := RealStep.beforeStore h c row q f acc u
-  let v := RealStep.result h c row q f acc u
-  have inside : q<numChunks h c := by have := inv.count_le; omega
-  have start := Geometry.chunk_start h c positive q inside
-  have next : acc+chunkSum c.BT q f=accumulated h c input q :=
-    VeriTile.Bench.TritonBenchG.ReversedCumsumScalar.Formula.carry_predecessor f c.BT (numChunks h c) q
-  have he := RealStep.executes h c row input acc j u hj start hjreg inv.head inv.carry inv.reads
-  refine ⟨v,he,?_,?_,?_,?_,?_,?_,?_⟩
-  · simp only [v,RealStep.result,RealMemory.scatter,fold_undef,RealStep.beforeStore,BlockState.setReg_undef]
-    exact inv.undef
-  · exact Nat.le_of_lt inside
-  · simp [v,RealStep.result,RealMemory.scatter,RealStep.beforeStore,inv.head]
-  · simp [v,RealStep.result,RealMemory.scatter,RealStep.beforeStore,next]
-    rfl
-  · intro t ht
-    change (RealMemory.scatter h c row q f (acc+chunkSum c.BT q f) pre).readMem h.input _=_
-    rw [RealMemory.preserves_input h layout c row q f _ pre]
-    simpa [pre,RealStep.beforeStore] using inv.reads t ht
-  · intro t ht lower
-    change (RealMemory.scatter h c row q f (acc+chunkSum c.BT q f) pre).mem h.output _=_
-    by_cases later : (q+1)*c.BT≤t
-    · rw [RealMemory.preserves_later h layout c row q hr start f _ pre t ht later]
-      simpa [pre,RealStep.beforeStore] using inv.output t ht later
-    · have hi : t-q*c.BT<c.BT := by
-        change q*c.BT≤t at lower
-        rw [Nat.add_mul,Nat.one_mul] at later
-        omega
-      let i : Fin c.BT := ⟨t-q*c.BT,hi⟩
-      have eq : q*c.BT+i.val=t := by dsimp [i]; change q*c.BT≤t at lower; omega
-      have hit : q*c.BT+i.val<h.T := by simpa [eq] using ht
-      have cell := RealMemory.cell h layout c row q hr start f (acc+chunkSum c.BT q f) pre i hit
-      rw [eq] at cell
-      rw [cell]
-      apply congrArg MemCell.real
-      rw [next]
-      simpa only [eq] using VeriTile.Bench.TritonBenchG.ReversedCumsumScalar.Formula.scalar_from_chunk f c.BT (numChunks h c) q i
-  · have frame := RealMemory.frame h c row q start f (acc+chunkSum c.BT q f) pre
-    intro r off hn
-    exact (inv.frame r off hn).trans (frame r off hn)
+  inline_lets =>
+    let q := (-j).toNat
+    let f := value h input
+    let acc := accumulated h c input (q+1)
+    let pre := RealStep.beforeStore h c row q f acc u
+    let v := RealStep.result h c row q f acc u
+    have inside : q<numChunks h c := by have := inv.count_le; omega
+    have start := Geometry.chunk_start h c positive q inside
+    have next : acc+chunkSum c.BT q f=accumulated h c input q :=
+      VeriTile.Bench.TritonBenchG.ReversedCumsumScalar.Formula.carry_predecessor f c.BT (numChunks h c) q
+    have he := RealStep.executes h c row input acc j u hj start hjreg inv.head inv.carry inv.reads
+    refine ⟨v,he,?_,?_,?_,?_,?_,?_,?_⟩
+    · simp only [v,RealStep.result,RealMemory.scatter,fold_undef,RealStep.beforeStore,BlockState.setReg_undef]
+      exact inv.undef
+    · exact Nat.le_of_lt inside
+    · simp [v,RealStep.result,RealMemory.scatter,RealStep.beforeStore,inv.head]
+    · simp [v,RealStep.result,RealMemory.scatter,RealStep.beforeStore,next]
+      rfl
+    · intro t ht
+      change (RealMemory.scatter h c row q f (acc+chunkSum c.BT q f) pre).readMem h.input _=_
+      rw [RealMemory.preserves_input h layout c row q f _ pre]
+      simpa [pre,RealStep.beforeStore] using inv.reads t ht
+    · intro t ht lower
+      change (RealMemory.scatter h c row q f (acc+chunkSum c.BT q f) pre).mem h.output _=_
+      by_cases later : (q+1)*c.BT≤t
+      · rw [RealMemory.preserves_later h layout c row q hr start f _ pre t ht later]
+        simpa [pre,RealStep.beforeStore] using inv.output t ht later
+      · have hi : t-q*c.BT<c.BT := by
+          change q*c.BT≤t at lower
+          rw [Nat.add_mul,Nat.one_mul] at later
+          omega
+        let i : Fin c.BT := ⟨t-q*c.BT,hi⟩
+        have eq : q*c.BT+i.val=t := by dsimp [i]; change q*c.BT≤t at lower; omega
+        have hit : q*c.BT+i.val<h.T := by simpa [eq] using ht
+        have cell := RealMemory.cell h layout c row q hr start f (acc+chunkSum c.BT q f) pre i hit
+        rw [eq] at cell
+        rw [cell]
+        apply congrArg MemCell.real
+        rw [next]
+        simpa only [eq] using VeriTile.Bench.TritonBenchG.ReversedCumsumScalar.Formula.scalar_from_chunk f c.BT (numChunks h c) q i
+    · have frame := RealMemory.frame h c row q start f (acc+chunkSum c.BT q f) pre
+      intro r off hn
+      exact (inv.frame r off hn).trans (frame r off hn)
 
 def initial (u : BlockState) : BlockState :=
   (u.setReg "i_bh" .int [] (Tile.scalar (u.pids 0 : Int))).setReg "b_z" .real [] (Tile.scalar (some 0))

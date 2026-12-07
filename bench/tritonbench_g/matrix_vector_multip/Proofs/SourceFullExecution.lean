@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matrix_vector_multip.Proofs.SourceWhileExecution
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatrixVectorMultip.Source
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.MatrixVectorMultip
@@ -62,16 +63,17 @@ theorem source_execution_memory (A : Algebra α) (p : Parameters) (width : 0<p.b
         (preludeExecution A p initial).val middle ∧
       final.mem=(written A p initial (WholeSource.accumulated A p (initial.pids 0)
         (viewMemory initial.mem) 0 (fun _ => A.literal (some .fp32) .real 0))).mem := by
-  let start := preludeExecution A p initial
-  have startReady := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
-  obtain ⟨last,middle,loop,trace,inv⟩ := whileExecution A p width castId loadId initial start.val 0
-    (fun _ => A.literal (some .fp32) .real 0) startReady
-  let finish := epilogueExecution A p castId initial middle last _ inv
-  refine ⟨middle,finish.val,?_,trace,epilogueMemory A p castId initial middle last _ inv⟩
-  change run A (source p).surfaceBody initial=some finish.val
-  rw [source_decomposition,run_append,start.property]
-  simp only [Option.bind_some,run,dynamicLoop A p initial start.val 0 _ startReady,loop]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution A p initial
+    have startReady := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
+    obtain ⟨last,middle,loop,trace,inv⟩ := whileExecution A p width castId loadId initial start.val 0
+      (fun _ => A.literal (some .fp32) .real 0) startReady
+    let finish := epilogueExecution A p castId initial middle last _ inv
+    refine ⟨middle,finish.val,?_,trace,epilogueMemory A p castId initial middle last _ inv⟩
+    change run A (source p).surfaceBody initial=some finish.val
+    rw [source_decomposition,run_append,start.property]
+    simp only [Option.bind_some,run,dynamicLoop A p initial start.val 0 _ startReady,loop]
+    exact finish.property
 
 #axiomsClean epilogueExecution
 #axiomsClean epilogueMemory

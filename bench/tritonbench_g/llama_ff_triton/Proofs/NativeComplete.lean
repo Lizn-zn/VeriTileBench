@@ -1,5 +1,6 @@
 import bench.tritonbench_g.llama_ff_triton.Proofs.Loop
 import bench.tritonbench_g.llama_ff_triton.Proofs.NativeEpilogue
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.LlamaFFScalarCast.Execution
 open VeriTile.Triton FP.Structural
@@ -22,19 +23,20 @@ theorem nativeComplete {α : Type} [Inhabited α] (a : Arithmetic α) (g : GateI
     (p : Parameters) (initial : State α) (bytes : ByteValues initial) :
     ∃ final, nativeExecution a g p initial=some final ∧
       Post p initial final (nativeOutput a g p initial) := by
-  let start := prefixExecution a.model p initial
-  have hs := initialInvariant a Bool.true p initial
-  obtain ⟨mid,hm,hi⟩ := loopExecution a Bool.true p initial start.val 0 (by omega) hs bytes
-  let finish := terminalExecution a g p initial mid hi
-  refine ⟨finish.val,?_,finish.property.2⟩
-  have hmid : step a.model (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (compiledBody p)) start.val=some mid := by
-    rw [countedExecution a p start.val (compiledBody p) hs.k]
-    simpa [loopBody] using hm
-  unfold nativeExecution
-  rw [start.property]
-  change (step a.model (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (compiledBody p)) start.val).bind _=some finish.val
-  rw [hmid]
-  exact finish.property.1
+  inline_lets =>
+    let start := prefixExecution a.model p initial
+    have hs := initialInvariant a Bool.true p initial
+    obtain ⟨mid,hm,hi⟩ := loopExecution a Bool.true p initial start.val 0 (by omega) hs bytes
+    let finish := terminalExecution a g p initial mid hi
+    refine ⟨finish.val,?_,finish.property.2⟩
+    have hmid : step a.model (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (compiledBody p)) start.val=some mid := by
+      rw [countedExecution a p start.val (compiledBody p) hs.k]
+      simpa [loopBody] using hm
+    unfold nativeExecution
+    rw [start.property]
+    change (step a.model (.forRangeInt "step" (.constInt 0) (countOp p) (.constNat 1) (compiledBody p)) start.val).bind _=some finish.val
+    rw [hmid]
+    exact finish.property.1
 
 #axiomsClean countedExecution
 #axiomsClean nativeComplete

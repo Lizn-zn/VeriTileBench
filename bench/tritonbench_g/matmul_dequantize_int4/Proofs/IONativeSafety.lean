@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IONativeAdapter
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IOSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantizeInt4.IONativeSafety
 open VeriTile.Triton FP.Structural
@@ -101,42 +102,43 @@ theorem program_safe (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (bounds : RegionName → Nat) (pid : Nat) (s : State Word) (positive : 0<steps p)
     (access : IOBounds.Accesses p (GridExecution.atProgram s pid) bounds) :
     ScheduleSafe bounds (programJobs actual op p pid) s := by
-  let initial := GridExecution.atProgram s pid
-  let start := FPFused.preludeExecution scalar (ISA.dot (mma op)) p initial
-  have invariant := FPFused.preludeInvariant scalar (ISA.dot (mma op)) p initial
-  have hstart : run (FPCompiled.backend scalar (ISA.dot (mma op))) (FPCompiled.prelude p)
-      (GridExecution.atProgram s pid)=some start.val := start.property
-  unfold programJobs
-  rw [scheduleSafe_append,scheduleSafe_append]
-  refine ⟨⟨?_,?_⟩,?_⟩
-  · rw [scheduleSafe_singleton]
-    change TraceSafe (model actual op) bounds (preludeKernel p) _
-    rw [IOExecution.initial_eq]
-    exact IOSafety.prelude_safe (model actual op) p bounds initial positive access
-  · intro middle ran
-    have eq : middle=start.val := by
-      have he : runSchedule [IOExecution.launch (preludeKernel p) (model actual op) pid] s=some start.val := by
-        simpa only [runSchedule_singleton,Invocation.run,IOExecution.initial_eq,
-          FP.Structural.exec,preludeKernel,ComputeKernel.surfaceBody,model_eq actual mma ports] using start.property
-      exact Option.some.inj (ran.symm.trans he)
-    subst middle
-    exact loop_safe actual mma ports op p bounds initial start.val 0 (steps p) invariant (by omega) access
-  · intro after ran
-    obtain ⟨final,loop,hfinal⟩ := FPFused.loopExecution scalar (ISA.dot (mma op)) p initial start.val
-      0 (steps p) invariant
-    have he : runSchedule ([IOExecution.launch (preludeKernel p) (model actual op) pid]++
-        loopJobs actual op p 0 (steps p)) s=some final := by
-      rw [runSchedule_append,runSchedule_singleton]
-      simp only [Invocation.run,IOExecution.initial_eq]
-      simp only [IOExecution.launch,FP.Structural.exec,preludeKernel,
-        ComputeKernel.surfaceBody,model_eq actual mma ports,hstart,Option.bind_some]
-      exact (loop_run actual mma ports op p initial start.val 0 (steps p) invariant).trans loop
-    have eq : after=final := Option.some.inj (ran.symm.trans he)
-    subst after
-    rw [scheduleSafe_singleton]
-    change TraceSafe (model actual op) bounds (epilogueKernel p) _
-    rw [held_initial,model_eq actual mma ports]
-    exact epilogue_safe scalar (ISA.dot (mma op)) p bounds initial final (by simpa using hfinal) access
+  inline_lets =>
+    let initial := GridExecution.atProgram s pid
+    let start := FPFused.preludeExecution scalar (ISA.dot (mma op)) p initial
+    have invariant := FPFused.preludeInvariant scalar (ISA.dot (mma op)) p initial
+    have hstart : run (FPCompiled.backend scalar (ISA.dot (mma op))) (FPCompiled.prelude p)
+        (GridExecution.atProgram s pid)=some start.val := start.property
+    unfold programJobs
+    rw [scheduleSafe_append,scheduleSafe_append]
+    refine ⟨⟨?_,?_⟩,?_⟩
+    · rw [scheduleSafe_singleton]
+      change TraceSafe (model actual op) bounds (preludeKernel p) _
+      rw [IOExecution.initial_eq]
+      exact IOSafety.prelude_safe (model actual op) p bounds initial positive access
+    · intro middle ran
+      have eq : middle=start.val := by
+        have he : runSchedule [IOExecution.launch (preludeKernel p) (model actual op) pid] s=some start.val := by
+          simpa only [runSchedule_singleton,Invocation.run,IOExecution.initial_eq,
+            FP.Structural.exec,preludeKernel,ComputeKernel.surfaceBody,model_eq actual mma ports] using start.property
+        exact Option.some.inj (ran.symm.trans he)
+      subst middle
+      exact loop_safe actual mma ports op p bounds initial start.val 0 (steps p) invariant (by omega) access
+    · intro after ran
+      obtain ⟨final,loop,hfinal⟩ := FPFused.loopExecution scalar (ISA.dot (mma op)) p initial start.val
+        0 (steps p) invariant
+      have he : runSchedule ([IOExecution.launch (preludeKernel p) (model actual op) pid]++
+          loopJobs actual op p 0 (steps p)) s=some final := by
+        rw [runSchedule_append,runSchedule_singleton]
+        simp only [Invocation.run,IOExecution.initial_eq]
+        simp only [IOExecution.launch,FP.Structural.exec,preludeKernel,
+          ComputeKernel.surfaceBody,model_eq actual mma ports,hstart,Option.bind_some]
+        exact (loop_run actual mma ports op p initial start.val 0 (steps p) invariant).trans loop
+      have eq : after=final := Option.some.inj (ran.symm.trans he)
+      subst after
+      rw [scheduleSafe_singleton]
+      change TraceSafe (model actual op) bounds (epilogueKernel p) _
+      rw [held_initial,model_eq actual mma ports]
+      exact epilogue_safe scalar (ISA.dot (mma op)) p bounds initial final (by simpa using hfinal) access
 
 theorem safe (actual : Native.Instructions) (mma : Opcode → ISA.MMA16)
     (ports : Native.Obligations actual mma) (c : RawKernel.Layout) (valid : c.Valid) (i : Fin 17)

@@ -1,5 +1,9 @@
 import bench.tritonbench_g.layer_norm_triton.Proofs.Real
 import bench.tritonbench_g.layer_norm_triton.Proofs.Geometry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.LayerNormTriton.RealProof
 open Geometry
@@ -26,11 +30,7 @@ theorem group_partition (M G : Nat) (hg : 0<G) :
     obtain ⟨group,hg',_⟩ := unique_group M G row hg hr
     exact ⟨group,hg'.1,hg'.2⟩
 
-theorem map_range_sum (f : Nat → ℝ) (n : Nat) :
-    ((List.range n).map f).sum=∑ i ∈ Finset.range n,f i := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [List.range_succ,Finset.sum_range_succ,ih,List.sum_append]
+alias map_range_sum := VeriTile.Bench.Lemmas.Numerics.list_range_map_sum
 
 theorem sum_flatMap (rows : List Nat) (f : Nat → List ℝ) :
     (rows.flatMap f).sum=(rows.map (fun r => (f r).sum)).sum := by

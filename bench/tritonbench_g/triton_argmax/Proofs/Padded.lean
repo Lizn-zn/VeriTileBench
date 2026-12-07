@@ -1,4 +1,5 @@
 import bench.tritonbench_g.triton_argmax.Proofs.NanReduce
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.TritonArgmaxNanFirst
 open VeriTile.Bench.Repairs.TritonArgmax Source Reduction
@@ -13,22 +14,23 @@ def selected (n start width : Nat) (input : Nat → Word) (tree : Tree width) : 
 theorem selected_valid (n start width : Nat) (input : Nat → Word) (tree : Tree width)
     (complete : tree.Complete) (active : start<n) (positive : 0<width) :
     start+(selected n start width input tree).val<n := by
-  let chosen := selected n start width input tree
-  have h := pick_correct (padded n start width input) tree complete
-  by_contra invalid
-  change ¬start+chosen.val<n at invalid
-  have first : start+(⟨0,positive⟩ : Fin width).val<n := by simpa using active
-  have bound := h.1 ⟨0,positive⟩
-  change priority (padded n start width input ⟨0,positive⟩) ≤
-    priority (padded n start width input chosen) at bound
-  simp only [padded,if_pos first,if_neg invalid,Nat.add_zero] at bound
-  have tied : priority (padded n start width input ⟨0,positive⟩)=
-      priority (padded n start width input chosen) := by
-    simp only [padded,if_pos first,if_neg invalid,Nat.add_zero]
-    exact le_antisymm bound (padding_lower _)
-  have minimal := h.2 ⟨0,positive⟩ tied
-  change chosen.val ≤ 0 at minimal
-  omega
+  inline_lets =>
+    let chosen := selected n start width input tree
+    have h := pick_correct (padded n start width input) tree complete
+    by_contra invalid
+    change ¬start+chosen.val<n at invalid
+    have first : start+(⟨0,positive⟩ : Fin width).val<n := by simpa using active
+    have bound := h.1 ⟨0,positive⟩
+    change priority (padded n start width input ⟨0,positive⟩) ≤
+      priority (padded n start width input chosen) at bound
+    simp only [padded,if_pos first,if_neg invalid,Nat.add_zero] at bound
+    have tied : priority (padded n start width input ⟨0,positive⟩)=
+        priority (padded n start width input chosen) := by
+      simp only [padded,if_pos first,if_neg invalid,Nat.add_zero]
+      exact le_antisymm bound (padding_lower _)
+    have minimal := h.2 ⟨0,positive⟩ tied
+    change chosen.val ≤ 0 at minimal
+    omega
 
 theorem selected_maximal (n start width : Nat) (input : Nat → Word) (tree : Tree width)
     (complete : tree.Complete) (active : start<n) (positive : 0<width)

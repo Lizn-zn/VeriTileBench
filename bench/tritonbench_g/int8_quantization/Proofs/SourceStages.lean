@@ -1,4 +1,8 @@
 import bench.tritonbench_g.int8_quantization.Proofs.Model
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.Int8Quantization.Revision002
 open VeriTile.Triton FP.Structural
@@ -104,17 +108,13 @@ def segment (p : Parameters) (start count : Nat) : List ComputeStmt :=
 
 theorem signed_nonnegative (n : Nat) : ¬ (n : Int)<0 := by omega
 
-theorem signed_lt (a b : Nat) : (a : Int)<(b : Int) ↔ a<b := by omega
+alias signed_lt := VeriTile.Bench.Lemmas.IntCast.natCast_lt_iff
 
 theorem signed_toNat (a : Nat) : (a : Int).toNat=a := rfl
 
-theorem signed_mod (a b : Nat) :
-    (a : Int)-(b : Int)*((a : Int)/(b : Int))=((a%b : Nat) : Int) := by
-  rw [← Int.emod_def,← Int.natCast_emod]
+alias signed_mod := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
-theorem signed_mod_pulled (a b : Nat) :
-    (a : Int)-((b*(a/b) : Nat) : Int)=((a%b : Nat) : Int) := by
-  simpa only [Int.natCast_mul,Int.natCast_ediv] using signed_mod a b
+alias signed_mod_pulled := VeriTile.Bench.Lemmas.IntCast.sub_natCast_mul_div_eq_mod
 
 theorem addressed_run (M : Algebra α) (ops : Model.Primitives α) (p : Parameters)
     (entry : State α) :

@@ -1,5 +1,9 @@
 import bench.tritonbench_g.vector_addition.Proofs.Mathematical_FiniteRoutes
 import bench.tritonbench_g.add_example.Proofs.Mathematical_Kernels
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.TritonBenchG.AddExample.Finite
 open VeriTile.Triton VeriTile.Bench.TritonBenchG.VectorAddition
@@ -59,9 +63,7 @@ theorem minimum_extent_empty_grid (n : Nat)
 
 theorem zero_empty_grid : allLanes 0=[] := rfl
 
-theorem nat32_signed (n : Nat) (bound : n<2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) := by
-  exact BitVec.toInt_ofInt_eq_self (w:=32) (n:=(n : Int))
-    (by decide) (by omega) (by norm_num; omega)
+alias nat32_signed := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
 theorem no_wrap_indices (n pid lane : Nat) (hn : n<2^31)
     (hp : pid<gridCount n) (hl : lane<4) :

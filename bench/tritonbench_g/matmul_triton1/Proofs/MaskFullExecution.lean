@@ -1,6 +1,7 @@
 import bench.tritonbench_g.matmul_triton1.Proofs.MaskLoopExecution
 import bench.tritonbench_g.matmul_triton1.Proofs.FPComplete
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatmulTriton1.MaskRuntime
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.Repairs.MatmulTriton1.Revision001
@@ -42,15 +43,16 @@ theorem source_execution_memory (rest : Algebra α) (P : Core.Primitives α) (p 
     ∃ final, FP.Structural.exec (VeriTile.Bench.Repairs.MatmulTriton1.DotProfile.algebra rest P)
         (VeriTile.Bench.Repairs.MatmulTriton1.Kernel.maskHoisted p) initial = some final ∧
       final.mem = (Core.written (symbolicPrimitives α) p initial).mem := by
-  let start := preludeExecution rest P p initial
-  have startInvariant := preludeInvariant rest P p initial small pidSmall bmSmall bnSmall bkSmall
-  obtain ⟨middle,hm,hi⟩ := loopExecution rest P p initial start.val 0 (by omega) startInvariant
-  let finish := epilogueExecution rest P p initial middle hi
-  refine ⟨finish.val,?_,epilogueMemory rest P p initial middle hi⟩
-  change run _ (VeriTile.Bench.Repairs.MatmulTriton1.Kernel.maskHoisted p).surfaceBody initial = some finish.val
-  rw [source_decomposition,run_append,start.property]
-  simp only [Option.bind_some,run,dynamicLoop rest P p initial start.val 0 startInvariant,hm]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution rest P p initial
+    have startInvariant := preludeInvariant rest P p initial small pidSmall bmSmall bnSmall bkSmall
+    obtain ⟨middle,hm,hi⟩ := loopExecution rest P p initial start.val 0 (by omega) startInvariant
+    let finish := epilogueExecution rest P p initial middle hi
+    refine ⟨finish.val,?_,epilogueMemory rest P p initial middle hi⟩
+    change run _ (VeriTile.Bench.Repairs.MatmulTriton1.Kernel.maskHoisted p).surfaceBody initial = some finish.val
+    rw [source_decomposition,run_append,start.property]
+    simp only [Option.bind_some,run,dynamicLoop rest P p initial start.val 0 startInvariant,hm]
+    exact finish.property
 
 #axiomsClean epilogueExecution
 #axiomsClean epilogueMemory

@@ -1,5 +1,6 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-!
 # `fused_recurrent_hgrn` — strict per-kernel correctness
@@ -640,12 +641,7 @@ private theorem safeAt_load_region_maskOther {d : TileDType} {shape : TileShape}
   rw [Op.SafeAt]
   exact ⟨h1, ⟨h2, h3⟩, h4⟩
 
-/-- `Op.SafeAt` of a register reference is vacuous. -/
-private theorem safeAt_ref (bounds : RegionBounds) (s : BlockState)
-    (dtype : TileDType) (shape : TileShape) (name : RegName) :
-    Op.SafeAt bounds s (Op.ref dtype shape name) := by
-  rw [Op.SafeAt]
-  trivial
+private alias safeAt_ref := VeriTile.Bench.Lemmas.TritonDSL.safeAt_ref
 
 /-- The row window is injective outright — it is `base + lane` — so the readback's
 `hOutInj` precondition is a theorem here, not a hypothesis the headline carries. -/

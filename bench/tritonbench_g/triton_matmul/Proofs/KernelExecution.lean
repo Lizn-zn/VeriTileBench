@@ -64,7 +64,7 @@ theorem post {α : Type} [Inhabited α] (Q : Numerics α) (a b c : Tensor)
     rcases outside with ne | large
     · exact ne hr
     · obtain ⟨row,hr,col,hcol,rfl⟩ := ho
-      have ho := linear_bound row col (rows a.metadata) (columns b.metadata) hr hcol
+      have ho := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (a := row) (b := col) (n := (rows a.metadata)) (m := (columns b.metadata)) hr hcol
       have pos : 1≤columns b.metadata := by change col<columns b.metadata at hcol; omega
       simp only [outputOffset,request,max_eq_left pos] at large
       rw [output_numel a b c output.metadata] at large

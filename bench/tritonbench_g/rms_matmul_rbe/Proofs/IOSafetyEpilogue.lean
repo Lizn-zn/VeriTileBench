@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.IOSafetyStore
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.IOSafety
 open VeriTile.Triton FP.Structural Safety
@@ -50,57 +51,58 @@ theorem source_epilogue_safe (a : Arithmetic α)
     (capacity : RegionName → Nat)
     (bound : ∀ i : TileIndex [16,64],outputActive p pm pn i → outputOffset p pb pm pn i<capacity p.OUT) :
     traceSafeList a.model capacity (epilogue fp8 outputFP8 p) s := by
-  let norm := normalizationExecution a p s epsilon moments accumulator he hmom ha
-  have nh : HeaderPreserved s norm.val :=
-    normalization_header a p s epsilon moments accumulator he hmom ha
-  have nv := normalization_value a p s epsilon moments accumulator he hmom ha
-  have nf : norm.val.mem=s.mem := normalization_frame a p s epsilon moments accumulator he hmom ha
-  have np : norm.val.pids=s.pids := rfl
-  have nt : norm.val.regs .real [] "THETA"=some (fun _ => theta) :=
-    (nh _ _ _ (by simp [headerNames])).trans ht
-  have nm : norm.val.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
-    (nh _ _ _ (by simp [headerNames])).trans hm
-  have nn : norm.val.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
-    (nh _ _ _ (by simp [headerNames])).trans hn
-  have choice : ∃ next,
-      FP.Structural.step a.model (.ifThen (.constBool p.rotary) (rotation p)) norm.val=some next ∧
-      next.regs .real [16,64] "accumulator"=
-        some (epilogueValues a p epsilon theta pm pn moments accumulator) ∧
-      next.mem=s.mem ∧ HeaderPreserved s next ∧ next.pids=s.pids := by
-    cases hr : p.rotary with
-    | «false» =>
-      refine ⟨norm.val,?_,?_,nf,nh,np⟩
-      · simp [FP.Structural.step,evalOp_unfold,hr]
-      · simpa only [epilogueValues,hr,Bool.false_eq_true,if_false] using nv
-    | «true» =>
-      let rot := rotationExecution a p norm.val theta pm pn
-        (normalized a p epsilon moments accumulator) nt nm nn nv
-      refine ⟨rot.val,?_,?_,?_,HeaderPreserved.trans s norm.val rot.val nh
-        (rotation_header a p norm.val theta pm pn _ nt nm nn nv),
-        (rotation_pids a p norm.val theta pm pn _ nt nm nn nv).trans np⟩
-      · simpa [FP.Structural.step,evalOp_unfold,hr] using rot.property
-      · simpa only [epilogueValues,hr,if_true] using
-          rotation_value a p norm.val theta pm pn _ nt nm nn nv
-      · exact (rotation_frame a p norm.val theta pm pn _ nt nm nn nv).trans nf
-  obtain ⟨next,hchoice,hv,hf,hh,hp⟩ := choice
-  have nb : next.regs .int [] "pid_batch"=some (fun _ => (pb:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hb
-  have nm : next.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hm
-  have nn : next.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hn
-  have rotationSafe : stepSafe a.model capacity (.ifThen (.constBool p.rotary) (rotation p)) norm.val := by
-    simp only [stepSafe_unfold,safeOp_unfold,evalOp_unfold,true_and]
-    split
-    · exact rotation_safe a.model p capacity norm.val
-    · trivial
-  rw [epilogue_partition,List.append_assoc,traceSafeList_append]
-  refine ⟨normalization_safe a.model p capacity s,?_⟩
-  intro nstate hnstate
-  have equal : nstate=norm.val := Option.some.inj (hnstate.symm.trans norm.property)
-  subst nstate
-  apply traceSafeList_cons_of_step rotationSafe hchoice
-  exact storing_safe a outputFP8 p next pb pm pn _ nb nm nn hv capacity bound
+  inline_lets =>
+    let norm := normalizationExecution a p s epsilon moments accumulator he hmom ha
+    have nh : HeaderPreserved s norm.val :=
+      normalization_header a p s epsilon moments accumulator he hmom ha
+    have nv := normalization_value a p s epsilon moments accumulator he hmom ha
+    have nf : norm.val.mem=s.mem := normalization_frame a p s epsilon moments accumulator he hmom ha
+    have np : norm.val.pids=s.pids := rfl
+    have nt : norm.val.regs .real [] "THETA"=some (fun _ => theta) :=
+      (nh _ _ _ (by simp [headerNames])).trans ht
+    have nm : norm.val.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
+      (nh _ _ _ (by simp [headerNames])).trans hm
+    have nn : norm.val.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
+      (nh _ _ _ (by simp [headerNames])).trans hn
+    have choice : ∃ next,
+        FP.Structural.step a.model (.ifThen (.constBool p.rotary) (rotation p)) norm.val=some next ∧
+        next.regs .real [16,64] "accumulator"=
+          some (epilogueValues a p epsilon theta pm pn moments accumulator) ∧
+        next.mem=s.mem ∧ HeaderPreserved s next ∧ next.pids=s.pids := by
+      cases hr : p.rotary with
+      | «false» =>
+        refine ⟨norm.val,?_,?_,nf,nh,np⟩
+        · simp [FP.Structural.step,evalOp_unfold,hr]
+        · simpa only [epilogueValues,hr,Bool.false_eq_true,if_false] using nv
+      | «true» =>
+        let rot := rotationExecution a p norm.val theta pm pn
+          (normalized a p epsilon moments accumulator) nt nm nn nv
+        refine ⟨rot.val,?_,?_,?_,HeaderPreserved.trans s norm.val rot.val nh
+          (rotation_header a p norm.val theta pm pn _ nt nm nn nv),
+          (rotation_pids a p norm.val theta pm pn _ nt nm nn nv).trans np⟩
+        · simpa [FP.Structural.step,evalOp_unfold,hr] using rot.property
+        · simpa only [epilogueValues,hr,if_true] using
+            rotation_value a p norm.val theta pm pn _ nt nm nn nv
+        · exact (rotation_frame a p norm.val theta pm pn _ nt nm nn nv).trans nf
+    obtain ⟨next,hchoice,hv,hf,hh,hp⟩ := choice
+    have nb : next.regs .int [] "pid_batch"=some (fun _ => (pb:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hb
+    have nm : next.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hm
+    have nn : next.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hn
+    have rotationSafe : stepSafe a.model capacity (.ifThen (.constBool p.rotary) (rotation p)) norm.val := by
+      simp only [stepSafe_unfold,safeOp_unfold,evalOp_unfold,true_and]
+      split
+      · exact rotation_safe a.model p capacity norm.val
+      · trivial
+    rw [epilogue_partition,List.append_assoc,traceSafeList_append]
+    refine ⟨normalization_safe a.model p capacity s,?_⟩
+    intro nstate hnstate
+    have equal : nstate=norm.val := Option.some.inj (hnstate.symm.trans norm.property)
+    subst nstate
+    apply traceSafeList_cons_of_step rotationSafe hchoice
+    exact storing_safe a outputFP8 p next pb pm pn _ nb nm nn hv capacity bound
 
 #axiomsClean source_epilogue_safe
 
@@ -117,57 +119,58 @@ theorem native_epilogue_safe (a : Arithmetic α)
     (capacity : RegionName → Nat)
     (bound : ∀ i : TileIndex [16,64],outputActive p pm pn i → outputOffset p pb pm pn i<capacity p.OUT) :
     traceSafeList a.model capacity (selectedEpilogue plan fp8 outputFP8 p) s := by
-  let norm := normalizationExecution a p s epsilon moments accumulator he hmom ha
-  have nh : HeaderPreserved s norm.val :=
-    normalization_header a p s epsilon moments accumulator he hmom ha
-  have nv := normalization_value a p s epsilon moments accumulator he hmom ha
-  have nf : norm.val.mem=s.mem := normalization_frame a p s epsilon moments accumulator he hmom ha
-  have np : norm.val.pids=s.pids := rfl
-  have nt : norm.val.regs .real [] "THETA"=some (fun _ => theta) :=
-    (nh _ _ _ (by simp [headerNames])).trans ht
-  have nm : norm.val.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
-    (nh _ _ _ (by simp [headerNames])).trans hm
-  have nn : norm.val.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
-    (nh _ _ _ (by simp [headerNames])).trans hn
-  have choice : ∃ next,
-      FP.Structural.step a.model (.ifThen (.constBool p.rotary) (nativeRotation plan p)) norm.val=some next ∧
-      next.regs .real [16,64] "accumulator"=
-        some (nativeEpilogueValues a plan p epsilon theta pm pn moments accumulator) ∧
-      next.mem=s.mem ∧ HeaderPreserved s next ∧ next.pids=s.pids := by
-    cases hr : p.rotary with
-    | «false» =>
-      refine ⟨norm.val,?_,?_,nf,nh,np⟩
-      · simp [FP.Structural.step,evalOp_unfold,hr]
-      · simpa only [nativeEpilogueValues,hr,Bool.false_eq_true,if_false] using nv
-    | «true» =>
-      let rot := nativeRotationExecution a plan p norm.val theta pm pn
-        (normalized a p epsilon moments accumulator) nt nm nn nv
-      refine ⟨rot.val,?_,?_,?_,HeaderPreserved.trans s norm.val rot.val nh
-        (native_rotation_header a plan p norm.val theta pm pn _ nt nm nn nv),
-        (native_rotation_pids a plan p norm.val theta pm pn _ nt nm nn nv).trans np⟩
-      · simpa [FP.Structural.step,evalOp_unfold,hr] using rot.property
-      · simpa only [nativeEpilogueValues,hr,if_true] using
-          native_rotation_value a plan p norm.val theta pm pn _ nt nm nn nv
-      · exact (native_rotation_frame a plan p norm.val theta pm pn _ nt nm nn nv).trans nf
-  obtain ⟨next,hchoice,hv,hf,hh,hp⟩ := choice
-  have nb : next.regs .int [] "pid_batch"=some (fun _ => (pb:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hb
-  have nm : next.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hm
-  have nn : next.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
-    (hh _ _ _ (by simp [headerNames])).trans hn
-  have rotationSafe : stepSafe a.model capacity (.ifThen (.constBool p.rotary) (nativeRotation plan p)) norm.val := by
-    simp only [stepSafe_unfold,safeOp_unfold,evalOp_unfold,true_and]
-    split
-    · exact native_rotation_safe a.model plan p capacity norm.val
-    · trivial
-  rw [native_epilogue_partition,List.append_assoc,traceSafeList_append]
-  refine ⟨normalization_safe a.model p capacity s,?_⟩
-  intro nstate hnstate
-  have equal : nstate=norm.val := Option.some.inj (hnstate.symm.trans norm.property)
-  subst nstate
-  apply traceSafeList_cons_of_step rotationSafe hchoice
-  exact storing_safe a outputFP8 p next pb pm pn _ nb nm nn hv capacity bound
+  inline_lets =>
+    let norm := normalizationExecution a p s epsilon moments accumulator he hmom ha
+    have nh : HeaderPreserved s norm.val :=
+      normalization_header a p s epsilon moments accumulator he hmom ha
+    have nv := normalization_value a p s epsilon moments accumulator he hmom ha
+    have nf : norm.val.mem=s.mem := normalization_frame a p s epsilon moments accumulator he hmom ha
+    have np : norm.val.pids=s.pids := rfl
+    have nt : norm.val.regs .real [] "THETA"=some (fun _ => theta) :=
+      (nh _ _ _ (by simp [headerNames])).trans ht
+    have nm : norm.val.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
+      (nh _ _ _ (by simp [headerNames])).trans hm
+    have nn : norm.val.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
+      (nh _ _ _ (by simp [headerNames])).trans hn
+    have choice : ∃ next,
+        FP.Structural.step a.model (.ifThen (.constBool p.rotary) (nativeRotation plan p)) norm.val=some next ∧
+        next.regs .real [16,64] "accumulator"=
+          some (nativeEpilogueValues a plan p epsilon theta pm pn moments accumulator) ∧
+        next.mem=s.mem ∧ HeaderPreserved s next ∧ next.pids=s.pids := by
+      cases hr : p.rotary with
+      | «false» =>
+        refine ⟨norm.val,?_,?_,nf,nh,np⟩
+        · simp [FP.Structural.step,evalOp_unfold,hr]
+        · simpa only [nativeEpilogueValues,hr,Bool.false_eq_true,if_false] using nv
+      | «true» =>
+        let rot := nativeRotationExecution a plan p norm.val theta pm pn
+          (normalized a p epsilon moments accumulator) nt nm nn nv
+        refine ⟨rot.val,?_,?_,?_,HeaderPreserved.trans s norm.val rot.val nh
+          (native_rotation_header a plan p norm.val theta pm pn _ nt nm nn nv),
+          (native_rotation_pids a plan p norm.val theta pm pn _ nt nm nn nv).trans np⟩
+        · simpa [FP.Structural.step,evalOp_unfold,hr] using rot.property
+        · simpa only [nativeEpilogueValues,hr,if_true] using
+            native_rotation_value a plan p norm.val theta pm pn _ nt nm nn nv
+        · exact (native_rotation_frame a plan p norm.val theta pm pn _ nt nm nn nv).trans nf
+    obtain ⟨next,hchoice,hv,hf,hh,hp⟩ := choice
+    have nb : next.regs .int [] "pid_batch"=some (fun _ => (pb:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hb
+    have nm : next.regs .int [] "pid_m"=some (fun _ => (pm:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hm
+    have nn : next.regs .int [] "pid_n"=some (fun _ => (pn:Int)) :=
+      (hh _ _ _ (by simp [headerNames])).trans hn
+    have rotationSafe : stepSafe a.model capacity (.ifThen (.constBool p.rotary) (nativeRotation plan p)) norm.val := by
+      simp only [stepSafe_unfold,safeOp_unfold,evalOp_unfold,true_and]
+      split
+      · exact native_rotation_safe a.model plan p capacity norm.val
+      · trivial
+    rw [native_epilogue_partition,List.append_assoc,traceSafeList_append]
+    refine ⟨normalization_safe a.model p capacity s,?_⟩
+    intro nstate hnstate
+    have equal : nstate=norm.val := Option.some.inj (hnstate.symm.trans norm.property)
+    subst nstate
+    apply traceSafeList_cons_of_step rotationSafe hchoice
+    exact storing_safe a outputFP8 p next pb pm pn _ nb nm nn hv capacity bound
 
 #axiomsClean native_epilogue_safe
 

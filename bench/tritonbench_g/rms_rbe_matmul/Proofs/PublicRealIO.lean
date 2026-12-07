@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rms_rbe_matmul.Proofs.PublicSourceIO
 import bench.tritonbench_g.rms_rbe_matmul.Proofs.KernelRealOutput
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsRbeMatmulLaunchGuard.PublicIO
 open VeriTile.Bench.Repairs.RmsRbeMatmul
@@ -17,17 +18,18 @@ def mathematical (d8 : Float8E5Bits → ℝ) (fp8 : Bool) (B : Nat) (p : Paramet
 theorem formula_real (d8 : Float8E5Bits → ℝ) (zero : d8 (Float8E5Bits.ofInt 0)=0)
     (fp8 : Bool) (B : Nat) (p : Parameters) (evenN : p.N%2=0) :
     formula (KernelReal.operations d8) fp8 B p=mathematical d8 fp8 B p := by
-  funext xs o j
-  fin_cases o
-  let x := coordinate B p j
-  obtain ⟨hrow,hcol⟩ := KernelGrid.owner_coordinate p x
-  change (KernelGrid.tile p (KernelGrid.owner p x)).row*16+(KernelGrid.lane x).1.val=x.2.1.val at hrow
-  change (KernelGrid.tile p (KernelGrid.owner p x)).column*64+(KernelGrid.lane x).2.1.val=x.2.2.val at hcol
-  have real := KernelReal.output_real d8 zero fp8 p (logical fp8 B p xs)
-    (KernelGrid.tile p (KernelGrid.owner p x)) (KernelGrid.lane x)
-    (by rw [hrow]; exact x.2.1.isLt) (by rw [hcol]; exact x.2.2.isLt) evenN
-  rw [hrow,hcol] at real
-  exact congrArg (ofFloat (outputDType fp8)) real
+  inline_lets =>
+    funext xs o j
+    fin_cases o
+    let x := coordinate B p j
+    obtain ⟨hrow,hcol⟩ := KernelGrid.owner_coordinate p x
+    change (KernelGrid.tile p (KernelGrid.owner p x)).row*16+(KernelGrid.lane x).1.val=x.2.1.val at hrow
+    change (KernelGrid.tile p (KernelGrid.owner p x)).column*64+(KernelGrid.lane x).2.1.val=x.2.2.val at hcol
+    have real := KernelReal.output_real d8 zero fp8 p (logical fp8 B p xs)
+      (KernelGrid.tile p (KernelGrid.owner p x)) (KernelGrid.lane x)
+      (by rw [hrow]; exact x.2.1.isLt) (by rw [hcol]; exact x.2.2.isLt) evenN
+    rw [hrow,hcol] at real
+    exact congrArg (ofFloat (outputDType fp8)) real
 
 theorem real_implements (d8 : Float8E5Bits → ℝ) (zero : d8 (Float8E5Bits.ofInt 0)=0)
     (fp8 : Bool) (B : Nat) (p : Parameters) (evenN : p.N%2=0) :

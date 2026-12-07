@@ -1,5 +1,9 @@
 import bench.tritonbench_g.context_attn_fwd.Proofs.FPGrid
 import bench.tritonbench_g.context_attn_fwd.Proofs.FPTotalBackend
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 /-! Native floating structure for the default FP32 branch. The vocabulary is
 adapted from the Mistral native graph audit, without its extra floating guards.
@@ -180,8 +184,7 @@ theorem feature_coverage (k d : Nat) (hd : d<k) :
   · omega
   · simpa [Nat.mul_comm] using Nat.div_add_mod d 8
 
-theorem feature_unique (d block lane : Nat) (hl : lane<8) (he : block*8+lane=d) :
-    block=d/8 ∧ lane=d%8 := by omega
+alias feature_unique := VeriTile.Bench.Lemmas.IndexBounds.block8_lane_unique
 
 def evalTree (binary : Word → Word → Word) (inputs : Fin n → Word) : Tree n → Word
   | .input i => inputs i | .padding w => w

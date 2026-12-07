@@ -1,13 +1,14 @@
 import bench.tritonbench_g.flash_attn.Proofs.Host
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.FlashAttn
 set_option maxHeartbeats 4000000
 
-theorem signed32_exact (n : Nat) (h : n<2^31) : (BitVec.ofNat 32 n).toInt=(n:Int) := by
-  rw [BitVec.toInt_eq_toNat_of_lt]
-  · simp;omega
-  · simp [Nat.mod_eq_of_lt (show n<2^32 by omega)];omega
+alias signed32_exact := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
-theorem byte_offset_bound (n : Nat) (h : n<2^31) (i : Fin 4) : 4*n+i.val<2^63 := by omega
+alias byte_offset_bound := VeriTile.Bench.Lemmas.IndexBounds.byte_offset_lt_pow63
 
 theorem masked_row_i32 (a : Host.Arguments) (valid : Host.Contract a) (l : Lane)
     (hl : l.Valid (Host.shape a)) : l.pidRow*128+l.rowLane<2^31 := by

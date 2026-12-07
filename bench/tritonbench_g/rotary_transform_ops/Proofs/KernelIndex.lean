@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rotary_transform_ops.Proofs.KernelTensor
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.RotaryTransformOps.KernelIndex
 open VeriTile.Triton FP.Structural
@@ -17,29 +21,11 @@ def pointerCheck (c : Config) (tensors : RegionName→KernelTensor.Tensor) : Boo
     ∀ b : Fin c.shape.batches,∀ sine : Bool,
       (tensors (if sine then "sin" else "cos")).dataPtr.toNat+4*coefficientBound c b.val≤2^64)
 
-theorem pointer_word (base offset : Nat) (bound : base+4*offset<2^64) :
-    (BitVec.ofNat 64 base+BitVec.ofNat 64 offset*BitVec.ofNat 64 4).toNat=base+4*offset := by
-  rw [←BitVec.ofNat_mul,←BitVec.ofNat_add]
-  simp only [BitVec.toNat_ofNat,Nat.mul_comm offset 4]
-  exact Nat.mod_eq_of_lt bound
+alias pointer_word := VeriTile.Bench.Lemmas.IntCast.pointer_word_toNat
 
-theorem signed32 (n : Nat) (bound : n<2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) := by
-  have word : (BitVec.ofNat 32 n).toNat=n := by
-    simp only [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt,word]
-  rw [word]
-  norm_num
-  omega
+alias signed32 := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
-theorem signed64 (n : Nat) (bound : n<2^31) : (BitVec.ofNat 64 n).toInt=(n : Int) := by
-  have word : (BitVec.ofNat 64 n).toNat=n := by
-    simp only [BitVec.toNat_ofNat]
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt,word]
-  rw [word]
-  norm_num
-  omega
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_pow31
 
 theorem data_pointer (c : Config) (tensors : RegionName→KernelTensor.Tensor)
     (checked : pointerCheck c tensors=Bool.true) (launch : Host.empty c.shape=Bool.false)

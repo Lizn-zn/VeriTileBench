@@ -1,4 +1,8 @@
 import bench.tritonbench_g.context_attn_llama.Proofs.Support.Checks
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ContextAttnLlama.KernelOnly.Checked
 open VeriTile.Triton
@@ -33,31 +37,7 @@ theorem bound3 (rows heads dims extent row head dim : Nat)
   simp only [Nat.mul_assoc] at space
   omega
 
-theorem unique3 (rows heads dims row row' head head' dim dim' : Nat)
-    (hr : row < rows) (hr' : row' < rows) (hh : head < heads) (hh' : head' < heads)
-    (hd : dim < dims) (hd' : dim' < dims)
-    (eq : row*(heads*dims)+head*dims+dim=row'*(heads*dims)+head'*dims+dim') :
-    row=row' ∧ head=head' ∧ dim=dim' := by
-  have hD : 0<dims := by omega
-  have hH : 0<heads := by omega
-  have form : row*(heads*dims)+head*dims+dim=(row*heads+head)*dims+dim := by ring
-  have form' : row'*(heads*dims)+head'*dims+dim'=(row'*heads+head')*dims+dim' := by ring
-  rw [form,form'] at eq
-  have e : row*heads+head=row'*heads+head' := by
-    have divided := congrArg (· / dims) eq
-    simpa [Nat.add_div,hD,Nat.ne_of_gt hD,Nat.div_eq_of_lt hd,Nat.div_eq_of_lt hd',
-      Nat.mod_eq_of_lt hd,Nat.mod_eq_of_lt hd',Nat.not_le.mpr hd,Nat.not_le.mpr hd'] using divided
-  have d : dim=dim' := by
-    have reduced := congrArg (· % dims) eq
-    simpa [Nat.add_mod,Nat.mod_eq_of_lt hd,Nat.mod_eq_of_lt hd'] using reduced
-  have he : head=head' := by
-    have reduced := congrArg (· % heads) e
-    simpa [Nat.add_mod,Nat.mod_eq_of_lt hh,Nat.mod_eq_of_lt hh'] using reduced
-  have rr : row=row' := by
-    have divided := congrArg (· / heads) e
-    simpa [Nat.add_div,hH,Nat.ne_of_gt hH,Nat.div_eq_of_lt hh,Nat.div_eq_of_lt hh',
-      Nat.mod_eq_of_lt hh,Nat.mod_eq_of_lt hh',Nat.not_le.mpr hh,Nat.not_le.mpr hh'] using divided
-  exact ⟨rr,he,d⟩
+alias unique3 := VeriTile.Bench.Lemmas.IndexBounds.row_major3_injective
 
 theorem valid (c : Call) (d : Dimensions) (A : FlatAlloc) (s : BlockState)
     (start sequence prompt request pages : Nat → Int)

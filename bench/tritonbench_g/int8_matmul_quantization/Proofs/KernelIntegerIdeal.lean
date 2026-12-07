@@ -1,5 +1,9 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.Ideal
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.KernelExecution
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelIntegerIdeal
 open Int8DequantMatmul
@@ -27,14 +31,7 @@ def operations : Int8MatmulQuantization.Ops Int ℝ ℝ where
   scale127 := fun x => x/127
   integer8 := realInteger8
 
-private theorem option_sum (xs : List (Option α)) (f : α → Int) :
-    ((xs.filterMap id).map f).sum = (xs.map (fun x => (x.map f).getD 0)).sum := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    cases x <;> simpa only [List.filterMap_cons, id_eq, Option.map_none, Option.map_some,
-      Option.getD_none, Option.getD_some, List.map_cons, List.sum_cons, zero_add,
-      add_right_inj] using ih
+private alias option_sum := VeriTile.Bench.Lemmas.Numerics.filterMap_sum_eq_getD_sum
 
 theorem micro_integer (op : Micro BK) (xs ys : Fin BK → BitVec 8) (old : Int) :
     op.eval operations.toOps xs ys old =

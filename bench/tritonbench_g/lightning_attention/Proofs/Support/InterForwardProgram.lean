@@ -1,4 +1,5 @@
 import bench.tritonbench_g.lightning_attention.Proofs.Support.InterForwardLoops
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LightningAttention.KernelOnly
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput (DotPrimitive)
@@ -84,21 +85,22 @@ theorem interForwardBody (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
       InterFReady p head ((block+1)*p.NC*p.CB) ((block+1)*p.NC*p.CB) input
         (fun i => add M (carry i) (queryBlockDelta M D p head block input i)) t ∧
       t.mem=queryBlockMemory M D p head block carry s.mem := by
-  let start := s.setReg "i" .nat [] (fun _ => block)
-  have hc := ctx.set_i p head _ _ block input carry s
-  have hi : start.regs .nat [] "i"=some (fun _ => block) := by simp [start,State.setReg]
-  obtain ⟨q,hq,hqc,hqm⟩ := interQueryLoop M D p head block _ input carry start hc hi
-  let init := interDeltaInit M D p q
-  have hinit := interDeltaInit_ready M D p head _ _ input carry q hqc
-  obtain ⟨v,hv,hvc,hva,hvm⟩ := interDeltaLoop M D p head _ block input carry init.val hinit.1 hinit.2.1
-  let finish := interCarryFinish M D p head _ _ input carry (queryBlockDelta M D p head block input) v hvc hva
-  have hf := interCarryFinish_ready M D p head _ _ input carry (queryBlockDelta M D p head block input) v hvc hva
-  refine ⟨finish.val,?_,hf.1,?_⟩
-  · change run (engine (withDot M D)) (interForwardParts p).body start=some finish.val
-    rw [inter_forward_body_parts]
-    simp only [run_append,run_single_range _ _ _ _ _ _ hq,Option.bind_some,init.property,
-      run_single_range _ _ _ _ _ _ hv,finish.property]
-  · exact hf.2.trans (hvm.trans (hinit.2.2.trans hqm))
+  inline_lets =>
+    let start := s.setReg "i" .nat [] (fun _ => block)
+    have hc := ctx.set_i p head _ _ block input carry s
+    have hi : start.regs .nat [] "i"=some (fun _ => block) := by simp [start,State.setReg]
+    obtain ⟨q,hq,hqc,hqm⟩ := interQueryLoop M D p head block _ input carry start hc hi
+    let init := interDeltaInit M D p q
+    have hinit := interDeltaInit_ready M D p head _ _ input carry q hqc
+    obtain ⟨v,hv,hvc,hva,hvm⟩ := interDeltaLoop M D p head _ block input carry init.val hinit.1 hinit.2.1
+    let finish := interCarryFinish M D p head _ _ input carry (queryBlockDelta M D p head block input) v hvc hva
+    have hf := interCarryFinish_ready M D p head _ _ input carry (queryBlockDelta M D p head block input) v hvc hva
+    refine ⟨finish.val,?_,hf.1,?_⟩
+    · change run (engine (withDot M D)) (interForwardParts p).body start=some finish.val
+      rw [inter_forward_body_parts]
+      simp only [run_append,run_single_range _ _ _ _ _ _ hq,Option.bind_some,init.property,
+        run_single_range _ _ _ _ _ _ hv,finish.property]
+    · exact hf.2.trans (hvm.trans (hinit.2.2.trans hqm))
 
 theorem interForwardScan (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (head : Nat) (input : Memory α) (s : State α)

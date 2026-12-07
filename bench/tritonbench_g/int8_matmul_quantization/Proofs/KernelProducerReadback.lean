@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.KernelProducerResult
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelProducer
 open VeriTile.Triton FP.Structural
@@ -25,28 +26,29 @@ theorem source_correct {α : Type} [Inhabited α] (M : Algebra α) (integer8 : �
         final.mem p.output (outputOffset p s i) = .mk .int (integer8 (quotient M p s i)).toInt) ∧
       final.mem p.scales (s.pids 0*p.scaleStride) = .mk .fp16 (M.cast none .real .fp16 (scale M p s)) ∧
       (∀ r o, Outside p s r o → final.mem r o = s.mem r o) := by
-  let finish := execution M integer8 p s width
-  have hm := execution_memory M integer8 p s width covers
-  refine ⟨finish.val, finish.property, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [hm]
-    simp only [reference, State.write, regions, false_and, if_false]
-    exact State.masked_scatter_readback p.output (outputOffset p s) _
-      (fun i => i.2.1.val < p.columns) s i hi (outputOffset_injective p s stride)
-  · rw [hm]
-    simp [reference, State.write]
-  · intro r o h
-    rw [hm]
-    have hnot : ¬ (r = p.scales ∧ o = s.pids 0*p.scaleStride) := by
-      rcases h.1 with hr | ho
-      · exact fun hx => hr hx.1
-      · exact fun hx => ho hx.2
-    simp only [reference, State.write, hnot, if_false]
-    unfold rowWritten
-    apply State.masked_scatter_frame
-    rcases h.2 with hr | ho
-    · exact Or.inl hr
-    · exact Or.inr (fun i _ hi => ho i hi)
+  inline_lets =>
+    let finish := execution M integer8 p s width
+    have hm := execution_memory M integer8 p s width covers
+    refine ⟨finish.val, finish.property, ?_, ?_, ?_⟩
+    · intro i hi
+      rw [hm]
+      simp only [reference, State.write, regions, false_and, if_false]
+      exact State.masked_scatter_readback p.output (outputOffset p s) _
+        (fun i => i.2.1.val < p.columns) s i hi (outputOffset_injective p s stride)
+    · rw [hm]
+      simp [reference, State.write]
+    · intro r o h
+      rw [hm]
+      have hnot : ¬ (r = p.scales ∧ o = s.pids 0*p.scaleStride) := by
+        rcases h.1 with hr | ho
+        · exact fun hx => hr hx.1
+        · exact fun hx => ho hx.2
+      simp only [reference, State.write, hnot, if_false]
+      unfold rowWritten
+      apply State.masked_scatter_frame
+      rcases h.2 with hr | ho
+      · exact Or.inl hr
+      · exact Or.inr (fun i _ hi => ho i hi)
 
 #axiomsClean source_correct
 end

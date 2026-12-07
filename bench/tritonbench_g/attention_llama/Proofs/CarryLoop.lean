@@ -1,6 +1,7 @@
 import bench.tritonbench_g.attention_llama.Proofs.Loop
 import bench.tritonbench_g.attention_llama.Proofs.CarryIterationContext
 import bench.tritonbench_g.attention_llama.Proofs.Geometry
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.CarrySource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -16,23 +17,24 @@ theorem range_execution_of_reached (c : Config) (s : State (Term α)) (scale : T
     (t : State (Term α)) (h : Context c s scale n (accumulated c s scale n) t) :
     ∃ u, range algebra "start_n" (n*64) (stop c s) 64 (parts c).body t=some u ∧
       Context c s scale (count (stop c s)) (accumulated c s scale (count (stop c s))) u := by
-  induction left generalizing n t with
-  | zero =>
-    have he : n=count (stop c s) := by omega
-    have ht : ¬n*64<stop c s := by rw [count_test]; omega
-    refine ⟨t,?_,?_⟩
-    · rw [range]; simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
-    · simpa only [he] using h
-  | succ left ih =>
-    have ht : n*64<stop c s := (count_test _ _).mpr (by omega)
-    let next := iteration_of_reached c s t scale n (accumulated c s scale n) h bytes
-    have hc : Context c s scale (n+1) (accumulated c s scale (n+1)) next.val :=
-      iteration_context_of_reached c s t scale n (accumulated c s scale n) h bytes
-    obtain ⟨u,hu,hc'⟩ := ih (n+1) (by omega) next.val hc
-    refine ⟨u,?_,hc'⟩
-    rw [range]
-    simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte,next.property,Option.bind_some]
-    simpa only [Nat.add_mul,Nat.one_mul] using hu
+  inline_lets =>
+    induction left generalizing n t with
+    | zero =>
+      have he : n=count (stop c s) := by omega
+      have ht : ¬n*64<stop c s := by rw [count_test]; omega
+      refine ⟨t,?_,?_⟩
+      · rw [range]; simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte]
+      · simpa only [he] using h
+    | succ left ih =>
+      have ht : n*64<stop c s := (count_test _ _).mpr (by omega)
+      let next := iteration_of_reached c s t scale n (accumulated c s scale n) h bytes
+      have hc : Context c s scale (n+1) (accumulated c s scale (n+1)) next.val :=
+        iteration_context_of_reached c s t scale n (accumulated c s scale n) h bytes
+      obtain ⟨u,hu,hc'⟩ := ih (n+1) (by omega) next.val hc
+      refine ⟨u,?_,hc'⟩
+      rw [range]
+      simp only [show (64:Nat)≠0 by decide,ht,↓reduceIte,next.property,Option.bind_some]
+      simpa only [Nat.add_mul,Nat.one_mul] using hu
 
 theorem range_execution (c : Config) (s : State (Term α)) (scale : Term α)
     (bytes : ByteRange s) (left n : Nat) (hn : n+left=count (stop c s))

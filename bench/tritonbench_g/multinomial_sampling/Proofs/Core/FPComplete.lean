@@ -1,5 +1,6 @@
 import bench.tritonbench_g.multinomial_sampling.Proofs.Core.FPPrologue
 import bench.tritonbench_g.multinomial_sampling.Proofs.Core.FPBody
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MultinomialSampling.SourceValue
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -92,26 +93,27 @@ theorem correctness (rest : Algebra α) (P : Primitives α) (d : Storage) (p : P
         .mk .int ((rounds P d p initial (count p)).output i)) ∧
       (∀ r o, (r≠p.output ∨ ∀ i : Row p, active p initial i → o≠row p initial i) →
         final.mem r o=initial.mem r o) := by
-  let start := preludeExecution rest P d p initial hseed
-  obtain ⟨middle,hm,hi⟩ := loopExecution rest P d p initial start.val 0 (by omega)
-    (preludeInvariant rest P d p initial hseed)
-  let finish := epilogueExecution rest P d p initial middle hi
-  have hmem : finish.val.mem=(written P d p initial).mem :=
-    masked_mem_eq p.output (row p initial) _ _ _ initial middle hi.memory
-  refine ⟨finish.val,?_,hmem,?_,?_⟩
-  · change run (backend rest P) (source d p).surfaceBody initial=some finish.val
-    rw [source_decomposition]
-    have hs (s : State α) :
-        run (backend rest P) [.forRange "b_idx" 0 p.tokens p.blockTokens (body d p)] s =
-          FP.Structural.range (backend rest P) "b_idx" 0 p.tokens p.blockTokens (body d p) s := by simp [run,step]
-    simp only [Nat.zero_mul] at hm
-    simp only [run_append,start.property,Option.bind_some,hs,hm,finish.property]
-  · intro i ha
-    rw [hmem]
-    exact State.masked_scatter_readback _ _ _ _ _ _ ha (output_injective p initial)
-  · intro r o hf
-    rw [hmem]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (hf.imp id (fun h i _ => h i)) _
+  inline_lets =>
+    let start := preludeExecution rest P d p initial hseed
+    obtain ⟨middle,hm,hi⟩ := loopExecution rest P d p initial start.val 0 (by omega)
+      (preludeInvariant rest P d p initial hseed)
+    let finish := epilogueExecution rest P d p initial middle hi
+    have hmem : finish.val.mem=(written P d p initial).mem :=
+      masked_mem_eq p.output (row p initial) _ _ _ initial middle hi.memory
+    refine ⟨finish.val,?_,hmem,?_,?_⟩
+    · change run (backend rest P) (source d p).surfaceBody initial=some finish.val
+      rw [source_decomposition]
+      have hs (s : State α) :
+          run (backend rest P) [.forRange "b_idx" 0 p.tokens p.blockTokens (body d p)] s =
+            FP.Structural.range (backend rest P) "b_idx" 0 p.tokens p.blockTokens (body d p) s := by simp [run,step]
+      simp only [Nat.zero_mul] at hm
+      simp only [run_append,start.property,Option.bind_some,hs,hm,finish.property]
+    · intro i ha
+      rw [hmem]
+      exact State.masked_scatter_readback _ _ _ _ _ _ ha (output_injective p initial)
+    · intro r o hf
+      rw [hmem]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (hf.imp id (fun h i _ => h i)) _
 
 #axiomsClean before_count
 #axiomsClean loopExecution

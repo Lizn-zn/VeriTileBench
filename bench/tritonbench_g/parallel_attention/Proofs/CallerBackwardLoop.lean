@@ -32,13 +32,9 @@ structure BackwardReady {α : Type} [Inhabited α] (M : Algebra α) (c : QueryCo
   keyBlock : t.regs .nat [] "i_k"=some (fun _=>c.i_k)
   valueBlock : t.regs .nat [] "i_v"=some (fun _=>c.i_v)
 
-theorem signed_lane_lt (start lane bound : Nat) :
-    (start : Int)+(lane : Int)<(bound : Int) ↔ start+lane<bound := by
-  rw [←Nat.cast_add,Int.ofNat_lt]
+alias signed_lane_lt := VeriTile.Bench.Repairs.ParallelAttentionKernel.signed_lane_lt
 
-theorem signed_lane_address (head width start lane : Nat) :
-    Int.toNat ((head : Int)*(width : Int)+(start : Int)+(lane : Int))=head*width+start+lane := by
-  rw [←Nat.cast_mul,←Nat.cast_add,←Nat.cast_add,Int.toNat_natCast]
+alias signed_lane_address := VeriTile.Bench.Repairs.ParallelAttentionKernel.signed_lane_address
 
 theorem backward_first_body_run {α : Type} [Inhabited α] (M : Algebra α) (D : DotPrimitive α)
     (c : QueryConfig) (s t : State α) (start : Nat) (acc : BackwardAccumulator α c.BTL c.BK c.BV)

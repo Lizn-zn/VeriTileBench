@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequant_int4.IO
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.AccessSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantInt4GridYChecked.PublicIO
 open VeriTile.Triton FP.Structural
@@ -86,36 +87,37 @@ source trace safety is connected separately to every declared active window. -/
 theorem implements (f : Source.Profile) (M : Algebra α) (p : Source.Parameters)
     (valid : KernelGrid.Valid p) :
     (dequantIO f M p).Implements (fun xs => result f p (scalarFormula f M p xs)) := by
-  apply ProgramIO.Implements.intro
-  · intro xs bounds bounded initial _
-    exact io_safe f M p valid xs bounds bounded initial
-  · intro xs initial pins
-    obtain ⟨final,ran,values,frame⟩ := KernelGrid.whole f M p valid initial
-    refine ⟨final,?_,?_,?_⟩
-    · rw [schedule_run]
-      exact ran
-    · intro o j _
-      have ho : o=⟨0,by simp [outputs]⟩ := by
-        apply Fin.ext
-        change o.val=0
-        have bound : o.val<1 := o.isLt
-        omega
-      subst o
-      let x : KernelGrid.Coordinate p := (j.1,j.2.1)
-      have value := values x trivial
-      change final.mem p.output (KernelGrid.address p x)=Source.cell f (KernelGrid.result f M p initial x) at value
-      rw [kernel_result f M p xs initial pins x] at value
-      change mapCell id (final.mem p.output (KernelGrid.address p x))=_
-      rw [value]
-      cases f <;> rfl
-    · intro r offset outside
-      apply frame r offset
-      by_cases other : r≠p.output
-      · exact Or.inl other
-      · right
-        intro x _
-        have excluded := outside.1 ⟨0,by simp [outputs]⟩ (x.1,x.2,PUnit.unit) trivial
-        exact excluded.resolve_left other
+  inline_lets =>
+    apply ProgramIO.Implements.intro
+    · intro xs bounds bounded initial _
+      exact io_safe f M p valid xs bounds bounded initial
+    · intro xs initial pins
+      obtain ⟨final,ran,values,frame⟩ := KernelGrid.whole f M p valid initial
+      refine ⟨final,?_,?_,?_⟩
+      · rw [schedule_run]
+        exact ran
+      · intro o j _
+        have ho : o=⟨0,by simp [outputs]⟩ := by
+          apply Fin.ext
+          change o.val=0
+          have bound : o.val<1 := o.isLt
+          omega
+        subst o
+        let x : KernelGrid.Coordinate p := (j.1,j.2.1)
+        have value := values x trivial
+        change final.mem p.output (KernelGrid.address p x)=Source.cell f (KernelGrid.result f M p initial x) at value
+        rw [kernel_result f M p xs initial pins x] at value
+        change mapCell id (final.mem p.output (KernelGrid.address p x))=_
+        rw [value]
+        cases f <;> rfl
+      · intro r offset outside
+        apply frame r offset
+        by_cases other : r≠p.output
+        · exact Or.inl other
+        · right
+          intro x _
+          have excluded := outside.1 ⟨0,by simp [outputs]⟩ (x.1,x.2,PUnit.unit) trivial
+          exact excluded.resolve_left other
 
 #axiomsClean implements
 end

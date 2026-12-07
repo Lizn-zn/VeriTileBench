@@ -1,4 +1,10 @@
 import bench.tritonbench_g.rmsnorm_implementation.Proofs.Sources.Mathematical_Kernels
+import bench.support.FP.KernelReplay
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormImplementation
 open VeriTile.Triton
@@ -496,29 +502,30 @@ theorem rmsOutLoopBody_step_output_invariant
       stride_x_batch stride_x_m stride_x_k stride_rms_w
       stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE eps
       (off + BLOCK_N_SIZE) st' := by
-  intro col hWritten
-  by_cases hOld : col.val < off
-  · rw [rmsOutLoopBody_step_preserves_old_output s0 st st' x_ptr rms_w_ptr out_ptr
-      stride_x_batch stride_x_m stride_x_k stride_rms_w
-      stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
-      col hOld hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW hOutInj hStep]
-    exact hInv col hOld
-  · have hOffLe : off ≤ col.val := Nat.le_of_not_gt hOld
-    let lane : Fin BLOCK_N_SIZE := ⟨col.val - off, by omega⟩
-    have hLaneActive : off + lane.val < N_SIZE := by
-      have hcol : off + lane.val = col.val := by
+  inline_lets =>
+    intro col hWritten
+    by_cases hOld : col.val < off
+    · rw [rmsOutLoopBody_step_preserves_old_output s0 st st' x_ptr rms_w_ptr out_ptr
+        stride_x_batch stride_x_m stride_x_k stride_rms_w
+        stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
+        col hOld hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW hOutInj hStep]
+      exact hInv col hOld
+    · have hOffLe : off ≤ col.val := Nat.le_of_not_gt hOld
+      let lane : Fin BLOCK_N_SIZE := ⟨col.val - off, by omega⟩
+      have hLaneActive : off + lane.val < N_SIZE := by
+        have hcol : off + lane.val = col.val := by
+          simp [lane]
+          omega
+        simp [hcol, col.isLt]
+      have hcolEq : off + lane.val = col.val := by
         simp [lane]
         omega
-      simp [hcol, col.isLt]
-    have hcolEq : off + lane.val = col.val := by
-      simp [lane]
-      omega
-    have hRead := rmsOutLoopBody_step_write_current s0 st st' x_ptr rms_w_ptr out_ptr
-      stride_x_batch stride_x_m stride_x_k stride_rms_w
-      stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
-      lane hLaneActive hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW
-      hOutChunkInj hStep
-    simpa [hcolEq] using hRead
+      have hRead := rmsOutLoopBody_step_write_current s0 st st' x_ptr rms_w_ptr out_ptr
+        stride_x_batch stride_x_m stride_x_k stride_rms_w
+        stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
+        lane hLaneActive hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW
+        hOutChunkInj hStep
+      simpa [hcolEq] using hRead
 
 def rmsOutLoopContextInvariant
     (s0 : BlockState) (x_ptr rms_w_ptr out_ptr : RegionName)
@@ -2155,29 +2162,7 @@ noncomputable def rmsImplStreamSpec (N B : Nat) (eps : ℝ)
 
 /-! ### The stream-lane spec bridge -/
 
-private theorem rmsImpl_sum_blocks_lanes (BLOCK c : Nat) (hBLOCK : 0 < BLOCK)
-    (H : Nat → ℝ) :
-    (∑ b : Fin c, ∑ j : Fin BLOCK, H (b.val * BLOCK + j.val))
-      = ∑ k : Fin (c * BLOCK), H k.val := by
-  rw [← Fintype.sum_prod_type']
-  apply Finset.sum_nbij' (i := fun p : Fin c × Fin BLOCK => (⟨p.1.val * BLOCK + p.2.val, by
-        have h1 := p.1.isLt; have h2 := p.2.isLt
-        calc p.1.val * BLOCK + p.2.val < p.1.val * BLOCK + BLOCK := by omega
-          _ = (p.1.val + 1) * BLOCK := by ring
-          _ ≤ c * BLOCK := Nat.mul_le_mul_right _ (by omega)⟩ : Fin (c*BLOCK)))
-    (j := fun k : Fin (c*BLOCK) => (⟨k.val / BLOCK,
-        (Nat.div_lt_iff_lt_mul hBLOCK).mpr (by have := k.isLt; omega)⟩, ⟨k.val % BLOCK, Nat.mod_lt _ hBLOCK⟩))
-  · intro p _; simp
-  · intro k _; simp
-  · intro p _
-    apply Prod.ext
-    · apply Fin.ext; show (p.1.val * BLOCK + p.2.val) / BLOCK = p.1.val
-      rw [Nat.mul_comm p.1.val BLOCK, Nat.mul_add_div hBLOCK, Nat.div_eq_of_lt p.2.isLt, Nat.add_zero]
-    · apply Fin.ext; show (p.1.val * BLOCK + p.2.val) % BLOCK = p.2.val
-      rw [Nat.mul_comm p.1.val BLOCK, Nat.mul_add_mod, Nat.mod_eq_of_lt p.2.isLt]
-  · intro k _; apply Fin.ext; show (k.val / BLOCK) * BLOCK + k.val % BLOCK = k.val
-    rw [Nat.mul_comm (k.val / BLOCK) BLOCK]; exact Nat.div_add_mod k.val BLOCK
-  · intro p _; rfl
+private alias rmsImpl_sum_blocks_lanes := VeriTile.Bench.Lemmas.Numerics.sum_fin_blocks_lanes
 
 private theorem rmsImpl_sum_fin_extend (N M : Nat) (hNM : N ≤ M) (f : Nat → ℝ) :
     (∑ k : Fin M, (if k.val < N then f k.val else 0)) = ∑ k : Fin N, f k.val := by
@@ -2240,14 +2225,7 @@ private theorem rmsImplStreamSpec_eq_fullNSpec (x w : RegionName)
 
 /-! ### Cast-free collapses and the covered fragment -/
 
-/-- The erased `.to(tl.float32)` on `xf` is a `.real → .real` cast: exact
-under every `R` — `R.cast .real .real` is the exact cast by the model's
-defining `round_real`. The kernel's only `castFloat` is of this shape, so
-the collapse lemmas below rewrite it to the exact cast. -/
-private theorem Rcast_real_real (R : RoundingModel) :
-    R.cast .real .real = FloatDType.cast .real .real := by
-  funext v
-  simp [RoundingModel.cast, FloatDType.cast]
+private alias Rcast_real_real := VeriTile.Bench.Lemmas.TritonDSL.cast_real_real
 
 /-- The prologue is cast-free: it steps identically under `stepStmtsR R`. -/
 theorem rmsImplPre_castFree (R : RoundingModel) (sxb sxm B : Nat)
@@ -2310,24 +2288,7 @@ register-only segments get a generic assigns-don't-touch-memory lemma and
 the storing pass-2 body gets a cell-level frame twin of
 `rmsOutLoopBody_step_preserves_old_output`. -/
 
-/-- A run of `assign` statements never touches memory. -/
-private theorem stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
 /-- Cell-level frame of a `Prop`-masked exact `writeMem` scatter `foldl`:
 every cell not hit by an active lane is untouched (the cell-level sibling

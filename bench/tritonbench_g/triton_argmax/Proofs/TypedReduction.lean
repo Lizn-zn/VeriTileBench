@@ -1,6 +1,7 @@
 import VeriTile.Triton.DSL
 import VeriTile.Triton.Float.Structural
 import bench.tritonbench_g.triton_argmax.Proofs.NanReduce
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.TritonArgmaxNanFirst.TypedReduction
 open VeriTile.Triton
@@ -34,34 +35,35 @@ theorem flags_exact {n : Nat} (input : Fin n → Word) (tree : Tree n)
     (positive : 0<n) (complete : tree.Complete)
     (nan : ∃ i,MachineMax.isNaN .fp32 (input i)=Bool.true) :
     TileShape.leftmostIntArgMax (flag input)=(flagIndex input tree).val := by
-  let chosen := flagIndex input tree
-  have isNaN := (flag_exists input tree complete).mpr nan
-  have found : (List.finRange n).find? (fun i => MachineMax.isNaN .fp32 (input i))=some chosen := by
-    apply List.find?_eq_some_iff_getElem.mpr
-    refine ⟨isNaN,chosen.val,by simpa using chosen.isLt,?_,?_⟩
-    · simp only [List.getElem_finRange]
-      exact Fin.ext rfl
-    · intro j hj
-      have bound : j<n := hj.trans chosen.isLt
-      have no : MachineMax.isNaN .fp32 (input ⟨j,bound⟩)=Bool.false := by
-        cases hn : MachineMax.isNaN .fp32 (input ⟨j,bound⟩)
-        · rfl
-        · have first := flag_first input tree complete nan ⟨j,bound⟩ hn
-          change chosen.val ≤ j at first
-          omega
-      simpa using no
-  unfold TileShape.leftmostIntArgMax
-  rw [dif_pos positive]
-  change ((List.finRange n).foldl (fun best candidate =>
-    if (if MachineMax.isNaN .fp32 (input best) then (1:Int) else 0)<
-      (if MachineMax.isNaN .fp32 (input candidate) then 1 else 0) then candidate else best) _).val=_
-  rw [first_true_fold]
-  by_cases first : MachineMax.isNaN .fp32 (input ⟨0,positive⟩)=Bool.true
-  · rw [if_pos first]
-    have h := flag_first input tree complete nan ⟨0,positive⟩ first
-    exact Nat.eq_zero_of_le_zero h |>.symm
-  · rw [if_neg first,found]
-    rfl
+  inline_lets =>
+    let chosen := flagIndex input tree
+    have isNaN := (flag_exists input tree complete).mpr nan
+    have found : (List.finRange n).find? (fun i => MachineMax.isNaN .fp32 (input i))=some chosen := by
+      apply List.find?_eq_some_iff_getElem.mpr
+      refine ⟨isNaN,chosen.val,by simpa using chosen.isLt,?_,?_⟩
+      · simp only [List.getElem_finRange]
+        exact Fin.ext rfl
+      · intro j hj
+        have bound : j<n := hj.trans chosen.isLt
+        have no : MachineMax.isNaN .fp32 (input ⟨j,bound⟩)=Bool.false := by
+          cases hn : MachineMax.isNaN .fp32 (input ⟨j,bound⟩)
+          · rfl
+          · have first := flag_first input tree complete nan ⟨j,bound⟩ hn
+            change chosen.val ≤ j at first
+            omega
+        simpa using no
+    unfold TileShape.leftmostIntArgMax
+    rw [dif_pos positive]
+    change ((List.finRange n).foldl (fun best candidate =>
+      if (if MachineMax.isNaN .fp32 (input best) then (1:Int) else 0)<
+        (if MachineMax.isNaN .fp32 (input candidate) then 1 else 0) then candidate else best) _).val=_
+    rw [first_true_fold]
+    by_cases first : MachineMax.isNaN .fp32 (input ⟨0,positive⟩)=Bool.true
+    · rw [if_pos first]
+      have h := flag_first input tree complete nan ⟨0,positive⟩ first
+      exact Nat.eq_zero_of_le_zero h |>.symm
+    · rw [if_neg first,found]
+      rfl
 
 def presence {n : Nat} (positive : 0<n) (input : Fin n → Word) : Int :=
   (Finset.univ : Finset (Fin n)).sup' ⟨⟨0,positive⟩,Finset.mem_univ _⟩ (flag input)

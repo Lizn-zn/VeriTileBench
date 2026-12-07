@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rms_norm_triton.Proofs.Mathematical_WholeTile
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.TritonBenchG.RmsNormTriton.Whole
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -15,15 +19,7 @@ def runRows [Inhabited α] (mdl : Algebra α) (c : Layout) (eps : ℝ) :
   | [], s => some s
   | pid::rest, s => (rowExec mdl c eps pid s).bind (runRows mdl c eps rest)
 
-theorem row_column_unique {N row other i j : Nat} (hi : i < N) (hj : j < N)
-    (equal : row*N+i = other*N+j) : row = other ∧ i = j := by
-  have positive : 0 < N := Nat.zero_lt_of_lt hi
-  have quotient (r k : Nat) (hk : k < N) : (r*N+k)/N = r := by
-    simpa [Nat.mul_comm, Nat.div_eq_of_lt hk] using Nat.mul_add_div positive r k
-  have rows : row = other := by
-    simpa only [quotient row i hi,quotient other j hj] using congrArg (fun n => n/N) equal
-  subst other
-  exact ⟨rfl,Nat.add_left_cancel equal⟩
+alias row_column_unique := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective
 
 theorem rows_result [Inhabited α] (mdl : Algebra α) (c : Layout) (eps : ℝ)
     (xSeparate : c.X ≠ c.Y) (wSeparate : c.W ≠ c.Y) (rows : List Nat) (s : State α) :

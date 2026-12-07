@@ -1,4 +1,8 @@
 import bench.tritonbench_g.fp4_to_bf16_conversion.Proofs.Model
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.Fp4Scaled
 open VeriTile.Triton FP.Structural
@@ -14,8 +18,7 @@ private theorem mul_512 (a : Nat) : (a : Int)*512 = ((a*512 : Nat) : Int) := by 
 private theorem mul_1024 (a : Nat) : (a : Int)*1024 = ((a*1024 : Nat) : Int) := by omega
 private theorem mul_2048 (a : Nat) : (a : Int)*2048 = ((a*2048 : Nat) : Int) := by omega
 
-private theorem half_nat (a : Nat) : (a : Int)/2 = ((a/2 : Nat) : Int) :=
-  (Int.natCast_ediv a 2).symm
+private alias half_nat := VeriTile.Bench.Lemmas.IntCast.natCast_div_two
 
 def loadExecution (rest : Algebra α) (p : Parameters) (s : State α) :
     {t : State α // FP.Structural.run (backend rest) ((source p).surfaceBody.drop 0 |>.take 14) s = some t} := by

@@ -1,6 +1,7 @@
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelForwardLoop
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelForwardPost
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.KernelForwardResults
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.KernelForward
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite KernelProgram KernelRegisters
 noncomputable section
@@ -17,26 +18,27 @@ theorem executes (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv :
     (hv : u.pids 0=iv) (hk : u.pids 1=0) (hh : u.pids 2=bh) :
     ∃ v,FP.Structural.exec (engine M) (source .forward s f scale) u=some v ∧
       v.mem=(result M s f scale bh iv u).mem := by
-  let prelude := KernelPrefix.forward M s f scale u
-  obtain ⟨middle,loopSuccess,inv⟩ := KernelForwardLoop.executes M s f scale bh iv u 0 prelude.val
-    (KernelForwardLoop.initial M s f scale bh iv u hv hk hh)
-  let post := KernelForwardPost.execute M s f scale bh iv
-    (KernelForwardLoop.carry M s f bh iv u s.T) middle inv.regs.carry inv.static
-  have loopRun : run (engine M) [KernelProgram.loop .forward s f scale] prelude.val=some middle := by
-    simp only [KernelProgram.loop,run,step,loopSuccess]
-    rfl
-  refine ⟨post.val,?_,?_⟩
-  · change run (engine M) (source .forward s f scale).surfaceBody u=some post.val
-    rw [source_body,List.append_assoc,run_append,prelude.property]
-    simp only [Option.bind_some]
-    rw [run_append,loopRun]
-    exact post.property
-  · change (KernelForwardPost.execute M s f scale bh iv _ middle inv.regs.carry inv.static).val.mem=_
-    rw [KernelForwardPost.memory]
-    unfold result
-    cases hf : f.final <;> simp only [hf,Bool.false_eq_true,ite_false,ite_true]
-    · exact inv.memory
-    · exact KernelStateMemory.mem_congr M s "ht" bh iv _ _ _ inv.memory
+  inline_lets =>
+    let prelude := KernelPrefix.forward M s f scale u
+    obtain ⟨middle,loopSuccess,inv⟩ := KernelForwardLoop.executes M s f scale bh iv u 0 prelude.val
+      (KernelForwardLoop.initial M s f scale bh iv u hv hk hh)
+    let post := KernelForwardPost.execute M s f scale bh iv
+      (KernelForwardLoop.carry M s f bh iv u s.T) middle inv.regs.carry inv.static
+    have loopRun : run (engine M) [KernelProgram.loop .forward s f scale] prelude.val=some middle := by
+      simp only [KernelProgram.loop,run,step,loopSuccess]
+      rfl
+    refine ⟨post.val,?_,?_⟩
+    · change run (engine M) (source .forward s f scale).surfaceBody u=some post.val
+      rw [source_body,List.append_assoc,run_append,prelude.property]
+      simp only [Option.bind_some]
+      rw [run_append,loopRun]
+      exact post.property
+    · change (KernelForwardPost.execute M s f scale bh iv _ middle inv.regs.carry inv.static).val.mem=_
+      rw [KernelForwardPost.memory]
+      unfold result
+      cases hf : f.final <;> simp only [hf,Bool.false_eq_true,ite_false,ite_true]
+      · exact inv.memory
+      · exact KernelStateMemory.mem_congr M s "ht" bh iv _ _ _ inv.memory
 
 structure Facts (M : Algebra α) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat) (u v : State α) : Prop where
   success : FP.Structural.exec (engine M) (source .forward s f scale) u=some v

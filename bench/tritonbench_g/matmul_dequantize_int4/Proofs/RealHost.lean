@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.Real
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatmulDequantizeInt4.RealHost
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001
@@ -40,32 +41,33 @@ theorem single (c : Call) (h : c.Valid) (i : Fin 17) (initial current : State �
       GridExecution.Post "C" (Geometry.address (Grid.geometry (params c i)))
         (fun x : Grid.Index (params c i) => .mk .fp16 (Real.mathematical c (input c initial) x.1.val x.2.val))
         (Geometry.Owns (Grid.geometry (params c i)) pid) current final := by
-  let g := Grid.geometry (params c i)
-  let s := GridExecution.atProgram current pid
-  refine ⟨stored c i pid s,rfl,?_,?_⟩
-  · intro x hx
-    obtain ⟨lane,hr,hc⟩ := hx
-    change Geometry.outRow g pid lane=x.1.val at hr
-    change Geometry.outColumn g pid lane=x.2.val at hc
-    have hi : Geometry.Active g pid lane := Geometry.owns_active g pid x lane hr hc
-    have ho : Geometry.offset g pid lane=Geometry.address g x := by simp only [Geometry.offset,Geometry.address,hr,hc]
-    rw [←ho]
-    have read := masked_readback_active (α:=ℝ) "C" (Geometry.offset g pid)
-      (fun lane => Cell.mk .fp16 (Real.value c i (input c s) (Geometry.outRow g pid lane) (Geometry.outColumn g pid lane)))
-      (Geometry.Active g pid) s lane hi (Geometry.offset_injective g (geometry_valid c h i) pid)
-    change (stored c i pid s).mem "C" (Geometry.offset g pid lane)=_ at read
-    rw [read]
-    simp only [hr,hc,Real.exact_schedule c h i,inputs_preserved c initial s hout]
-  · intro r a hf
-    apply State.masked_scatter_frame (α:=ℝ) "C" (Geometry.offset g pid)
-      (fun lane => Cell.mk .fp16 (Real.value c i (input c s) (Geometry.outRow g pid lane) (Geometry.outColumn g pid lane)))
-      (Geometry.Active g pid) _ r a _ s
-    rcases hf with hf|hf
-    · exact Or.inl hf
-    · right
-      intro lane _ hl
-      let x := Geometry.index g pid lane hl
-      exact hf x ⟨lane,rfl,rfl⟩
+  inline_lets =>
+    let g := Grid.geometry (params c i)
+    let s := GridExecution.atProgram current pid
+    refine ⟨stored c i pid s,rfl,?_,?_⟩
+    · intro x hx
+      obtain ⟨lane,hr,hc⟩ := hx
+      change Geometry.outRow g pid lane=x.1.val at hr
+      change Geometry.outColumn g pid lane=x.2.val at hc
+      have hi : Geometry.Active g pid lane := Geometry.owns_active g pid x lane hr hc
+      have ho : Geometry.offset g pid lane=Geometry.address g x := by simp only [Geometry.offset,Geometry.address,hr,hc]
+      rw [←ho]
+      have read := masked_readback_active (α:=ℝ) "C" (Geometry.offset g pid)
+        (fun lane => Cell.mk .fp16 (Real.value c i (input c s) (Geometry.outRow g pid lane) (Geometry.outColumn g pid lane)))
+        (Geometry.Active g pid) s lane hi (Geometry.offset_injective g (geometry_valid c h i) pid)
+      change (stored c i pid s).mem "C" (Geometry.offset g pid lane)=_ at read
+      rw [read]
+      simp only [hr,hc,Real.exact_schedule c h i,inputs_preserved c initial s hout]
+    · intro r a hf
+      apply State.masked_scatter_frame (α:=ℝ) "C" (Geometry.offset g pid)
+        (fun lane => Cell.mk .fp16 (Real.value c i (input c s) (Geometry.outRow g pid lane) (Geometry.outColumn g pid lane)))
+        (Geometry.Active g pid) _ r a _ s
+      rcases hf with hf|hf
+      · exact Or.inl hf
+      · right
+        intro lane _ hl
+        let x := Geometry.index g pid lane hl
+        exact hf x ⟨lane,rfl,rfl⟩
 
 theorem whole_grid (c : Call) (h : c.Valid) (i : Fin 17) (initial : State ℝ) :
     ∃ final,grid c i initial=some final ∧

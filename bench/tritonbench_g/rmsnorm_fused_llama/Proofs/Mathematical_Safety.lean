@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rmsnorm_fused_llama.Proofs.Mathematical_Candidate
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormFusedLlama
 open VeriTile.Triton
@@ -6,17 +7,7 @@ set_option maxHeartbeats 2000000
 
 namespace Safety
 
-theorem append_iff (bounds : RegionBounds) (before after : List Stmt) (s : BlockState) :
-    Stmt.TraceSafeListR .triv bounds (before ++ after) s ↔
-      Stmt.TraceSafeListR .triv bounds before s ∧
-        ∀ t, stepStmts before s = some t → Stmt.TraceSafeListR .triv bounds after t := by
-  induction before generalizing s with
-  | nil => simp [Stmt.TraceSafeListR, stepStmts]
-  | cons head tail ih =>
-    simp only [List.cons_append, Stmt.TraceSafeListR, stepStmtR_triv, stepStmts]
-    cases he : stepStmt head s with
-    | none => simp
-    | some t => simp only [Option.bind_some, ih, and_assoc]
+alias append_iff := VeriTile.Bench.Lemmas.TritonDSL.traceSafeListR_append_iff
 
 theorem prefix_exec (Y : RegionName) (stride : Nat) (eps : ℝ) (s : BlockState) :
     stepStmts (pointerPrefix Bool.true Y stride eps) s = stepStmts (pointerPrefix Bool.false Y stride eps) s := by

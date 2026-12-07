@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fifth_order_sph_harmonics.Proofs.Packing
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Storage
 open VeriTile.Triton FP.Structural Packing
@@ -49,15 +50,16 @@ theorem image_initial (region : RegionName) (base extent : Nat) (before : Heap)
     (memory : RegionName → Nat → Cell Word)
     (backed : ∀ i,i<extent → (memory region i).read .real=read before (base+4*i)) :
     image region base extent before memory=before := by
-  funext q
-  by_cases inside : base≤q ∧ q<base+4*extent
-  · let i:=(q-base)/4
-    let k:Fin 4:=⟨(q-base)%4,Nat.mod_lt _ (by omega)⟩
-    have hi:i<extent := by dsimp [i];omega
-    have eq:base+4*i+k.val=q := by dsimp [i,k];omega
-    rw [←eq,image_byte _ _ _ _ _ i hi k,backed i hi]
-    rfl
-  · exact image_frame _ _ _ _ _ q (by omega)
+  inline_lets =>
+    funext q
+    by_cases inside : base≤q ∧ q<base+4*extent
+    · let i:=(q-base)/4
+      let k:Fin 4:=⟨(q-base)%4,Nat.mod_lt _ (by omega)⟩
+      have hi:i<extent := by dsimp [i];omega
+      have eq:base+4*i+k.val=q := by dsimp [i,k];omega
+      rw [←eq,image_byte _ _ _ _ _ i hi k,backed i hi]
+      rfl
+    · exact image_frame _ _ _ _ _ q (by omega)
 
 theorem image_write (region : RegionName) (base extent : Nat) (before : Heap)
     (state : State Word) (i : Nat) (hi : i<extent) (value : Word) :

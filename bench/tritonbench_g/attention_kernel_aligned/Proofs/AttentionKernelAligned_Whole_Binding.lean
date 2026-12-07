@@ -1,5 +1,9 @@
 import bench.tritonbench_g.attention_kernel_aligned.Proofs.NativePlan
 import bench.tritonbench_g.attention_kernel_aligned.Proofs.Physical
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionKernelAligned.Whole
 open Full
 inductive Profile where | baseline | independent | permuted | unaligned | alignedFull
@@ -37,7 +41,7 @@ structure CompilerBinding (p : Parameters) (_storage : TensorStorage p) (_abi : 
   routes : VeriTile.Bench.Repairs.AttentionKernelAligned.NativePlan.Routes
   routing : VeriTile.Bench.Repairs.AttentionKernelAligned.NativePlan.LocalRouting p routes
 
-theorem saved_resource_fit : (24704:Nat)≤163840 := by decide
+alias saved_resource_fit := VeriTile.Bench.Lemmas.Numerics.shared_memory_fit_24704
 #axiomsClean saved_resource_fit
 #specNonCircular CompilerBinding avoiding [invoke,runPrograms,VeriTile.Triton.FP.Structural.exec]
 end VeriTile.Bench.Repairs.AttentionKernelAligned.Whole

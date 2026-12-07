@@ -41,11 +41,7 @@ private theorem eval_add_comm (a b : Op .real [BM,BN]) (s : BlockState) :
   ext i
   exact real_add_comm _ _
 
-private theorem flatten_append (alloc : FlatAlloc) (xs ys : List Stmt) :
-    alloc.flattenStmts (xs ++ ys) = alloc.flattenStmts xs ++ alloc.flattenStmts ys := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [List.cons_append, FlatAlloc.flattenStmts, ih]
+private alias flatten_append := VeriTile.Bench.Lemmas.TritonDSL.flattenStmts_append
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

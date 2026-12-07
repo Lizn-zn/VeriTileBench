@@ -2,6 +2,7 @@ import bench.tritonbench_g.softmax_triton1.Proofs.FP
 import bench.tritonbench_g.vector_addition.Proofs.Sources.Mathematical_Value
 import VeriTile.Triton.Float.ProfiledMemory
 import VeriTile.Triton.Float.ScalarArithmeticLaws
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.SoftmaxTriton1.Rewrite
 open VeriTile.Triton FP.Structural FP.Guarded
@@ -158,14 +159,15 @@ theorem equivalence (R : FP.ScalarArithmetic.Rules) (out inp : RegionName)
        domain := divisionSite out inp ib ob ir ic orow oc n B } : Program) ≡[R]
     ({ kernel := reciprocal_kernel out inp ib ob ir ic orow oc n B,
        domain := divisionSite out inp ib ob ir ic orow oc n B } : Program) := by
-  apply Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D model s domain
-  let a := originalExecution M out inp ib ob ir ic orow oc n B hB s
-  let b := reciprocalExecution M out inp ib ob ir ic orow oc n B hB s
-  exact ⟨a.val,b.val,a.property,b.property,
-    reciprocal_memory R M D model out inp ib ob ir ic orow oc n B hB s domain⟩
+  inline_lets =>
+    apply Spec.FloatingPoint.ofNumerical
+    · rfl
+    · rfl
+    intro α _ M D model s domain
+    let a := originalExecution M out inp ib ob ir ic orow oc n B hB s
+    let b := reciprocalExecution M out inp ib ob ir ic orow oc n B hB s
+    exact ⟨a.val,b.val,a.property,b.property,
+      reciprocal_memory R M D model out inp ib ob ir ic orow oc n B hB s domain⟩
 
 
 #axiomsClean equivalence

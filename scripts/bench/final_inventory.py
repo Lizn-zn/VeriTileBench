@@ -27,7 +27,7 @@ from scripts.bench.port_layout import REAL_ENTRY_NAMES, real_entry
 from scripts.spec_sheet import split_decls, split_statement
 
 DIRECTORIES = ('bench/tritonbench_g', 'bench/examples',
-               'tests/lean', 'bench/bug_detection', 'bench/pretrain_kernels')
+               'tests/lean', 'bench/bug_detection', 'bench/pretrain_kernels', 'bench/support')
 LEDGER = 'validation/task_progress.json'
 CORPUS_PREFIXES = ('bench/tritonbench_g/', 'bench/examples/', 'tests/lean/')
 BENCH_SECTIONS = {'examples', 'bug_detection', 'pretrain_kernels', 'tritonbench_g'}
@@ -35,9 +35,9 @@ PUBLIC_GOAL_KINDS = {'specification', 'refutation'}
 
 
 def validate_layout(root, ledger):
-    """Keep one selected repair per task and infrastructure outside bench."""
+    """Check the benchmark collections and their shared proof directory."""
     entries = list((root / 'bench').iterdir())
-    if {p.name for p in entries} != BENCH_SECTIONS or not all(p.is_dir() for p in entries):
+    if {p.name for p in entries} - {'support'} != BENCH_SECTIONS or not all(p.is_dir() for p in entries):
         raise ValueError('bench must contain exactly the four benchmark collections')
     tasks = {row['task']: row['kernel_revision'] for row in ledger['tasks']}
     if len(tasks) != len(ledger['tasks']) or not tasks:

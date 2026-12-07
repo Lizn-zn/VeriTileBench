@@ -1,4 +1,8 @@
 import bench.tritonbench_g.fused_layernorm_triton.Proofs.Mathematical_WholeWelford
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.TritonBenchG.FusedLayernormTriton.Whole
 open VeriTile.Triton FP.Structural FPStages
@@ -7,12 +11,9 @@ set_option maxHeartbeats 300000
 set_option maxRecDepth 30000
 set_option linter.unusedSimpArgs false
 
-theorem source_column_lt (k b j d : Nat) :
-    ((k : Int)*(b : Int)+(j : Int) < (d : Int)) ↔ k*b+j<d := by norm_cast
+alias source_column_lt := VeriTile.Bench.Lemmas.IntCast.mul_add_lt_iff
 
-theorem source_address (k b j d r : Nat) :
-    ((k : Int)*(b : Int)+(j : Int)+(d : Int)*(r : Int)).toNat = k*b+j+d*r := by
-  simp only [←Int.natCast_mul,←Int.natCast_add,Int.toNat_natCast]
+alias source_address := VeriTile.Bench.Lemmas.IntCast.mul_add_add_mul_toNat
 
 theorem source_column_address (k b j : Nat) :
     ((k : Int)*(b : Int)+(j : Int)).toNat = k*b+j := by

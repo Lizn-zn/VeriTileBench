@@ -1,6 +1,7 @@
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Source
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Grid
 import bench.tritonbench_g.int_scaled_matmul.Proofs.Sources.GridExecution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantInt4GridYChecked.KernelGrid
 open VeriTile.Triton FP.Structural Source
@@ -73,36 +74,37 @@ theorem single {α : Type} [Inhabited α] (f : Profile) (M : Algebra α)
     ∃ final,one f M p pid current=some final ∧
       GridExecution.Post p.output (address p) (fun x => cell f (result f M p initial x))
         (owns p pid) current final := by
-  let s := atProgram p pid current
-  have outputs (i : Index p) (hi : active p s i) :
-      (execution f M p s).val.mem p.output (outputOffset p s i)=cell f (value f M p s i) := by
-    rw [execution_memory]
-    exact VeriTile.Bench.TritonBenchG.KcacheCopyTriton.TypedCopy.masked_readback_active
-      _ _ _ _ _ i hi (local_injective p h s)
-  have frame (r o) (outside : r≠p.output ∨ ∀ i,active p s i → o≠outputOffset p s i) :
-      (execution f M p s).val.mem r o=s.mem r o := by
-    rw [execution_memory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (outside.imp id (fun h i _ => h i)) _
-  refine ⟨(execution f M p s).val,(execution f M p s).property,?_,?_⟩
-  · intro x hx
-    obtain ⟨i,hr,hc⟩ := hx
-    have hr' : row p s i=x.1.val := hr
-    have hc' : column p s i=x.2.val := hc
-    have hi : active p s i := by simpa [active,hr',hc'] using And.intro x.1.isLt x.2.isLt
-    have ho : outputOffset p s i=address p x := by simp [outputOffset,address,hr',hc',h.outputRow,h.outputColumn]
-    rw [←ho,outputs i hi]
-    congr 1
-    simp only [value,result,difference,weightOffset,zeroOffset,scaleOffset,hr',hc']
-    cases f <;> simp only [s,atProgram,hout _ _ h.weight,hout _ _ h.zero,hout _ _ h.scale]
-  · intro r o outside
-    apply frame r o
-    rcases outside with hr|ho
-    · exact Or.inl hr
-    · right
-      intro i hi
-      let x : Coordinate p := (⟨row p s i,hi.1⟩,⟨column p s i,hi.2⟩)
-      have hx : owns p pid x := ⟨i,rfl,rfl⟩
-      simpa [x,address,outputOffset,h.outputRow,h.outputColumn] using ho x hx
+  inline_lets =>
+    let s := atProgram p pid current
+    have outputs (i : Index p) (hi : active p s i) :
+        (execution f M p s).val.mem p.output (outputOffset p s i)=cell f (value f M p s i) := by
+      rw [execution_memory]
+      exact VeriTile.Bench.TritonBenchG.KcacheCopyTriton.TypedCopy.masked_readback_active
+        _ _ _ _ _ i hi (local_injective p h s)
+    have frame (r o) (outside : r≠p.output ∨ ∀ i,active p s i → o≠outputOffset p s i) :
+        (execution f M p s).val.mem r o=s.mem r o := by
+      rw [execution_memory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (outside.imp id (fun h i _ => h i)) _
+    refine ⟨(execution f M p s).val,(execution f M p s).property,?_,?_⟩
+    · intro x hx
+      obtain ⟨i,hr,hc⟩ := hx
+      have hr' : row p s i=x.1.val := hr
+      have hc' : column p s i=x.2.val := hc
+      have hi : active p s i := by simpa [active,hr',hc'] using And.intro x.1.isLt x.2.isLt
+      have ho : outputOffset p s i=address p x := by simp [outputOffset,address,hr',hc',h.outputRow,h.outputColumn]
+      rw [←ho,outputs i hi]
+      congr 1
+      simp only [value,result,difference,weightOffset,zeroOffset,scaleOffset,hr',hc']
+      cases f <;> simp only [s,atProgram,hout _ _ h.weight,hout _ _ h.zero,hout _ _ h.scale]
+    · intro r o outside
+      apply frame r o
+      rcases outside with hr|ho
+      · exact Or.inl hr
+      · right
+        intro i hi
+        let x : Coordinate p := (⟨row p s i,hi.1⟩,⟨column p s i,hi.2⟩)
+        have hx : owns p pid x := ⟨i,rfl,rfl⟩
+        simpa [x,address,outputOffset,h.outputRow,h.outputColumn] using ho x hx
 
 theorem covers (p : Parameters) (h : Valid p) (x : Coordinate p) :
     ∃ pid∈List.range (count p),owns p pid x := by

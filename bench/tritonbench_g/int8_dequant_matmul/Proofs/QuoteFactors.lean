@@ -9,10 +9,7 @@ set_option maxHeartbeats 12000000
 set_option maxRecDepth 32000
 set_option linter.unusedSimpArgs false
 
-private theorem signed_rem (a b : Nat) :
-    (a:Int)-(b:Int)*((a:Int)/(b:Int))=(a%b : Nat) := by
-  rw [Int.natCast_emod]
-  exact (Int.emod_def (a:Int) (b:Int)).symm
+private alias signed_rem := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 theorem factorX (q : IntegerModel I F H) [Inhabited (Sum F H)]
     (s : Shape) (c : Config) (bias : Bool) (initial : State (Sum F H))

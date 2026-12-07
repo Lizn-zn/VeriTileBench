@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_KernelCorrect
+import bench.support.FP.KernelReplay
 
 /-! The original wrapper's packed-uint8, contiguous logical tensor profile.
 The wrapper allocates a fresh bf16 output, doubles its final dimension, and
@@ -98,72 +99,73 @@ theorem prefix_memory (rest : Algebra Word) (h : Input) (initial : State Word)
     ∀ r o, (prefixState rest h initial k).mem r o =
       if r = h.output ∧ o < h.shape.count * 2 ∧ o < k * 1024
       then cell h initial o else initial.mem r o := by
-  induction k with
-  | zero => intro r o; simp [prefixState]
-  | succ k ih =>
-    let previous := prefixState rest h initial k
-    let start := programState h k previous
-    have same : previous.mem h.input = initial.mem h.input := by
-      funext o
-      simpa only [fresh, false_and, ↓reduceIte] using ih h.input o
-    have ht : ActiveBytes (parameters h) start := by
-      intro i hi
-      have hi' : k * 512 + i.val < h.shape.count := by
-        simpa only [inputOffset, parameters, start, programState, ↓reduceIte] using hi
-      obtain ⟨b, hb⟩ := typed (k * 512 + i.val) hi'
-      refine ⟨b, ?_⟩
-      change previous.mem h.input (k * 512 + i.val) = _
-      rw [same, hb]
-    have memory : (prefixState rest h initial (k + 1)).mem =
-        (written (parameters h) start).mem := execution_memory rest (parameters h) start ht
-    intro r o
-    rw [memory]
-    by_cases here : r = h.output ∧ k * 1024 ≤ o ∧ o < (k + 1) * 1024 ∧ o < h.shape.count * 2
-    · obtain ⟨hr, hlo, hhi, hn⟩ := here
-      subst r
-      let j : TileIndex [(parameters h).block * 2] :=
-        (⟨o - k * 1024, by dsimp [parameters]; omega⟩, PUnit.unit)
-      have hoff : outputOffset (parameters h) start j = o := by
-        dsimp [outputOffset, parameters, start, programState, j]
-        omega
-      have ha : active (parameters h) start j := by
-        change outputOffset (parameters h) start j < h.shape.count * 2
-        rw [hoff]
-        exact hn
-      have hv := readback (parameters h) start j ha
-      rw [hoff] at hv
-      change (written (parameters h) start).mem h.output o = _ at hv
-      rw [hv]
-      have he := block_expected h initial previous k same j
-      have hj : k * 1024 + j.1.val = o := by dsimp [j]; omega
-      rw [hj] at he
-      change Cell.mk .bf16 (expectedValue (parameters h) start j) = _
-      rw [he]
-      simp only [hn, hhi, and_self, ↓reduceIte, cell]
-    · have untouched : r ≠ (parameters h).output ∨
-          ∀ j : TileIndex [(parameters h).block * 2], active (parameters h) start j →
-            o ≠ outputOffset (parameters h) start j := by
-        by_cases hr : r = h.output
-        · right
-          intro j ha he
-          have hj := j.1.isLt
-          dsimp [active, outputOffset, parameters, start, programState] at ha he hj
+  inline_lets =>
+    induction k with
+    | zero => intro r o; simp [prefixState]
+    | succ k ih =>
+      let previous := prefixState rest h initial k
+      let start := programState h k previous
+      have same : previous.mem h.input = initial.mem h.input := by
+        funext o
+        simpa only [fresh, false_and, ↓reduceIte] using ih h.input o
+      have ht : ActiveBytes (parameters h) start := by
+        intro i hi
+        have hi' : k * 512 + i.val < h.shape.count := by
+          simpa only [inputOffset, parameters, start, programState, ↓reduceIte] using hi
+        obtain ⟨b, hb⟩ := typed (k * 512 + i.val) hi'
+        refine ⟨b, ?_⟩
+        change previous.mem h.input (k * 512 + i.val) = _
+        rw [same, hb]
+      have memory : (prefixState rest h initial (k + 1)).mem =
+          (written (parameters h) start).mem := execution_memory rest (parameters h) start ht
+      intro r o
+      rw [memory]
+      by_cases here : r = h.output ∧ k * 1024 ≤ o ∧ o < (k + 1) * 1024 ∧ o < h.shape.count * 2
+      · obtain ⟨hr, hlo, hhi, hn⟩ := here
+        subst r
+        let j : TileIndex [(parameters h).block * 2] :=
+          (⟨o - k * 1024, by dsimp [parameters]; omega⟩, PUnit.unit)
+        have hoff : outputOffset (parameters h) start j = o := by
+          dsimp [outputOffset, parameters, start, programState, j]
+          omega
+        have ha : active (parameters h) start j := by
+          change outputOffset (parameters h) start j < h.shape.count * 2
+          rw [hoff]
+          exact hn
+        have hv := readback (parameters h) start j ha
+        rw [hoff] at hv
+        change (written (parameters h) start).mem h.output o = _ at hv
+        rw [hv]
+        have he := block_expected h initial previous k same j
+        have hj : k * 1024 + j.1.val = o := by dsimp [j]; omega
+        rw [hj] at he
+        change Cell.mk .bf16 (expectedValue (parameters h) start j) = _
+        rw [he]
+        simp only [hn, hhi, and_self, ↓reduceIte, cell]
+      · have untouched : r ≠ (parameters h).output ∨
+            ∀ j : TileIndex [(parameters h).block * 2], active (parameters h) start j →
+              o ≠ outputOffset (parameters h) start j := by
+          by_cases hr : r = h.output
+          · right
+            intro j ha he
+            have hj := j.1.isLt
+            dsimp [active, outputOffset, parameters, start, programState] at ha he hj
+            apply here
+            refine ⟨hr, ?_, ?_, ?_⟩ <;> omega
+          · exact Or.inl hr
+        rw [frame (parameters h) start r o untouched]
+        change previous.mem r o = _
+        rw [ih]
+        congr 1
+        apply propext
+        constructor
+        · rintro ⟨hr, hn, hk⟩
+          exact ⟨hr, hn, by omega⟩
+        · rintro ⟨hr, hn, hk⟩
+          refine ⟨hr, hn, ?_⟩
+          by_contra old
           apply here
-          refine ⟨hr, ?_, ?_, ?_⟩ <;> omega
-        · exact Or.inl hr
-      rw [frame (parameters h) start r o untouched]
-      change previous.mem r o = _
-      rw [ih]
-      congr 1
-      apply propext
-      constructor
-      · rintro ⟨hr, hn, hk⟩
-        exact ⟨hr, hn, by omega⟩
-      · rintro ⟨hr, hn, hk⟩
-        refine ⟨hr, hn, ?_⟩
-        by_contra old
-        apply here
-        exact ⟨hr, by omega, hk, hn⟩
+          exact ⟨hr, by omega, hk, hn⟩
 
 theorem grid_covers (h : Input) : h.shape.count * 2 ≤ grid h * 1024 := by
   unfold grid

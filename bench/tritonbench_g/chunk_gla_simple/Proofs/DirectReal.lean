@@ -1,6 +1,7 @@
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Sources.Execution
 import bench.tritonbench_g.chunk_gla_simple.Kernels
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Layout
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.DirectReal
 open VeriTile.Triton
@@ -60,20 +61,21 @@ theorem readback (c : Shape) (ht : 0<c.BT) (scale : ℝ) (s : BlockState)
     (h : Fin c.heads) (t : Fin c.T) (v : Fin c.V) :
     (result c scale s).readMem "o" (h.val*(c.T*c.V)+t.val*c.V+v.val)=
       Host.formula c ht (inputs regions s) scale h t v := by
-  let idx:=owner c ht h t v
-  let i:=lane c ht t v
-  have hi:=owner_active c ht h t v
-  have hw : (frames c scale s idx).writes ("o",outputAddress (layout c) (launchIndex c idx) i.1.val i.2.1.val) :=
-    ⟨rfl,i,hi,rfl⟩
-  have hm:=Kernel.mergeFrames_mem_written (disjoint c scale s) idx _ _ hw
-  have hv:=(perProgram c scale s idx).choose_spec.2.1 i hi
-  change (frames c scale s idx).final.readMem _ _=_ at hv
-  have value : (result c scale s).readMem "o" (outputAddress (layout c) (launchIndex c idx) i.1.val i.2.1.val)=
-      expected (layout c) (launchIndex c idx) (inputs regions s) scale i.1.val i.2.1.val := by
-    unfold BlockState.readMem result
-    rw [hm]
-    exact hv
-  simpa only [idx,i,owner_address,Host.formula] using value
+  inline_lets =>
+    let idx:=owner c ht h t v
+    let i:=lane c ht t v
+    have hi:=owner_active c ht h t v
+    have hw : (frames c scale s idx).writes ("o",outputAddress (layout c) (launchIndex c idx) i.1.val i.2.1.val) :=
+      ⟨rfl,i,hi,rfl⟩
+    have hm:=Kernel.mergeFrames_mem_written (disjoint c scale s) idx _ _ hw
+    have hv:=(perProgram c scale s idx).choose_spec.2.1 i hi
+    change (frames c scale s idx).final.readMem _ _=_ at hv
+    have value : (result c scale s).readMem "o" (outputAddress (layout c) (launchIndex c idx) i.1.val i.2.1.val)=
+        expected (layout c) (launchIndex c idx) (inputs regions s) scale i.1.val i.2.1.val := by
+      unfold BlockState.readMem result
+      rw [hm]
+      exact hv
+    simpa only [idx,i,owner_address,Host.formula] using value
 
 theorem frame (c : Shape) (scale : ℝ) (s : BlockState) :
     BlockState.WriteWithin (footprint c) s (result c scale s) := by

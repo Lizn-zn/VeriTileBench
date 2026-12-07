@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.FiniteExecution
 import bench.tritonbench_g.int_scaled_matmul.Proofs.BlockWordGrid
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.Revision001.FiniteSource
 open VeriTile.Triton FP.Structural
@@ -102,19 +103,20 @@ theorem unscaled_source_memory (rest : Algebra Word) (x : Launch) (s : State Wor
     (bk : 0<x.config.blockK) :
     ∃ final,FP.Structural.exec (BlockWord.backend rest) (BlockWord.source (blockParameters x)) s=some final ∧
       final.mem=(BlockWord.written rest (blockParameters x) s).mem := by
-  let p := blockParameters x
-  let start := BlockWord.preludeExecution rest p s
-  obtain ⟨middle,hm,hi⟩ := BlockWord.loopExecution rest p bk s start.val 0 (by omega)
-    (BlockWord.preludeInvariant rest p s)
-  let finish := BlockWord.epilogueExecution rest p s middle hi
-  refine ⟨finish.val,?_,BlockWord.epilogueMemory rest p s middle hi⟩
-  change run (BlockWord.backend rest) (BlockWord.source p).surfaceBody s=some finish.val
-  rw [BlockWord.source_decomposition,run_append,run_append,start.property]
-  have singleton (t : State Word) : run (BlockWord.backend rest) [.forRangeDyn "k" (.constNat 0) (.constNat p.inner) (.constNat p.blockInner) (BlockWord.body p)] t =
-      FP.Structural.range (BlockWord.backend rest) "k" 0 p.inner p.blockInner (BlockWord.body p) t := by simp [run,step,evalOp_unfold]
-  simp only [Nat.zero_mul] at hm
-  simp only [Option.bind_some,singleton,hm]
-  exact finish.property
+  inline_lets =>
+    let p := blockParameters x
+    let start := BlockWord.preludeExecution rest p s
+    obtain ⟨middle,hm,hi⟩ := BlockWord.loopExecution rest p bk s start.val 0 (by omega)
+      (BlockWord.preludeInvariant rest p s)
+    let finish := BlockWord.epilogueExecution rest p s middle hi
+    refine ⟨finish.val,?_,BlockWord.epilogueMemory rest p s middle hi⟩
+    change run (BlockWord.backend rest) (BlockWord.source p).surfaceBody s=some finish.val
+    rw [BlockWord.source_decomposition,run_append,run_append,start.property]
+    have singleton (t : State Word) : run (BlockWord.backend rest) [.forRangeDyn "k" (.constNat 0) (.constNat p.inner) (.constNat p.blockInner) (BlockWord.body p)] t =
+        FP.Structural.range (BlockWord.backend rest) "k" 0 p.inner p.blockInner (BlockWord.body p) t := by simp [run,step,evalOp_unfold]
+    simp only [Nat.zero_mul] at hm
+    simp only [Option.bind_some,singleton,hm]
+    exact finish.property
 
 theorem unscaled_program_source (rest : Algebra Word) (x : Launch)
     (legal : Contract.ConfigContract x.config) (env : Contract.IndexEnvelope x.M x.N x.K x.config)

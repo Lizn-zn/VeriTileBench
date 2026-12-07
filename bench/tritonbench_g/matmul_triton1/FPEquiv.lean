@@ -1,33 +1,52 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.matmul_triton1.Proofs.Pair
 
-namespace VeriTile.Bench.Repairs.MatmulTriton1.FPEquiv
-open VeriTile.Triton FP.Structural Revision001
+/-! Public rounded-real FP equivalence for the FP32 matrix product and its
+hoisted-mask candidate over the complete row-major grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MatmulTriton1.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open Revision001
 open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001
 open scoped VeriTile.Spec
 noncomputable section
-variable {α : Type} [Inhabited α]
 
-def original (rest : Algebra α) (P : Core.Primitives α) (p : Core.Parameters) :=
-  ProgramIO.Implementation.original (MatmulIO.io rest P p) (fun _ => True)
-def maskHoisted (rest : Algebra α) (P : Core.Primitives α) (p : Core.Parameters) :=
-  ProgramIO.Implementation.ofVariant (Pair.variant rest P p) (fun _ => True)
+namespace IO.FP
+/-- The input and weight matrices and the output matrix. -/
+def io (p : Core.Parameters) : ProgramIO Ext Ext :=
+  ofMemory (MatmulIO.memoryIO Ext p)
 
-/-- Cache the loop-invariant row/column comparisons once per program and
-reuse them in every K-loop load and the final store. Both complete source
-grids are safe and succeed under the retained input/stride/finite-index
-domain; every output cell agrees and both exact exterior frames hold.
-The FP32 live ordered IEEE dot graph is unchanged. -/
-specification source_pair_equiv (rest : Algebra α) (P : Core.Primitives α) (p : Core.Parameters)
-    (canonical : FiniteSource.Canonical p) (ready : FiniteIndex.Ready p)
-    (storage : FiniteIndex.StorageBounds p) (geometry : Geometry.Valid (Core.geometry p))
-    (ha : p.input≠p.output) (hb : p.weight≠p.output) :
-    original rest P p ≡[[]] maskHoisted rest P p :=
-  ProgramIO.Implementation.of_equivalent (Pair.variant rest P p)
-    (Pair.equivalent rest P p canonical ready storage geometry ha hb)
+/-- The existing source, index, storage and grid conditions and separate output. -/
+def admissible (p : Core.Parameters) (_xs : (io p).Inputs) : Prop :=
+  FiniteSource.Canonical p ∧ FiniteIndex.Ready p ∧ FiniteIndex.StorageBounds p ∧
+    Geometry.Valid (Core.geometry p) ∧ p.input ≠ p.output ∧ p.weight ≠ p.output
+end IO.FP
 
-#print_fp_assumptions source_pair_equiv
-#axiomsClean source_pair_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (p : Core.Parameters)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.grid (Kernel.source p) (Geometry.count (Core.geometry p))]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+/-- The candidate hoists the loop-invariant masks. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.grid (Kernel.maskHoisted p) (Geometry.count (Core.geometry p))]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p ≡[R] candidate p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p R
+
 end
-end VeriTile.Bench.Repairs.MatmulTriton1.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MatmulTriton1.RoundedFP

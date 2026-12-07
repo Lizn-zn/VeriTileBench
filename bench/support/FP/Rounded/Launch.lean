@@ -22,6 +22,23 @@ def ofMemory (m : MemoryIO Ext) : ProgramIO Ext Ext :=
     encode := id
     observe := fun _ _ => id }
 
+/-- Whole flat channels: every element of every input and output is read or
+written at its row-major index in the channel's region. -/
+def flat (inputs outputs : List IOChannel) (buffers : List RegionName) : ProgramIO Ext Ext where
+  inputs := inputs
+  outputs := outputs
+  scratch := []
+  buffers := buffers
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ _ => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ _ => True
+  scratchWrite := fun k => k.elim0
+  scratchMask := fun k => k.elim0
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
+
 /-- The launch program of an existing invocation; its backend is dropped, since
 the backend is fixed by the rounding and plans of each statement. -/
 def programOf {β : Type} (job : Invocation β) (arguments : List (RegisterBinding Ext) := []) :

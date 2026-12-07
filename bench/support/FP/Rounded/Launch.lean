@@ -66,5 +66,10 @@ def KernelLaunch.ofJobs {β : Type} (kernel : ComputeKernel) (jobs : List (Invoc
     (arguments : List (RegisterBinding Ext) := []) : KernelLaunch :=
   ⟨kernel, jobs.map fun job => programOf job arguments⟩
 
+/-- Each job of an existing schedule as its own launch of the job's kernel.
+Launches run in order, so this is used only for single-job schedules. -/
+def KernelLaunch.each {β : Type} (jobs : List (Invocation β)) : List KernelLaunch :=
+  jobs.map fun job => ⟨job.kernel, [programOf job]⟩
+
 end
 end VeriTile.Bench.RoundedExt

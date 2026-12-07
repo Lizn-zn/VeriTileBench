@@ -274,6 +274,25 @@ theorem chosen : model.choose (some 7) = 7 := by simp [model]
                 'Logs/*/*/result.json' if all_reports else 'Logs/*/Batch_*/result.json')]
             return result, reports
 
+    def test_explicit_project_root_rejects_another_projects_workspace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            library = directory / 'library'
+            self.project(library, 'theorem target : True := True.intro\n')
+            selected = directory / 'selected.txt'
+            selected.write_text('bench/tritonbench_g/fixture/Fixture.lean\n')
+            judge = directory / 'judge'
+            judge.mkdir()
+            (judge / 'ready.json').write_text(json.dumps({'root': str(ROOT)}))
+            result = subprocess.run([
+                sys.executable, str(ROOT / 'scripts/check_comparator_batch.py'),
+                '--files-from', str(selected), '--project-root', str(library),
+                '--workspace', str(judge)
+            ], cwd=directory, text=True, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('workspace belongs to another project', result.stderr)
+            self.assertFalse((library / 'Logs').exists())
+
     def test_batch_covers_private_generated_and_unimported_helpers(self):
         result, reports = self.run_batch('''
 import VeriTile.Meta.StatementAudit
@@ -354,7 +373,7 @@ batchFixtureTheorem
         self.assertTrue(any('.nextPower_covers' in n for n in selection['individual'][0]['theorems']))
 
     def test_timeout_cleans_up_real_systemd_service(self):
-        sys.path.insert(0, str(ROOT/'scripts'))
+        sys.path.insert(0, str(ROOT))
         from scripts.audit_process import AuditTimeout, run_logged, service_unit
         from scripts.bench.measure_replay import sample
         from unittest.mock import patch

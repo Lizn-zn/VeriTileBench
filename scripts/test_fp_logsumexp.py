@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / '.lake/packages/veritile/tests/lean'
 
 
 class LogSumExpFPTests(unittest.TestCase):
@@ -72,7 +73,7 @@ run_cmd do
 ''')
 
     def test_scalar_gaps_casts_domains_outputs_and_projected_premises(self):
-        output = self.check_lean((ROOT / 'tests/lean/FPStableLogSumExp.lean').read_text())
+        output = self.check_lean((FIXTURES / 'FPStableLogSumExp.lean').read_text())
         expected = ''.join(
             f'FP assumptions used by {name}:\n'
             '  unresolved FP proof: h (atomic assumptions unavailable)\n'
@@ -83,18 +84,17 @@ run_cmd do
                      'FP assumptions used by exp_sub_holds:\n  none\n')
         self.assertEqual(output[output.index('FP assumptions used by'):], expected)
 
-    def test_unguarded_scalar_rewrite_is_refuted_by_a_model_of_all_selected_atoms(self):
+    def test_singleton_witness_excludes_the_full_domain_tables(self):
         self.check_lean('''
 import bench.examples.StableLogSumExp.Proofs.Unconditional
 open VeriTile Triton Bench.Examples StableLogSumExpFPContract
 open StableLogSumExpUnconditional
 open scoped VeriTile.Spec
--- The unsupported scalar rewrite is refuted without retaining a retired kernel.
-example (R : FP.Exponential.Rules) : ¬ scalarGoal R.assumptions :=
-  unconditional_disproved R
-example (R : FP.LogSumExp.Rules) : ¬ scalarGoal R.assumptions :=
-  unconditional_disproved_with_log_rules R
--- Check the positive premises too: all atoms hold and the domain is inhabited.
+example (R : FP.Exponential.Rules) : ¬ FP.Guarded.Models R.assumptions Model.algebra FP.Guarded.strictDomain :=
+  witness_excludes_exponential R
+example (R : FP.LogSumExp.Rules) : ¬ FP.Guarded.Models R.assumptions Model.algebra FP.Guarded.strictDomain :=
+  witness_excludes_logsumexp R
+-- The restricted calculation and the singleton outputs remain independently checkable.
 example (R : FP.LogSumExp.Rules) : FP.Guarded.Models R.assumptions Model.algebra Model.domain :=
   Model.models R
 example : (requirements "x" 1 FP.Equational.seededSchedules).Holds
@@ -104,15 +104,16 @@ example : (requirements "x" 1 FP.Equational.seededSchedules).Holds
 #axiomsClean Model.scalar_outputs
 #axiomsClean FP.models_of_atoms
 #axiomsClean FP.Scheduled.observe₁_eq_of_equiv
-#axiomsClean unconditional_disproved
-#axiomsClean unconditional_disproved_with_log_rules
+#axiomsClean Model.scalar_outputs_different
+#axiomsClean witness_excludes_exponential
+#axiomsClean witness_excludes_logsumexp
 ''')
 
     def test_piecewise_branching_precision_and_exact_counterexamples(self):
-        self.check_lean((ROOT / 'tests/lean/FPLogExp.lean').read_text())
+        self.check_lean((FIXTURES / 'FPLogExp.lean').read_text())
 
     def test_logsumexp_candidate_branches_casts_and_source_binding(self):
-        self.check_lean((ROOT / 'tests/lean/FPLogSumExpCandidate.lean').read_text())
+        self.check_lean((FIXTURES / 'FPLogSumExpCandidate.lean').read_text())
 
     def test_log_exp_prints_only_its_elimination_rule(self):
         output = self.check_lean('''
@@ -167,12 +168,12 @@ example (x y : RegionName) (B : Nat) :
 ''')
         for module, forbidden in [
             ('Kernels', ['Correct.originalIO', 'FPEquiv.originalIO']),
-            ('Correct', ['FPEquiv.originalIO']),
-            ('FPEquiv', ['Correct.originalIO']),
+            ('RealCorrect', ['FPEquiv.log_exp_equiv']),
+            ('FPEquiv', ['Correct.original_correct']),
         ]:
             with self.subTest(module=module):
                 names = ', '.join(f'`VeriTile.Bench.Examples.LogExp.{n}' for n in forbidden)
-                if module != 'FPEquiv':
+                if module == 'Kernels':
                     names += ', `VeriTile.Triton.FP.LogExp.Rules'
                 self.check_lean(f'''
 import bench.examples.LogExp.{module}

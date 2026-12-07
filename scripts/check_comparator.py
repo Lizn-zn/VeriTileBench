@@ -91,15 +91,16 @@ ALL_THEOREM_AXIOMS = r'''
 '''
 
 
-def prepare(workspace):
+def prepare(workspace, project_root=None):
     """One independent cache/source copy per batch, shared by its workers."""
+    root = (project_root or ROOT).resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     with (workspace / 'prepare.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         ready = workspace / 'ready.json'
         if ready.exists():
             state = json.loads(ready.read_text())
-            if state['root'] != str(ROOT):
+            if state['root'] != str(root):
                 raise ValueError('Comparator workspace belongs to another project')
             return state
         if (workspace / 'failed').exists():
@@ -108,20 +109,20 @@ def prepare(workspace):
             comparator = require_tools()
             judge = workspace / 'project'
             judge.mkdir()
-            hashes = snapshot_project(ROOT, judge, libraries=('VeriTileComparator',), submodules=True)
+            hashes = snapshot_project(root, judge, libraries=('VeriTileComparator',), submodules=True)
             (judge / 'VeriTileComparator').mkdir()
-            manifest = ROOT / 'scripts/kernel-manifest.tsv'
+            manifest = root / 'scripts/kernel-manifest.tsv'
             (judge / 'scripts').mkdir(exist_ok=True)
             if manifest.exists():
                 shutil.copyfile(manifest, judge / 'scripts/kernel-manifest.tsv')
                 hashes['scripts/kernel-manifest.tsv'] = hashlib.sha256(manifest.read_bytes()).hexdigest()
-            (ROOT / 'Logs').mkdir(exist_ok=True)
-            logs = Path(tempfile.mkdtemp(prefix='comparator-check-', dir=ROOT / 'Logs'))
+            (root / 'Logs').mkdir(exist_ok=True)
+            logs = Path(tempfile.mkdtemp(prefix='comparator-check-', dir=root / 'Logs'))
             (logs / 'inputs.json').write_text(json.dumps(hashes, indent=2) + '\n')
             judge_inputs = logs / 'judge-inputs.json'
             judge_inputs.write_text(json.dumps({name: hashlib.sha256((judge / name).read_bytes()).hexdigest()
                                                for name in hashes}, sort_keys=True) + '\n')
-            state = {'root': str(ROOT), 'comparator': comparator, 'logs': str(logs),
+            state = {'root': str(root), 'comparator': comparator, 'logs': str(logs),
                      'comparator_sha256': hashlib.sha256(Path(comparator).read_bytes()).hexdigest(),
                      'judge_inputs': str(judge_inputs),
                      'judge_inputs_sha256': hashlib.sha256(judge_inputs.read_bytes()).hexdigest()}
@@ -152,7 +153,7 @@ def prepare_target(state, judge, source=None, trust=False, library=False, all_ax
         text = ''.join(f'import {module}\n' for module in modules)
         label, tag = 'proven library manifest', 'Library'
     else:
-        relative = source.resolve().relative_to(ROOT).as_posix()
+        relative = source.resolve().relative_to(Path(state['root'])).as_posix()
         original = judge / relative
         if source.suffix != '.lean' or not original.is_file():
             raise ValueError(f'Not a snapshotted Lean source: {relative}')

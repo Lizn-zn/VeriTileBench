@@ -157,7 +157,7 @@ def task_facts(collection, ident):
 
 
 def snapshot():
-    paths = []
+    paths = list((ROOT / 'bench/support/FP').glob('*.lean'))
     for collection in COLLECTIONS:
         bench = ROOT / 'bench' / collection
         paths.extend(bench.rglob('*.lean'))

@@ -1,5 +1,6 @@
 import bench.support.FP.Rounded.Launch
 import VeriTile.Triton.Memory.AlgorithmProgramIO
+import VeriTile.Triton.Memory.PreparedAlgorithmProgramIO
 
 /-! The public IO of a rounded-real pair from the typed windows of an existing
 `AlgorithmMemoryIO`. That IO describes one program: its windows take the
@@ -123,6 +124,15 @@ def KernelLaunch.ofAlgorithm (kernel : ComputeKernel) (launches : List Algorithm
     (arguments : List (RegisterBinding Ext) := []) : KernelLaunch :=
   ⟨kernel, launches.map fun l =>
     { arguments := arguments, pids := l.pids, setPids := l.setPids, numPids := l.numPids }⟩
+
+/-- One launch of `kernel` whose programs are existing prepared invocations, with
+their program ids, their register clearing and the given scalar arguments; the
+invocations' own sources are not used. -/
+def KernelLaunch.ofPrepared (kernel : ComputeKernel) (jobs : List PreparedAlgorithmInvocation)
+    (arguments : List (RegisterBinding Ext) := []) : KernelLaunch :=
+  ⟨kernel, jobs.map fun job =>
+    { arguments := arguments, clearRegisters := job.clearRegisters, pids := job.launch.pids,
+      setPids := job.launch.setPids, numPids := job.launch.numPids }⟩
 
 end
 end VeriTile.Bench.RoundedExt

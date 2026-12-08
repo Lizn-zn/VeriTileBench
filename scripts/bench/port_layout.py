@@ -28,6 +28,31 @@ def real_entry(directory: Path) -> Path:
     return entries[0]
 
 
+LEGACY_FP_ENTRY = 'Proofs/LegacyFPEquiv.lean'
+_OPEN_PROBLEM = re.compile(r'^\s*def\s+equivalenceProblem\w*\b', re.M)
+
+
+def open_fp_problem(path: Path) -> bool:
+    """A rounded-real FPEquiv.lean states open problems instead of proving one."""
+    return path.is_file() and bool(_OPEN_PROBLEM.search(path.read_text()))
+
+
+def fp_proof_entry(directory: Path) -> Path:
+    """The file whose public FP declarations are proved.
+
+    A rounded-real FPEquiv.lean only states `equivalenceProblem`; its earlier
+    model-specific specification is kept verbatim in Proofs/LegacyFPEquiv.lean,
+    and that file carries the proved (or refuted) FP declarations.
+    """
+    entry = directory / 'FPEquiv.lean'
+    legacy = directory / LEGACY_FP_ENTRY
+    if open_fp_problem(entry):
+        if not legacy.is_file():
+            raise ValueError(f'Open FP problem without its legacy specification: {legacy}')
+        return legacy
+    return entry
+
+
 def source_file(directory: Path) -> Path | None:
     if (directory / 'Kernels.lean').is_file():
         real = real_entry(directory)

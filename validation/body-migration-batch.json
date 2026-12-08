@@ -11,7 +11,7 @@
           "VeriTile.Bench.Examples.AdamUpdateGridLaunch.adam_update_correctness",
           "VeriTile.Bench.Examples.AdamUpdateGridLaunch.adam_update_optimized_correctness"
         ],
-        "bench/examples/AdamUpdateGridLaunch/FPEquiv.lean": [
+        "bench/examples/AdamUpdateGridLaunch/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.AdamUpdateGridLaunchFPEquiv.adam_update_equiv"
         ]
       }
@@ -25,7 +25,7 @@
           "VeriTile.Bench.Examples.FlatVectorAdd.add_kernel_masked_correctness",
           "VeriTile.Bench.Examples.FlatVectorAdd.add_kernel_masked_optimized_correctness"
         ],
-        "bench/examples/FlatVectorAdd/FPEquiv.lean": [
+        "bench/examples/FlatVectorAdd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FlatVectorAddFPEquiv.add_kernel_masked_equiv"
         ]
       }
@@ -39,7 +39,7 @@
           "VeriTile.Bench.Examples.FloatDTypeAddCorrect.float_add_correctness",
           "VeriTile.Bench.Examples.FloatDTypeAddCorrect.float_add_optimized_correctness"
         ],
-        "bench/examples/FloatDTypeAdd/FPEquiv.lean": [
+        "bench/examples/FloatDTypeAdd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FloatDTypeAddFPEquiv.float_add_equiv"
         ]
       }
@@ -53,7 +53,7 @@
           "VeriTile.Bench.Examples.FloatDTypeSoftmaxCorrect.float_softmax_div_correct",
           "VeriTile.Bench.Examples.FloatDTypeSoftmaxCorrect.float_softmax_recip_correct"
         ],
-        "bench/examples/FloatDTypeSoftmax/FPEquiv.lean": [
+        "bench/examples/FloatDTypeSoftmax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FloatDTypeSoftmaxFPEquiv.softmax_reciprocal_equiv"
         ]
       }
@@ -67,7 +67,7 @@
           "VeriTile.Bench.Examples.FusedLayerNormCorrect.two_pass_layernorm_correct",
           "VeriTile.Bench.Examples.FusedLayerNormCorrect.fused_layernorm_correct"
         ],
-        "bench/examples/FusedLayerNorm/FPEquiv.lean": [
+        "bench/examples/FusedLayerNorm/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FusedLayerNormFPEquiv.layernorm_equiv"
         ]
       }
@@ -81,7 +81,7 @@
           "VeriTile.Bench.Examples.FusedSiLUCorrect.fused_silu_correct",
           "VeriTile.Bench.Examples.FusedSiLUCorrect.unfused_silu_correct"
         ],
-        "bench/examples/FusedSiLU/FPEquiv.lean": [
+        "bench/examples/FusedSiLU/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FusedSiLUFPEquiv.silu_equiv"
         ]
       }
@@ -95,7 +95,7 @@
           "VeriTile.Bench.Examples.FusedSwigluCorrect.fused_swiglu_correct",
           "VeriTile.Bench.Examples.FusedSwigluCorrect.unfused_swiglu_correct"
         ],
-        "bench/examples/FusedSwiglu/FPEquiv.lean": [
+        "bench/examples/FusedSwiglu/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.FusedSwigluFPEquiv.swiglu_equiv"
         ]
       }
@@ -112,7 +112,7 @@
           "VeriTile.Bench.Examples.HyperConnectionsDepth.MatrixCorrect.mhc_depth_matrix_optimized_correct",
           "VeriTile.Bench.Examples.HyperConnectionsDepth.MatrixCorrect.mhc_depth_matrix_flat_correctness"
         ],
-        "bench/examples/HyperConnectionsDepth/FPEquiv.lean": [
+        "bench/examples/HyperConnectionsDepth/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.HyperConnectionsDepthFPEquiv.mhc_depth_equiv",
           "VeriTile.Bench.Examples.HyperConnectionsDepthFPEquiv.mhc_depth_matrix_equiv"
         ]
@@ -130,7 +130,7 @@
           "VeriTile.Bench.Examples.HyperConnectionsWidth.MatrixCorrect.mhc_width_matrix_optimized_correct",
           "VeriTile.Bench.Examples.HyperConnectionsWidth.MatrixCorrect.mhc_width_matrix_flat_correctness"
         ],
-        "bench/examples/HyperConnectionsWidth/FPEquiv.lean": [
+        "bench/examples/HyperConnectionsWidth/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.HyperConnectionsWidthFPEquiv.mhc_width_equiv",
           "VeriTile.Bench.Examples.HyperConnectionsWidthFPEquiv.mhc_width_matrix_equiv"
         ]
@@ -145,7 +145,7 @@
           "VeriTile.Bench.Examples.LogExp.Correct.original_correct",
           "VeriTile.Bench.Examples.LogExp.Correct.optimized_correct"
         ],
-        "bench/examples/LogExp/FPEquiv.lean": [
+        "bench/examples/LogExp/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.LogExp.FPEquiv.log_exp_equiv"
         ]
       }
@@ -160,7 +160,7 @@
           "VeriTile.Bench.Examples.OnlineSoftmax.online_softmax_correctness",
           "VeriTile.Bench.Examples.OnlineSoftmax.online_softmax_flat_correctness"
         ],
-        "bench/examples/OnlineSoftmax/FPEquiv.lean": [
+        "bench/examples/OnlineSoftmax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.OnlineSoftmaxFPEquiv.online_softmax_equiv"
         ]
       }
@@ -174,7 +174,7 @@
           "VeriTile.Bench.Examples.RowWiseMax.rowWiseMax_correctness",
           "VeriTile.Bench.Examples.RowWiseMax.rowWiseMax_inlined_correctness"
         ],
-        "bench/examples/RowWiseMax/FPEquiv.lean": [
+        "bench/examples/RowWiseMax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.RowWiseMaxFPEquiv.rowwise_max_equiv"
         ]
       }
@@ -188,7 +188,7 @@
           "VeriTile.Bench.Examples.RowWiseSum.rowWiseSum_correctness",
           "VeriTile.Bench.Examples.RowWiseSum.rowWiseSum_reversed_correctness"
         ],
-        "bench/examples/RowWiseSum/FPEquiv.lean": [
+        "bench/examples/RowWiseSum/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.RowWiseSumFPEquiv.rowwise_sum_equiv"
         ]
       }
@@ -202,7 +202,7 @@
           "VeriTile.Bench.Examples.SoftmaxReciprocalCorrect.softmax_div_correct",
           "VeriTile.Bench.Examples.SoftmaxReciprocalCorrect.softmax_reciprocal_correct"
         ],
-        "bench/examples/SoftmaxReciprocal/FPEquiv.lean": [
+        "bench/examples/SoftmaxReciprocal/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.SoftmaxReciprocalFPEquiv.softmax_reciprocal_equiv"
         ]
       }
@@ -216,7 +216,7 @@
           "VeriTile.Bench.Examples.SoftmaxStableCorrect.naive_softmax_correct",
           "VeriTile.Bench.Examples.SoftmaxStableCorrect.stable_softmax_correct"
         ],
-        "bench/examples/SoftmaxStable/FPEquiv.lean": [
+        "bench/examples/SoftmaxStable/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.SoftmaxStableFPEquiv.softmax_stable_equiv"
         ]
       }
@@ -230,7 +230,7 @@
           "VeriTile.Bench.Examples.StableLogSumExpCorrect.direct_logsumexp_correct",
           "VeriTile.Bench.Examples.StableLogSumExpCorrect.optimized_logsumexp_correct"
         ],
-        "bench/examples/StableLogSumExp/FPEquiv.lean": [
+        "bench/examples/StableLogSumExp/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.StableLogSumExpFPEquiv.logsumexp_equiv"
         ]
       }
@@ -244,7 +244,7 @@
           "VeriTile.Bench.Examples.TritonBenchVectorAdditionCorrect.vector_addition_correct",
           "VeriTile.Bench.Examples.TritonBenchVectorAdditionCorrect.vector_addition_optimized_correct"
         ],
-        "bench/examples/TritonBenchVectorAddition/FPEquiv.lean": [
+        "bench/examples/TritonBenchVectorAddition/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.TritonBenchVectorAdditionFPEquiv.vector_addition_equiv"
         ]
       }
@@ -258,7 +258,7 @@
           "VeriTile.Bench.Examples.VectorAdd.add_kernel_correctness",
           "VeriTile.Bench.Examples.VectorAdd.add_kernel_optimized_correctness"
         ],
-        "bench/examples/VectorAdd/FPEquiv.lean": [
+        "bench/examples/VectorAdd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.VectorAddFPEquiv.add_kernel_equiv"
         ]
       }
@@ -272,7 +272,7 @@
           "VeriTile.Bench.Examples.WelfordCorrect.twopass_welford_correct",
           "VeriTile.Bench.Examples.WelfordCorrect.online_welford_correct"
         ],
-        "bench/examples/Welford/FPEquiv.lean": [
+        "bench/examples/Welford/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Examples.WelfordFPEquiv.welford_equiv"
         ]
       }
@@ -285,7 +285,7 @@
         "bench/tritonbench_g/adam_update_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AdamUpdateTriton.Correct.lion_kernel_correctness"
         ],
-        "bench/tritonbench_g/adam_update_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/adam_update_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AdamUpdateTriton.FPEquiv.lion_kernel_equiv"
         ]
       }
@@ -298,7 +298,7 @@
         "bench/tritonbench_g/add_example/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AddExample.Contiguous.Correct.add_kernel_correctness"
         ],
-        "bench/tritonbench_g/add_example/FPEquiv.lean": [
+        "bench/tritonbench_g/add_example/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AddExample.Contiguous.FPEquiv.add_commuted_equiv"
         ]
       }
@@ -311,7 +311,7 @@
         "bench/tritonbench_g/add_value/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AddValue.Contiguous.Correct.puzzle1_kernel_correctness"
         ],
-        "bench/tritonbench_g/add_value/FPEquiv.lean": [
+        "bench/tritonbench_g/add_value/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AddValue.Contiguous.FPEquiv.add_value_commuted_equiv"
         ]
       }
@@ -324,7 +324,7 @@
         "bench/tritonbench_g/apply_penalty/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ApplyPenalty.Correct.apply_penalty_correctness"
         ],
-        "bench/tritonbench_g/apply_penalty/FPEquiv.lean": [
+        "bench/tritonbench_g/apply_penalty/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ApplyPenalty.FPEquiv.apply_penalty_reciprocal_equiv"
         ]
       }
@@ -337,7 +337,7 @@
         "bench/tritonbench_g/attention_fwd_triton1/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/attention_fwd_triton1/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_fwd_triton1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.FPEquiv.grid_equiv"
         ]
       }
@@ -350,7 +350,7 @@
         "bench/tritonbench_g/attention_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionKernel.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/attention_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionKernel.FPEquiv.query_early_equiv"
         ]
       }
@@ -364,7 +364,7 @@
           "VeriTile.Bench.Repairs.AttentionKernelAligned.Correct.kernel_correct",
           "VeriTile.Bench.Repairs.AttentionKernelAligned.BF16.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/attention_kernel_aligned/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_kernel_aligned/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionKernelAligned.FPEquiv.query_early_equiv",
           "VeriTile.Bench.Repairs.AttentionKernelAligned.BF16.FPEquiv.query_early_equiv"
         ]
@@ -378,7 +378,7 @@
         "bench/tritonbench_g/batched_vecmat_mult/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BatchedVecmatMult.Correctness.batched_vecmat_grid_real"
         ],
-        "bench/tritonbench_g/batched_vecmat_mult/FPEquiv.lean": [
+        "bench/tritonbench_g/batched_vecmat_mult/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BatchedVecmatMult.Equivalence.block_first_strict"
         ]
       }
@@ -391,7 +391,7 @@
         "bench/tritonbench_g/bgmv_expand_slice/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.correct"
         ],
-        "bench/tritonbench_g/bgmv_expand_slice/FPEquiv.lean": [
+        "bench/tritonbench_g/bgmv_expand_slice/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.Equivalence.output_first_strict"
         ]
       }
@@ -417,7 +417,7 @@
         "bench/tritonbench_g/bmm_chunk_bwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BmmChunkBwd.Correct.bmm_chunk_bwd_real"
         ],
-        "bench/tritonbench_g/bmm_chunk_bwd/FPEquiv.lean": [
+        "bench/tritonbench_g/bmm_chunk_bwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BmmChunkBwd.FPEquiv.bmm_chunk_bwd_equiv"
         ]
       }
@@ -430,7 +430,7 @@
         "bench/tritonbench_g/bmm_optimized/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.kernel_real"
         ],
-        "bench/tritonbench_g/bmm_optimized/FPEquiv.lean": [
+        "bench/tritonbench_g/bmm_optimized/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BmmOptimizedGridAxesChecked.Equivalence.quotient_remainder_equiv"
         ]
       }
@@ -443,7 +443,7 @@
         "bench/tritonbench_g/cache_transform_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.CacheTransform.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/cache_transform_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/cache_transform_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.CacheTransform.Equivalence.quotient_remainder_equiv"
         ]
       }
@@ -456,7 +456,7 @@
         "bench/tritonbench_g/chunk_cumsum_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkCumsumKernel.Correct.memory_correct"
         ],
-        "bench/tritonbench_g/chunk_cumsum_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_cumsum_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkCumsumKernel.FPEquiv.memory_equiv"
         ]
       }
@@ -469,7 +469,7 @@
         "bench/tritonbench_g/chunk_cumsum_vector/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkCumsumVector.Correct.memory_correct"
         ],
-        "bench/tritonbench_g/chunk_cumsum_vector/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_cumsum_vector/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkCumsumVector.FPEquiv.memory_equiv"
         ]
       }
@@ -482,7 +482,7 @@
         "bench/tritonbench_g/chunk_delta_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkDeltaFwdStaticDot.Correct.chunk_delta_kernel_correct"
         ],
-        "bench/tritonbench_g/chunk_delta_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_delta_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkDeltaFwdStaticDot.FPEquiv.chunk_delta_addressFold_equiv"
         ]
       }
@@ -495,7 +495,7 @@
         "bench/tritonbench_g/chunk_gate_recurrence/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkGateRecurrence.Correct.chunk_gate_recurrence_kernel_real"
         ],
-        "bench/tritonbench_g/chunk_gate_recurrence/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_gate_recurrence/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkGateRecurrence.FPEquiv.chunk_gate_recurrence_sumLeft_equiv"
         ]
       }
@@ -509,7 +509,7 @@
           "VeriTile.Bench.Repairs.ChunkGatedAttention.KernelOnly.inner_correct",
           "VeriTile.Bench.Repairs.ChunkGatedAttention.KernelOnly.prefix_correct"
         ],
-        "bench/tritonbench_g/chunk_gated_attention/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_gated_attention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkGatedAttention.KernelOnly.inner_source_equiv",
           "VeriTile.Bench.Repairs.ChunkGatedAttention.KernelOnly.prefix_source_equiv"
         ]
@@ -523,7 +523,7 @@
         "bench/tritonbench_g/chunk_gla_simple/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.Correct.whole_kernel"
         ],
-        "bench/tritonbench_g/chunk_gla_simple/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_gla_simple/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.FPEquiv.whole_kernel_equiv"
         ]
       }
@@ -536,7 +536,7 @@
         "bench/tritonbench_g/chunked_cumsum_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkedCumsumFwd.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/chunked_cumsum_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/chunked_cumsum_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkedCumsumFwd.KernelOnly.FPEquiv.chunked_cumsum_scaleFirst_equiv"
         ]
       }
@@ -549,7 +549,7 @@
         "bench/tritonbench_g/cosine_compute/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.CosineCompute.Correct.cosine_kernel_correctness"
         ],
-        "bench/tritonbench_g/cosine_compute/FPEquiv.lean": [
+        "bench/tritonbench_g/cosine_compute/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.CosineCompute.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -564,7 +564,7 @@
           "VeriTile.Bench.Repairs.CrossEntropy1.Correct.forward_split_kernel",
           "VeriTile.Bench.Repairs.CrossEntropy1.Correct.backward_kernel"
         ],
-        "bench/tritonbench_g/cross_entropy1/FPEquiv.lean": [
+        "bench/tritonbench_g/cross_entropy1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.CrossEntropy1.FPEquiv.forward_index_commuted_equiv",
           "VeriTile.Bench.Repairs.CrossEntropy1.FPEquiv.backward_index_commuted_equiv"
         ]
@@ -579,7 +579,7 @@
           "VeriTile.Bench.Repairs.CrossEntropy2.Correct.forward",
           "VeriTile.Bench.Repairs.CrossEntropy2.Correct.backward"
         ],
-        "bench/tritonbench_g/cross_entropy2/FPEquiv.lean": [
+        "bench/tritonbench_g/cross_entropy2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.CrossEntropy2.FPEquiv.forward_index_commuted_equiv",
           "VeriTile.Bench.Repairs.CrossEntropy2.FPEquiv.backward_index_commuted_equiv"
         ]
@@ -595,7 +595,7 @@
           "VeriTile.Bench.Repairs.CrossEntropyOps.Correct.forward_split",
           "VeriTile.Bench.Repairs.CrossEntropyOps.Correct.backward"
         ],
-        "bench/tritonbench_g/cross_entropy_ops/FPEquiv.lean": [
+        "bench/tritonbench_g/cross_entropy_ops/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.CrossEntropyOps.FPEquiv.forward_index_commuted_equiv",
           "VeriTile.Bench.Repairs.CrossEntropyOps.FPEquiv.backward_index_commuted_equiv"
         ]
@@ -609,7 +609,7 @@
         "bench/tritonbench_g/dequantize_matmul/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DequantizeMatmul.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/dequantize_matmul/FPEquiv.lean": [
+        "bench/tritonbench_g/dequantize_matmul/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DequantizeMatmul.FPEquiv.kernel_equiv"
         ]
       }
@@ -622,7 +622,7 @@
         "bench/tritonbench_g/dequantize_rowwise/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DequantizeRowwise.dequantize_rowwise_correct"
         ],
-        "bench/tritonbench_g/dequantize_rowwise/FPEquiv.lean": [
+        "bench/tritonbench_g/dequantize_rowwise/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DequantizeRowwise.FPEquivalence.selected_equivalent"
         ]
       }
@@ -635,7 +635,7 @@
         "bench/tritonbench_g/destindex_copy/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DestindexCopy.Correct.destindex_copy_real"
         ],
-        "bench/tritonbench_g/destindex_copy/FPEquiv.lean": [
+        "bench/tritonbench_g/destindex_copy/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DestindexCopy.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -648,7 +648,7 @@
         "bench/tritonbench_g/destindex_copy_kv1/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DestindexCopyKv1.Correct.destindex_copy_kv1_kernel_real"
         ],
-        "bench/tritonbench_g/destindex_copy_kv1/FPEquiv.lean": [
+        "bench/tritonbench_g/destindex_copy_kv1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DestindexCopyKv1.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -661,7 +661,7 @@
         "bench/tritonbench_g/destindex_copy_kv2/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DestindexCopyKv2.Correct.destindex_copy_kv2_real"
         ],
-        "bench/tritonbench_g/destindex_copy_kv2/FPEquiv.lean": [
+        "bench/tritonbench_g/destindex_copy_kv2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DestindexCopyKv2.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -674,7 +674,7 @@
         "bench/tritonbench_g/dropout_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DropoutTriton.Correct.dropout_kernel_correctness"
         ],
-        "bench/tritonbench_g/dropout_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/dropout_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DropoutTriton.FPEquiv.dropout_index_commuted_equiv"
         ]
       }
@@ -687,7 +687,7 @@
         "bench/tritonbench_g/embedding_triton_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.EmbeddingTritonKernel.Correct.embedding_kernel_correctness"
         ],
-        "bench/tritonbench_g/embedding_triton_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/embedding_triton_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.EmbeddingTritonKernel.FPEquiv.embedding_index_commuted_equiv"
         ]
       }
@@ -700,7 +700,7 @@
         "bench/tritonbench_g/f8_conversion_utils/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.F8ConversionUtils.Correct.complete_kernel_real_formula"
         ],
-        "bench/tritonbench_g/f8_conversion_utils/FPEquiv.lean": [
+        "bench/tritonbench_g/f8_conversion_utils/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.F8ConversionUtils.FPEquiv.conversion_index_equiv"
         ]
       }
@@ -715,7 +715,7 @@
           "VeriTile.Bench.Repairs.FastCeLoss.Correct.chunked_kernel",
           "VeriTile.Bench.Repairs.FastCeLoss.Correct.backward_kernel"
         ],
-        "bench/tritonbench_g/fast_ce_loss/FPEquiv.lean": [
+        "bench/tritonbench_g/fast_ce_loss/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FastCeLoss.FPEquiv.forward_kernel",
           "VeriTile.Bench.Repairs.FastCeLoss.FPEquiv.chunked_kernel",
           "VeriTile.Bench.Repairs.FastCeLoss.FPEquiv.backward_kernel"
@@ -732,7 +732,7 @@
           "VeriTile.Bench.Repairs.FastLayernorm.Correctness.backward_kernel_correctness",
           "VeriTile.Bench.Repairs.FastLayernorm.Correctness.affine_kernel_correctness"
         ],
-        "bench/tritonbench_g/fast_layernorm/FPEquiv.lean": [
+        "bench/tritonbench_g/fast_layernorm/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FastLayernorm.FPEquiv.kernel_equivalent"
         ]
       }
@@ -746,7 +746,7 @@
           "VeriTile.Bench.Repairs.FastRmsLayernorm.Correct.kernel_forward",
           "VeriTile.Bench.Repairs.FastRmsLayernorm.Correct.kernel_backward"
         ],
-        "bench/tritonbench_g/fast_rms_layernorm/FPEquiv.lean": [
+        "bench/tritonbench_g/fast_rms_layernorm/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FastRmsLayernorm.FPEquiv.kernel_equivalent"
         ]
       }
@@ -759,7 +759,7 @@
         "bench/tritonbench_g/fast_rope_embedding/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FastRopeEmbedding.fast_rope_kernel_correctness"
         ],
-        "bench/tritonbench_g/fast_rope_embedding/FPEquiv.lean": [
+        "bench/tritonbench_g/fast_rope_embedding/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FastRopeEmbedding.FPEquiv.fast_rope_kernel_equivalent"
         ]
       }
@@ -772,7 +772,7 @@
         "bench/tritonbench_g/flash_decode2_llama/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FlashDecode2Llama.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/flash_decode2_llama/FPEquiv.lean": [
+        "bench/tritonbench_g/flash_decode2_llama/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FlashDecode2Llama.FPEquiv.kernel_equivalent"
         ]
       }
@@ -785,7 +785,7 @@
         "bench/tritonbench_g/flash_decode2_phi/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/flash_decode2_phi/FPEquiv.lean": [
+        "bench/tritonbench_g/flash_decode2_phi/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.FPEquiv.kernel_equivalent"
         ]
       }
@@ -798,7 +798,7 @@
         "bench/tritonbench_g/fused_activation/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FusedActivation.Correct.fused_activation_kernel_correctness"
         ],
-        "bench/tritonbench_g/fused_activation/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_activation/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedActivation.FPEquiv.fused_activation_commuted_equiv"
         ]
       }
@@ -811,7 +811,7 @@
         "bench/tritonbench_g/fused_layernorm_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FusedLayernormTriton.Correctness.kernel_real"
         ],
-        "bench/tritonbench_g/fused_layernorm_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_layernorm_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedLayernormTriton.whole_fp"
         ]
       }
@@ -824,7 +824,7 @@
         "bench/tritonbench_g/fused_recurrent_hgrn/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FusedRecurrentHgrn.kernel_correct"
         ],
-        "bench/tritonbench_g/fused_recurrent_hgrn/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_recurrent_hgrn/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedRecurrentHgrn.stride_folded_equiv"
         ]
       }
@@ -838,7 +838,7 @@
           "VeriTile.Bench.Repairs.FusedRecurrentRetention.kernel_forward_real",
           "VeriTile.Bench.Repairs.FusedRecurrentRetention.kernel_backward_real"
         ],
-        "bench/tritonbench_g/fused_recurrent_retention/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_recurrent_retention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedRecurrentRetention.compare_right_equiv"
         ]
       }
@@ -851,7 +851,7 @@
         "bench/tritonbench_g/fused_rotary_embedding/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FusedRotaryEmbeddingTileChecked.Correct.fused_rotary_real"
         ],
-        "bench/tritonbench_g/fused_rotary_embedding/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_rotary_embedding/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedRotaryEmbeddingTileChecked.FPEquiv.kernel_equivalent"
         ]
       }
@@ -864,7 +864,7 @@
         "bench/tritonbench_g/fused_rwkv6_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.Correct.rwkv_real"
         ],
-        "bench/tritonbench_g/fused_rwkv6_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_rwkv6_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedRwkv6KernelScalarABIChecked.FPEquiv.u_early_equiv"
         ]
       }
@@ -877,7 +877,7 @@
         "bench/tritonbench_g/geglu_tanh_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.GegluTanhTriton.geglu_kernel_correctness"
         ],
-        "bench/tritonbench_g/geglu_tanh_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/geglu_tanh_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.GegluTanhTriton.geglu_index_commuted_equiv"
         ]
       }
@@ -890,7 +890,7 @@
         "bench/tritonbench_g/index_select_bwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.IndexSelectBwd.Correct.index_select_bwd_kernel_correctness"
         ],
-        "bench/tritonbench_g/index_select_bwd/FPEquiv.lean": [
+        "bench/tritonbench_g/index_select_bwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.IndexSelectBwd.FPEquiv.adaptive_tail_equiv"
         ]
       }
@@ -903,7 +903,7 @@
         "bench/tritonbench_g/index_select_cat/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.IndexSelectCat.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/index_select_cat/FPEquiv.lean": [
+        "bench/tritonbench_g/index_select_cat/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.IndexSelectCat.FPEquiv.index_select_index_commuted_equiv"
         ]
       }
@@ -955,7 +955,7 @@
         "bench/tritonbench_g/isfinite_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.IsfiniteKernel.Correct.isfinite_real_correctness"
         ],
-        "bench/tritonbench_g/isfinite_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/isfinite_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.IsfiniteKernel.FPEquiv.isfinite_index_commuted_equiv"
         ]
       }
@@ -968,7 +968,7 @@
         "bench/tritonbench_g/kcache_copy_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.KcacheCopyTriton.Correct.kcache_copy_triton_real"
         ],
-        "bench/tritonbench_g/kcache_copy_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/kcache_copy_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KcacheCopyTriton.FPEquiv.source_equivalence"
         ]
       }
@@ -981,7 +981,7 @@
         "bench/tritonbench_g/kldiv_compute/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.KldivCompute.Kernel.Correct.correctness"
         ],
-        "bench/tritonbench_g/kldiv_compute/FPEquiv.lean": [
+        "bench/tritonbench_g/kldiv_compute/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KldivCompute.Kernel.FPEquiv.kldiv_equiv"
         ]
       }
@@ -995,7 +995,7 @@
           "VeriTile.Bench.Repairs.KldivOps.Kernel.Correct.forward",
           "VeriTile.Bench.Repairs.KldivOps.Kernel.Correct.backward"
         ],
-        "bench/tritonbench_g/kldiv_ops/FPEquiv.lean": [
+        "bench/tritonbench_g/kldiv_ops/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KldivOps.Kernel.FPEquiv.forward_pair",
           "VeriTile.Bench.Repairs.KldivOps.Kernel.FPEquiv.backward_pair"
         ]
@@ -1010,7 +1010,7 @@
           "VeriTile.Bench.Repairs.KldivTriton.Kernel.Correct.forward",
           "VeriTile.Bench.Repairs.KldivTriton.Kernel.Correct.backward"
         ],
-        "bench/tritonbench_g/kldiv_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/kldiv_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KldivTriton.Kernel.FPEquiv.forward_pair",
           "VeriTile.Bench.Repairs.KldivTriton.Kernel.FPEquiv.backward_pair"
         ]
@@ -1039,7 +1039,7 @@
         "bench/tritonbench_g/kv_cache_copy/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.KvCacheCopy.Correct.kv_cache_copy_real"
         ],
-        "bench/tritonbench_g/kv_cache_copy/FPEquiv.lean": [
+        "bench/tritonbench_g/kv_cache_copy/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KvCacheCopy.FPEquiv.source_equivalence"
         ]
       }
@@ -1052,7 +1052,7 @@
         "bench/tritonbench_g/l2_norm_bwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.L2NormBwd.Correct.grid_correctness"
         ],
-        "bench/tritonbench_g/l2_norm_bwd/FPEquiv.lean": [
+        "bench/tritonbench_g/l2_norm_bwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.L2NormBwd.FPEquiv.grid_equiv"
         ]
       }
@@ -1065,7 +1065,7 @@
         "bench/tritonbench_g/l2_norm_triton1/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.L2NormTriton1.Correct.grid_correct"
         ],
-        "bench/tritonbench_g/l2_norm_triton1/FPEquiv.lean": [
+        "bench/tritonbench_g/l2_norm_triton1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.L2NormTriton1.FPEquiv.source_equivalence"
         ]
       }
@@ -1079,7 +1079,7 @@
           "VeriTile.Bench.Repairs.L2NormTriton2.Correct.forward_correctness",
           "VeriTile.Bench.Repairs.L2NormTriton2.Correct.backward_correctness"
         ],
-        "bench/tritonbench_g/l2_norm_triton2/FPEquiv.lean": [
+        "bench/tritonbench_g/l2_norm_triton2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.L2NormTriton2.FPEquiv.forward_equivalence",
           "VeriTile.Bench.Repairs.L2NormTriton2.FPEquiv.backward_equivalence"
         ]
@@ -1094,7 +1094,7 @@
           "VeriTile.Bench.Repairs.LayerNormLiger.Correctness.layer_norm_forward_kernel_real",
           "VeriTile.Bench.Repairs.LayerNormLiger.Correctness.layer_norm_backward_kernel_real"
         ],
-        "bench/tritonbench_g/layer_norm_liger/FPEquiv.lean": [
+        "bench/tritonbench_g/layer_norm_liger/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayerNormLiger.Kernel.FPEquiv.forward_pair",
           "VeriTile.Bench.Repairs.LayerNormLiger.Kernel.FPEquiv.backward_pair"
         ]
@@ -1109,7 +1109,7 @@
           "VeriTile.Bench.Repairs.LayerNormOps.Correct.layer_norm_ops_forward_kernel_real",
           "VeriTile.Bench.Repairs.LayerNormOps.Correct.layer_norm_ops_backward_kernel_real"
         ],
-        "bench/tritonbench_g/layer_norm_ops/FPEquiv.lean": [
+        "bench/tritonbench_g/layer_norm_ops/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayerNormOps.FPEquiv.forward_mask_reused_equiv",
           "VeriTile.Bench.Repairs.LayerNormOps.FPEquiv.backward_row_start_reused_equiv"
         ]
@@ -1123,7 +1123,7 @@
         "bench/tritonbench_g/layer_norm_welfold/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LayerNormWelfold.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/layer_norm_welfold/FPEquiv.lean": [
+        "bench/tritonbench_g/layer_norm_welfold/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayerNormWelfold.FPEquiv.row_offset_reused_equiv"
         ]
       }
@@ -1136,7 +1136,7 @@
         "bench/tritonbench_g/layernorm_fwd_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LayernormFwdTriton.Correctness.layernorm_fwd_triton_kernel_real"
         ],
-        "bench/tritonbench_g/layernorm_fwd_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/layernorm_fwd_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayernormFwdTriton.FPEquiv.source_equivalence"
         ]
       }
@@ -1150,7 +1150,7 @@
           "VeriTile.Bench.Repairs.LogSoftmax.Correct.forward_grid_correctness",
           "VeriTile.Bench.Repairs.LogSoftmax.Correct.backward_grid_correctness"
         ],
-        "bench/tritonbench_g/log_softmax/FPEquiv.lean": [
+        "bench/tritonbench_g/log_softmax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LogSoftmax.FPEquiv.forward_index_equiv",
           "VeriTile.Bench.Repairs.LogSoftmax.FPEquiv.backward_index_equiv"
         ]
@@ -1164,7 +1164,7 @@
         "bench/tritonbench_g/logsumexp_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LogsumexpFwd.Correct.logsumexp_kernel_correctness"
         ],
-        "bench/tritonbench_g/logsumexp_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/logsumexp_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LogsumexpFwd.FPEquiv.source_equivalence"
         ]
       }
@@ -1177,7 +1177,7 @@
         "bench/tritonbench_g/lora_expand_gemv/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LoraExpandGemv.ByteSeparated.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/lora_expand_gemv/FPEquiv.lean": [
+        "bench/tritonbench_g/lora_expand_gemv/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LoraExpandGemv.ByteSeparated.FPEquiv.grid_equiv"
         ]
       }
@@ -1190,7 +1190,7 @@
         "bench/tritonbench_g/masked_add_cuda/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MaskedAddCuda.Correct.masked_add_kernel_correctness"
         ],
-        "bench/tritonbench_g/masked_add_cuda/FPEquiv.lean": [
+        "bench/tritonbench_g/masked_add_cuda/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MaskedAddCuda.FPEquiv.masked_add_commuted_equiv"
         ]
       }
@@ -1203,7 +1203,7 @@
         "bench/tritonbench_g/masked_select/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MaskedSelect.Correct.masked_select_stable_correctness"
         ],
-        "bench/tritonbench_g/masked_select/FPEquiv.lean": [
+        "bench/tritonbench_g/masked_select/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MaskedSelect.FPEquiv.masked_select_configuration_equiv"
         ]
       }
@@ -1216,7 +1216,7 @@
         "bench/tritonbench_g/matmul_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulKernel.correct"
         ],
-        "bench/tritonbench_g/matmul_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulKernel.FPEquiv.source_pair_equiv"
         ]
       }
@@ -1229,7 +1229,7 @@
         "bench/tritonbench_g/matmul_leakyrelu/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.matmul_leakyrelu_real"
         ],
-        "bench/tritonbench_g/matmul_leakyrelu/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_leakyrelu/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.FPEquiv.source_pair_equiv",
           "VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.FPEquiv.source_pair_disproved"
         ]
@@ -1243,7 +1243,7 @@
         "bench/tritonbench_g/matmul_leakyrelu_fp8/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/matmul_leakyrelu_fp8/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_leakyrelu_fp8/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.FPEquiv.source_pair_equiv"
         ]
       }
@@ -1256,7 +1256,7 @@
         "bench/tritonbench_g/matmul_persistent_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.kernel_correct"
         ],
-        "bench/tritonbench_g/matmul_persistent_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_persistent_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.FPEquiv.source_pair_equiv"
         ]
       }
@@ -1269,7 +1269,7 @@
         "bench/tritonbench_g/matmul_tma/RealCorrect.lean": [
           "VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2.kernel_math"
         ],
-        "bench/tritonbench_g/matmul_tma/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_tma/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2.FPEquiv.kernel_equivalent"
         ]
       }
@@ -1282,7 +1282,7 @@
         "bench/tritonbench_g/matmul_triton1/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulTriton1.matmul_triton1_real"
         ],
-        "bench/tritonbench_g/matmul_triton1/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_triton1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulTriton1.FPEquiv.source_pair_equiv"
         ]
       }
@@ -1295,7 +1295,7 @@
         "bench/tritonbench_g/matmul_triton2/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulTriton2.KernelOnly.kernel_real"
         ],
-        "bench/tritonbench_g/matmul_triton2/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_triton2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulTriton2.KernelOnly.FPEquiv.source_pair_equiv"
         ]
       }
@@ -1308,7 +1308,7 @@
         "bench/tritonbench_g/matmul_triton_autotune/RealCorrect.lean": [
           "VeriTile.Bench.TritonBenchG.MatmulTritonAutotune.Repair.Kernel.mathematical_kernel"
         ],
-        "bench/tritonbench_g/matmul_triton_autotune/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_triton_autotune/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.TritonBenchG.MatmulTritonAutotune.Repair.Kernel.matmul_equiv"
         ]
       }
@@ -1321,7 +1321,7 @@
         "bench/tritonbench_g/matrix_reduction/RealCorrect.lean": [
           "VeriTile.Bench.TritonBenchG.MatrixReduction.matrix_reduction_kernel_correct"
         ],
-        "bench/tritonbench_g/matrix_reduction/FPEquiv.lean": [
+        "bench/tritonbench_g/matrix_reduction/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.TritonBenchG.MatrixReduction.FPEquiv.matrix_reduction_pair"
         ]
       }
@@ -1334,7 +1334,7 @@
         "bench/tritonbench_g/matrix_transpose/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatrixTranspose.Correct.transpose_kernel_correctness"
         ],
-        "bench/tritonbench_g/matrix_transpose/FPEquiv.lean": [
+        "bench/tritonbench_g/matrix_transpose/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatrixTranspose.FPEquiv.transpose_index_equiv"
         ]
       }
@@ -1347,7 +1347,7 @@
         "bench/tritonbench_g/matrix_vector_multip/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatrixVectorMultip.Correct.mv_kernel_correctness"
         ],
-        "bench/tritonbench_g/matrix_vector_multip/FPEquiv.lean": [
+        "bench/tritonbench_g/matrix_vector_multip/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatrixVectorMultip.FPEquiv.grid_explicit_fma_equiv"
         ]
       }
@@ -1362,7 +1362,7 @@
           "VeriTile.Bench.Repairs.MaxReduction.Correct.stage2_math_correct",
           "VeriTile.Bench.Repairs.MaxReduction.Correct.dimension_math_correct"
         ],
-        "bench/tritonbench_g/max_reduction/FPEquiv.lean": [
+        "bench/tritonbench_g/max_reduction/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MaxReduction.FPEquiv.stage1_index_equiv",
           "VeriTile.Bench.Repairs.MaxReduction.FPEquiv.stage2_mask_equiv",
           "VeriTile.Bench.Repairs.MaxReduction.FPEquiv.dimension_index_equiv"
@@ -1377,7 +1377,7 @@
         "bench/tritonbench_g/mean_reduction/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MeanReduction.Correctness.mean_grid_real"
         ],
-        "bench/tritonbench_g/mean_reduction/FPEquiv.lean": [
+        "bench/tritonbench_g/mean_reduction/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MeanReduction.FPEquiv.mean_grid_fp32"
         ]
       }
@@ -1390,7 +1390,7 @@
         "bench/tritonbench_g/mul_exponent_compensator/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MulExponentCompensator.Contiguous.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/mul_exponent_compensator/FPEquiv.lean": [
+        "bench/tritonbench_g/mul_exponent_compensator/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MulExponentCompensator.Contiguous.FPEquiv.scalar_left_equiv"
         ]
       }
@@ -1416,7 +1416,7 @@
         "bench/tritonbench_g/nested_loops_processing/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.NestedLoopsProcessing.Correct.kernel_correctness"
         ],
-        "bench/tritonbench_g/nested_loops_processing/FPEquiv.lean": [
+        "bench/tritonbench_g/nested_loops_processing/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.NestedLoopsProcessing.FPEquiv.kernel_equiv"
         ]
       }
@@ -1429,7 +1429,7 @@
         "bench/tritonbench_g/pow_scalar_tensor/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.PowScalarTensor.Checked.Correct.kernel_raw_correctness"
         ],
-        "bench/tritonbench_g/pow_scalar_tensor/FPEquiv.lean": [
+        "bench/tritonbench_g/pow_scalar_tensor/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.PowScalarTensor.Checked.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -1455,7 +1455,7 @@
         "bench/tritonbench_g/quantize_copy_kv/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.QuantizeCopyKv.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/quantize_copy_kv/FPEquiv.lean": [
+        "bench/tritonbench_g/quantize_copy_kv/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.QuantizeCopyKv.FPEquiv.kernel_equiv"
         ]
       }
@@ -1481,7 +1481,7 @@
         "bench/tritonbench_g/quantize_kv_copy/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.QuantizeKvCopy.Correct.mathematical"
         ],
-        "bench/tritonbench_g/quantize_kv_copy/FPEquiv.lean": [
+        "bench/tritonbench_g/quantize_kv_copy/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.QuantizeKvCopy.FPEquiv.address_early_equiv"
         ]
       }
@@ -1494,7 +1494,7 @@
         "bench/tritonbench_g/quantize_kv_transform/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.QuantizeKvTransform.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/quantize_kv_transform/FPEquiv.lean": [
+        "bench/tritonbench_g/quantize_kv_transform/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.QuantizeKvTransform.FPEquiv.address_early_equiv"
         ]
       }
@@ -1507,7 +1507,7 @@
         "bench/tritonbench_g/relu_strided_buffer/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ReluStridedBuffer.relu_strided_buffer_kernel_correctness"
         ],
-        "bench/tritonbench_g/relu_strided_buffer/FPEquiv.lean": [
+        "bench/tritonbench_g/relu_strided_buffer/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ReluStridedBuffer.relu_strided_buffer_folded_equiv"
         ]
       }
@@ -1520,7 +1520,7 @@
         "bench/tritonbench_g/relu_triton_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ReluTritonKernel.Correct.relu_kernel_correctness"
         ],
-        "bench/tritonbench_g/relu_triton_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/relu_triton_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ReluTritonKernel.FPEquiv.relu_inlined_equiv"
         ]
       }
@@ -1533,7 +1533,7 @@
         "bench/tritonbench_g/reversed_cumsum/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ReversedCumsum.Correctness.kernel_correct"
         ],
-        "bench/tritonbench_g/reversed_cumsum/FPEquiv.lean": [
+        "bench/tritonbench_g/reversed_cumsum/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ReversedCumsum.Equivalence.reversed_cumsum_compare_right_equiv"
         ]
       }
@@ -1546,7 +1546,7 @@
         "bench/tritonbench_g/reversed_cumsum_scalar/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ReversedCumsumScalar.Correctness.reversed_cumsum_scalar_correctness"
         ],
-        "bench/tritonbench_g/reversed_cumsum_scalar/FPEquiv.lean": [
+        "bench/tritonbench_g/reversed_cumsum_scalar/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ReversedCumsumScalar.Equivalence.reversed_cumsum_scalar_equiv"
         ]
       }
@@ -1559,7 +1559,7 @@
         "bench/tritonbench_g/rms_norm_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RmsNormTriton.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/rms_norm_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/rms_norm_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsNormTriton.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -1572,7 +1572,7 @@
         "bench/tritonbench_g/rmsnorm_fused/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RmsnormFused.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/rmsnorm_fused/FPEquiv.lean": [
+        "bench/tritonbench_g/rmsnorm_fused/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsnormFused.FPEquiv.source_equivalence"
         ]
       }
@@ -1585,7 +1585,7 @@
         "bench/tritonbench_g/rmsnorm_fused_llama/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RmsnormFusedLlama.Correct.rmsnorm_kernel_real"
         ],
-        "bench/tritonbench_g/rmsnorm_fused_llama/FPEquiv.lean": [
+        "bench/tritonbench_g/rmsnorm_fused_llama/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsnormFusedLlama.FPEquiv.rmsnorm_kernel_equiv"
         ]
       }
@@ -1598,7 +1598,7 @@
         "bench/tritonbench_g/rmsnorm_implementation/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RmsnormImplementation.Correct.rmsnorm_kernel_correctness"
         ],
-        "bench/tritonbench_g/rmsnorm_implementation/FPEquiv.lean": [
+        "bench/tritonbench_g/rmsnorm_implementation/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsnormImplementation.FPEquiv.rmsnorm_index_commuted_equiv"
         ]
       }
@@ -1611,7 +1611,7 @@
         "bench/tritonbench_g/rmsnorm_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RmsnormTriton.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/rmsnorm_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/rmsnorm_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsnormTriton.FPEquiv.source_candidate_equivalence"
         ]
       }
@@ -1624,7 +1624,7 @@
         "bench/tritonbench_g/rope_backward_transform/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RopeBackwardTransform.rope_backward_kernel_correct"
         ],
-        "bench/tritonbench_g/rope_backward_transform/FPEquiv.lean": [
+        "bench/tritonbench_g/rope_backward_transform/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RopeBackwardTransform.source_candidate_equivalence"
         ]
       }
@@ -1637,7 +1637,7 @@
         "bench/tritonbench_g/rope_embedding/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RopeEmbedding.rope_embedding_kernel_correct"
         ],
-        "bench/tritonbench_g/rope_embedding/FPEquiv.lean": [
+        "bench/tritonbench_g/rope_embedding/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RopeEmbedding.rope_embedding_index_commuted_equiv"
         ]
       }
@@ -1650,7 +1650,7 @@
         "bench/tritonbench_g/rope_transform/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RopeTransform.Correct.rope_forward_correct"
         ],
-        "bench/tritonbench_g/rope_transform/FPEquiv.lean": [
+        "bench/tritonbench_g/rope_transform/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RopeTransform.FPEquiv.source_candidate_equivalence"
         ]
       }
@@ -1663,7 +1663,7 @@
         "bench/tritonbench_g/rotary_emb/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RotaryEmb.Correct.rotary_emb_real"
         ],
-        "bench/tritonbench_g/rotary_emb/FPEquiv.lean": [
+        "bench/tritonbench_g/rotary_emb/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RotaryEmb.FPEquiv.rotary_emb_native_equiv"
         ]
       }
@@ -1677,7 +1677,7 @@
           "VeriTile.Bench.Repairs.RotaryEmbNopad.Correct.rotary_uncached_correct",
           "VeriTile.Bench.Repairs.RotaryEmbNopad.Correct.rotary_cached_correct"
         ],
-        "bench/tritonbench_g/rotary_emb_nopad/FPEquiv.lean": [
+        "bench/tritonbench_g/rotary_emb_nopad/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RotaryEmbNopad.FPEquiv.uncached_source_candidate_equivalence",
           "VeriTile.Bench.Repairs.RotaryEmbNopad.FPEquiv.cached_source_candidate_equivalence"
         ]
@@ -1704,7 +1704,7 @@
         "bench/tritonbench_g/seeded_dropout/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SeededDropout.Correct.seeded_dropout_kernel_correctness"
         ],
-        "bench/tritonbench_g/seeded_dropout/FPEquiv.lean": [
+        "bench/tritonbench_g/seeded_dropout/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SeededDropout.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -1717,7 +1717,7 @@
         "bench/tritonbench_g/sgmv_expand_slice/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SgmvExpandSlice.ByteSeparated.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/sgmv_expand_slice/FPEquiv.lean": [
+        "bench/tritonbench_g/sgmv_expand_slice/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SgmvExpandSlice.ByteSeparated.FPEquiv.sgmv_grid_equiv"
         ]
       }
@@ -1730,7 +1730,7 @@
         "bench/tritonbench_g/sin_computation/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SinComputation.Contiguous.Correct.sin_kernel_correctness"
         ],
-        "bench/tritonbench_g/sin_computation/FPEquiv.lean": [
+        "bench/tritonbench_g/sin_computation/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SinComputation.Contiguous.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -1743,7 +1743,7 @@
         "bench/tritonbench_g/sin_kernel/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SinKernel.Correct.sin_kernel_correctness"
         ],
-        "bench/tritonbench_g/sin_kernel/FPEquiv.lean": [
+        "bench/tritonbench_g/sin_kernel/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SinKernel.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -1756,7 +1756,7 @@
         "bench/tritonbench_g/softmax_optimize/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SoftmaxOptimize.Correct.softmax_row_correct"
         ],
-        "bench/tritonbench_g/softmax_optimize/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_optimize/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxOptimize.FPEquiv.softmax_source_equiv"
         ]
       }
@@ -1769,7 +1769,7 @@
         "bench/tritonbench_g/softmax_reducev/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/softmax_reducev/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_reducev/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.FPEquiv.reducev_grid_equiv"
         ]
       }
@@ -1782,7 +1782,7 @@
         "bench/tritonbench_g/softmax_triton1/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SoftmaxTriton1.Correct.softmax_kernel_correctness"
         ],
-        "bench/tritonbench_g/softmax_triton1/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_triton1/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxTriton1.FPEquiv.softmax_reciprocal_equiv"
         ]
       }
@@ -1795,7 +1795,7 @@
         "bench/tritonbench_g/softmax_triton2/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SoftmaxTriton2.Correct.softmax_kernel_correctness"
         ],
-        "bench/tritonbench_g/softmax_triton2/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_triton2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxTriton2.FPEquiv.softmax_reciprocal_equiv"
         ]
       }
@@ -1809,7 +1809,7 @@
           "VeriTile.Bench.Repairs.SoftmaxTriton3.Correct.softmax_kernel_correct",
           "VeriTile.Bench.Repairs.SoftmaxTriton3.Correct.softmax_masked_kernel_correct"
         ],
-        "bench/tritonbench_g/softmax_triton3/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_triton3/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxTriton3.FPEquiv.softmax_reciprocal_equiv"
         ]
       }
@@ -1822,7 +1822,7 @@
         "bench/tritonbench_g/square_matrix/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SquareMatrix.Correct.square_kernel_correctness"
         ],
-        "bench/tritonbench_g/square_matrix/FPEquiv.lean": [
+        "bench/tritonbench_g/square_matrix/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SquareMatrix.FPEquiv.square_index_equiv"
         ]
       }
@@ -1835,7 +1835,7 @@
         "bench/tritonbench_g/swiglu_backward/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SwigluBackward.swiglu_backward_kernel_correct"
         ],
-        "bench/tritonbench_g/swiglu_backward/FPEquiv.lean": [
+        "bench/tritonbench_g/swiglu_backward/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SwigluBackward.swiglu_backward_source_equiv"
         ]
       }
@@ -1848,7 +1848,7 @@
         "bench/tritonbench_g/swiglu_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SwigluFwd.swiglu_kernel_correct"
         ],
-        "bench/tritonbench_g/swiglu_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/swiglu_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SwigluFwd.swiglu_index_commuted_equiv"
         ]
       }
@@ -1861,7 +1861,7 @@
         "bench/tritonbench_g/swiglu_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.SwigluTriton.swiglu_kernel_correct"
         ],
-        "bench/tritonbench_g/swiglu_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/swiglu_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SwigluTriton.forward_index_equiv",
           "VeriTile.Bench.Repairs.SwigluTriton.backward_index_equiv"
         ]
@@ -1875,7 +1875,7 @@
         "bench/tritonbench_g/token_attn_llama2/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TokenAttnLlama2GridAxesChecked.Correct.token_attention_kernel_correct"
         ],
-        "bench/tritonbench_g/token_attn_llama2/FPEquiv.lean": [
+        "bench/tritonbench_g/token_attn_llama2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TokenAttnLlama2GridAxesChecked.FPEquiv.block_origin_reuse_equiv"
         ]
       }
@@ -1888,7 +1888,7 @@
         "bench/tritonbench_g/token_attn_mistral/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TokenAttnMistralGridYChecked.kernel_correct"
         ],
-        "bench/tritonbench_g/token_attn_mistral/FPEquiv.lean": [
+        "bench/tritonbench_g/token_attn_mistral/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TokenAttnMistralGridYChecked.FPEquiv.affine_address_equiv"
         ]
       }
@@ -1901,7 +1901,7 @@
         "bench/tritonbench_g/token_attn_reduceV/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.grid_real"
         ],
-        "bench/tritonbench_g/token_attn_reduceV/FPEquiv.lean": [
+        "bench/tritonbench_g/token_attn_reduceV/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.FPEquiv.affine_address_equiv"
         ]
       }
@@ -1914,7 +1914,7 @@
         "bench/tritonbench_g/token_softmax_bloom/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TokenSoftmaxBloom.Correct.token_softmax_grid_real"
         ],
-        "bench/tritonbench_g/token_softmax_bloom/FPEquiv.lean": [
+        "bench/tritonbench_g/token_softmax_bloom/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TokenSoftmaxBloom.FPEquiv.token_softmax_source_equiv"
         ]
       }
@@ -1927,7 +1927,7 @@
         "bench/tritonbench_g/token_softmax_llama/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TokenSoftmaxLlama.Correct.token_softmax_grid_real"
         ],
-        "bench/tritonbench_g/token_softmax_llama/FPEquiv.lean": [
+        "bench/tritonbench_g/token_softmax_llama/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TokenSoftmaxLlama.FPEquiv.token_softmax_source_equiv"
         ]
       }
@@ -1941,7 +1941,7 @@
           "VeriTile.Bench.Repairs.TritonArgmaxNanFirst.Correct.global",
           "VeriTile.Bench.Repairs.TritonArgmaxNanFirst.Correct.dimension"
         ],
-        "bench/tritonbench_g/triton_argmax/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_argmax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TritonArgmaxNanFirst.FPEquiv.global_equiv",
           "VeriTile.Bench.Repairs.TritonArgmaxNanFirst.FPEquiv.dimension_equiv"
         ]
@@ -1955,7 +1955,7 @@
         "bench/tritonbench_g/triton_conv2d_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.Conv2d.correct_real"
         ],
-        "bench/tritonbench_g/triton_conv2d_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_conv2d_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.Conv2d.FPEquiv.grid_equiv"
         ]
       }
@@ -1968,7 +1968,7 @@
         "bench/tritonbench_g/triton_matmul/RealCorrect.lean": [
           "VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.kernel_real"
         ],
-        "bench/tritonbench_g/triton_matmul/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_matmul/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.FPEquiv.grid_equiv"
         ]
       }
@@ -1982,7 +1982,7 @@
           "VeriTile.Bench.Repairs.TritonMul2.Correct.mul2_kernel_correctness",
           "VeriTile.Bench.Repairs.TritonMul2.Correct.mul2_inplace_kernel_correctness"
         ],
-        "bench/tritonbench_g/triton_mul2/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_mul2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TritonMul2.FPEquiv.mul2_commuted_equiv",
           "VeriTile.Bench.Repairs.TritonMul2.FPEquiv.mul2_inplace_commuted_equiv"
         ]
@@ -1996,7 +1996,7 @@
         "bench/tritonbench_g/triton_softmax/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TritonSoftmax.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/triton_softmax/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_softmax/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TritonSoftmax.FPEquiv.kernel_native"
         ]
       }
@@ -2009,7 +2009,7 @@
         "bench/tritonbench_g/uniform_sampling/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.UniformSampling.Correct.uniform_sampling_kernel_correctness"
         ],
-        "bench/tritonbench_g/uniform_sampling/FPEquiv.lean": [
+        "bench/tritonbench_g/uniform_sampling/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.UniformSampling.FPEquiv.index_commuted_equiv"
         ]
       }
@@ -2022,7 +2022,7 @@
         "bench/tritonbench_g/var_len_copy/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.VarLenCopy.Correct.var_len_copy_kernel_real"
         ],
-        "bench/tritonbench_g/var_len_copy/FPEquiv.lean": [
+        "bench/tritonbench_g/var_len_copy/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.VarLenCopy.FPEquiv.source_equivalence"
         ]
       }
@@ -2035,7 +2035,7 @@
         "bench/tritonbench_g/vector_addition/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.VectorAddition.Contiguous.Correct.add_kernel_correctness"
         ],
-        "bench/tritonbench_g/vector_addition/FPEquiv.lean": [
+        "bench/tritonbench_g/vector_addition/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.VectorAddition.Contiguous.FPEquiv.add_commuted_equiv"
         ]
       }
@@ -2048,7 +2048,7 @@
         "bench/tritonbench_g/vector_addition_custom/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.VectorAdditionCustom.Contiguous.Correct.add_kernel_correctness"
         ],
-        "bench/tritonbench_g/vector_addition_custom/FPEquiv.lean": [
+        "bench/tritonbench_g/vector_addition_custom/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.VectorAdditionCustom.Contiguous.FPEquiv.add_commuted_equiv"
         ]
       }
@@ -2061,7 +2061,7 @@
         "bench/tritonbench_g/iv_dependent_matmul/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.IvDependentMatmulDotShape.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/iv_dependent_matmul/FPEquiv.lean": [
+        "bench/tritonbench_g/iv_dependent_matmul/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.IvDependentMatmulDotShape.FPEquiv.kernel_native"
         ]
       }
@@ -2074,7 +2074,7 @@
         "bench/tritonbench_g/rbe_triton_transform/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RbeTritonTransformCheckedLaunch.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/rbe_triton_transform/FPEquiv.lean": [
+        "bench/tritonbench_g/rbe_triton_transform/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RbeTritonTransformCheckedLaunch.FPEquiv.mask_reuse_equiv"
         ]
       }
@@ -2100,7 +2100,7 @@
         "bench/tritonbench_g/attention_score/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionScoreTileChecked.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/attention_score/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_score/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionScoreTileChecked.FPEquiv.score_scaling_equiv"
         ]
       }
@@ -2113,7 +2113,7 @@
         "bench/tritonbench_g/flash_attn/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.FlashAttnScalarABIChecked.whole_real"
         ],
-        "bench/tritonbench_g/flash_attn/FPEquiv.lean": [
+        "bench/tritonbench_g/flash_attn/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FlashAttnScalarABIChecked.whole_fp"
         ]
       }
@@ -2126,7 +2126,7 @@
         "bench/tritonbench_g/block_sparse_attn/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BlockSparseAttn.KernelOnly.Correct.kernel_correctness"
         ],
-        "bench/tritonbench_g/block_sparse_attn/FPEquiv.lean": [
+        "bench/tritonbench_g/block_sparse_attn/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BlockSparseAttn.KernelOnly.Equivalence.quotient_remainder_equiv"
         ]
       }
@@ -2139,7 +2139,7 @@
         "bench/tritonbench_g/chunk_bwd_dqkg/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkBwdDqkg.kernel_real"
         ],
-        "bench/tritonbench_g/chunk_bwd_dqkg/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_bwd_dqkg/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkBwdDqkg.Equivalence.tail_bound_equiv"
         ]
       }
@@ -2152,7 +2152,7 @@
         "bench/tritonbench_g/matmul_dequant_int4/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MatmulDequantInt4GridYChecked.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/matmul_dequant_int4/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_dequant_int4/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulDequantInt4GridYChecked.FPEquiv.unit_stride_equiv"
         ]
       }
@@ -2181,7 +2181,7 @@
           "VeriTile.Bench.Repairs.MatmulDequantize.Correct.dequant32_kernel_correct",
           "VeriTile.Bench.Repairs.MatmulDequantize.Correct.dequant16_kernel_correct"
         ],
-        "bench/tritonbench_g/matmul_dequantize/FPEquiv.lean": [
+        "bench/tritonbench_g/matmul_dequantize/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MatmulDequantize.FPEquiv.gptq_scalar_address_equiv",
           "VeriTile.Bench.Repairs.MatmulDequantize.FPEquiv.s2_scalar_address_equiv",
           "VeriTile.Bench.Repairs.MatmulDequantize.FPEquiv.dequant32_scalar_address_equiv",
@@ -2198,7 +2198,7 @@
           "VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Correct.forward",
           "VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Correct.backward"
         ],
-        "bench/tritonbench_g/fifth_order_sph_harmonics/FPEquiv.lean": [
+        "bench/tritonbench_g/fifth_order_sph_harmonics/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FifthOrderSphHarmonics.FPEquiv.kernel_equivalent"
         ]
       }
@@ -2211,7 +2211,7 @@
         "bench/tritonbench_g/attention_forward_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionForwardTriton.Correct.attention_kernel_real"
         ],
-        "bench/tritonbench_g/attention_forward_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_forward_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionForwardTriton.FPEquiv.attention_head_mask_equiv"
         ]
       }
@@ -2224,7 +2224,7 @@
         "bench/tritonbench_g/attention_fwd_triton2/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton2.Correct.kernel_raw_correct"
         ],
-        "bench/tritonbench_g/attention_fwd_triton2/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_fwd_triton2/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton2.FPEquiv.grid_equiv"
         ]
       }
@@ -2237,7 +2237,7 @@
         "bench/tritonbench_g/llama_ff_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LlamaFFScalarCast.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/llama_ff_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/llama_ff_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LlamaFFScalarCast.FPEquiv.source_equivalence"
         ]
       }
@@ -2250,7 +2250,7 @@
         "bench/tritonbench_g/kv_cache_filling/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.KvCacheFilling.Correct.whole_shared_real"
         ],
-        "bench/tritonbench_g/kv_cache_filling/FPEquiv.lean": [
+        "bench/tritonbench_g/kv_cache_filling/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.KvCacheFilling.FPEquiv.kernel_native"
         ]
       }
@@ -2263,7 +2263,7 @@
         "bench/tritonbench_g/rotary_transform/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RotaryTransformTileChecked.rotary_transform_real"
         ],
-        "bench/tritonbench_g/rotary_transform/FPEquiv.lean": [
+        "bench/tritonbench_g/rotary_transform/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RotaryTransformTileChecked.source_candidate_equivalence"
         ]
       }
@@ -2276,7 +2276,7 @@
         "bench/tritonbench_g/rotary_transform_ops/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.RotaryTransformOps.rotary_transform_ops_correctness"
         ],
-        "bench/tritonbench_g/rotary_transform_ops/FPEquiv.lean": [
+        "bench/tritonbench_g/rotary_transform_ops/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RotaryTransformOps.FPEquiv.rotary_grid_equiv"
         ]
       }
@@ -2292,7 +2292,7 @@
           "VeriTile.Bench.Repairs.DiagSsmTriton.Correctness.complex_forward_region_correctness",
           "VeriTile.Bench.Repairs.DiagSsmTriton.Correctness.complex_backward_region_correctness"
         ],
-        "bench/tritonbench_g/diag_ssm_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/diag_ssm_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DiagSsmTriton.FPEquivalence.forward_equiv",
           "VeriTile.Bench.Repairs.DiagSsmTriton.FPEquivalence.backward_equiv",
           "VeriTile.Bench.Repairs.DiagSsmTriton.FPEquivalence.complexForward_equiv",
@@ -2308,7 +2308,7 @@
         "bench/tritonbench_g/decay_cumsum/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.DecayCumsum.Correct.decay_cumsum_kernel_real"
         ],
-        "bench/tritonbench_g/decay_cumsum/FPEquiv.lean": [
+        "bench/tritonbench_g/decay_cumsum/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.DecayCumsum.FPEquiv.decay_cumsum_source_equiv"
         ]
       }
@@ -2321,7 +2321,7 @@
         "bench/tritonbench_g/triton_linear_activation/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TritonLinearActivation.Correct.kernel_correct"
         ],
-        "bench/tritonbench_g/triton_linear_activation/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_linear_activation/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TritonLinearActivation.FPEquiv.kernel_equiv"
         ]
       }
@@ -2335,7 +2335,7 @@
           "VeriTile.Bench.Repairs.IntScaledMatmul.Correct.int_matmul_correct",
           "VeriTile.Bench.Repairs.IntScaledMatmul.Correct.int_scaled_matmul_real"
         ],
-        "bench/tritonbench_g/int_scaled_matmul/FPEquiv.lean": [
+        "bench/tritonbench_g/int_scaled_matmul/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.IntScaledMatmul.FPEquiv.int_matmul_pair",
           "VeriTile.Bench.Repairs.IntScaledMatmul.FPEquiv.int_scaled_matmul_pair"
         ]
@@ -2349,7 +2349,7 @@
         "bench/tritonbench_g/context_attn_llama/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ContextAttnLlama.KernelOnly.context_attn_llama_correctness"
         ],
-        "bench/tritonbench_g/context_attn_llama/FPEquiv.lean": [
+        "bench/tritonbench_g/context_attn_llama/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ContextAttnLlama.KernelOnly.FPEquiv.block_end_factored_equiv"
         ]
       }
@@ -2362,7 +2362,7 @@
         "bench/tritonbench_g/context_attn_mistral/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ContextAttnMistralKernel.kernel_real"
         ],
-        "bench/tritonbench_g/context_attn_mistral/FPEquiv.lean": [
+        "bench/tritonbench_g/context_attn_mistral/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ContextAttnMistralKernel.FPEquiv.block_start_reused_equiv"
         ]
       }
@@ -2375,7 +2375,7 @@
         "bench/tritonbench_g/context_attn_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ContextAttnFwd.PublicKernel.correct_real"
         ],
-        "bench/tritonbench_g/context_attn_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/context_attn_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ContextAttnFwd.FPEquiv.block_end_factored_equiv"
         ]
       }
@@ -2388,7 +2388,7 @@
         "bench/tritonbench_g/context_attn_nopad/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ContextAttnNopad.KernelOnly.correct"
         ],
-        "bench/tritonbench_g/context_attn_nopad/FPEquiv.lean": [
+        "bench/tritonbench_g/context_attn_nopad/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ContextAttnNopad.KernelOnly.FPEquiv.block_start_reused_equiv"
         ]
       }
@@ -2401,7 +2401,7 @@
         "bench/tritonbench_g/context_attn_bloom/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ContextAttnBloomWhole001.PublicKernel.correct_real"
         ],
-        "bench/tritonbench_g/context_attn_bloom/FPEquiv.lean": [
+        "bench/tritonbench_g/context_attn_bloom/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ContextAttnBloomWhole001.PublicKernel.source_candidate_equivalence"
         ]
       }
@@ -2414,7 +2414,7 @@
         "bench/tritonbench_g/layer_norm_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.LayerNormFwdNonzeroTile.correct"
         ],
-        "bench/tritonbench_g/layer_norm_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/layer_norm_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayerNormFwdNonzeroTile.index_commuted_equiv"
         ]
       }
@@ -2429,7 +2429,7 @@
           "VeriTile.Bench.Repairs.LayerNormTriton.Correctness.grouped_correct",
           "VeriTile.Bench.Repairs.LayerNormTriton.Correctness.final_correct"
         ],
-        "bench/tritonbench_g/layer_norm_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/layer_norm_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.LayerNormTriton.Equivalence.forward_equiv",
           "VeriTile.Bench.Repairs.LayerNormTriton.Equivalence.grouped_equiv",
           "VeriTile.Bench.Repairs.LayerNormTriton.Equivalence.final_equiv"
@@ -2444,7 +2444,7 @@
         "bench/tritonbench_g/bmm_chunk_fwd/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.BmmChunkFwd.Correct.bmm_chunk_fwd_real"
         ],
-        "bench/tritonbench_g/bmm_chunk_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/bmm_chunk_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.BmmChunkFwd.FPEquiv.bmm_chunk_fwd_execution"
         ]
       }
@@ -2457,7 +2457,7 @@
         "bench/tritonbench_g/attention_llama/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.RealCorrectness.attention_kernel_grid"
         ],
-        "bench/tritonbench_g/attention_llama/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_llama/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.FPEquiv.attention_kernel_equiv"
         ]
       }
@@ -2511,7 +2511,7 @@
         "bench/tritonbench_g/attention_fwd_triton3/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton3ScalarCast.correct"
         ],
-        "bench/tritonbench_g/attention_fwd_triton3/FPEquiv.lean": [
+        "bench/tritonbench_g/attention_fwd_triton3/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttentionFwdTriton3ScalarCast.FPEquiv.key_mask_equiv"
         ]
       }
@@ -2524,7 +2524,7 @@
         "bench/tritonbench_g/int8_quantization/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.Int8Quantization.Specification.per_block_int8_real"
         ],
-        "bench/tritonbench_g/int8_quantization/FPEquiv.lean": [
+        "bench/tritonbench_g/int8_quantization/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.Int8Quantization.FPEquiv.bias_fold_equiv"
         ]
       }
@@ -2538,7 +2538,7 @@
           "VeriTile.Bench.Repairs.FusedRecurrentDelta.fused_recurrent_delta_forward_correctness",
           "VeriTile.Bench.Repairs.FusedRecurrentDelta.fused_recurrent_delta_backward_correctness"
         ],
-        "bench/tritonbench_g/fused_recurrent_delta/FPEquiv.lean": [
+        "bench/tritonbench_g/fused_recurrent_delta/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.FusedRecurrentDelta.FPEquiv.kernel_equivalent"
         ]
       }
@@ -2551,7 +2551,7 @@
         "bench/tritonbench_g/attn_fwd_causal/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttnFwdCausal.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/attn_fwd_causal/FPEquiv.lean": [
+        "bench/tritonbench_g/attn_fwd_causal/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttnFwdCausal.Equivalence.quotient_remainder_equiv"
         ]
       }
@@ -2564,7 +2564,7 @@
         "bench/tritonbench_g/attn_fwd_triton/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.AttnFwdTritonTileChecked.whole_real"
         ],
-        "bench/tritonbench_g/attn_fwd_triton/FPEquiv.lean": [
+        "bench/tritonbench_g/attn_fwd_triton/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.AttnFwdTritonTileChecked.Equivalence.quotient_remainder_equiv"
         ]
       }
@@ -2578,7 +2578,7 @@
           "VeriTile.Bench.Repairs.ChunkGlaFwd.Correct.producer_kernel_correctness",
           "VeriTile.Bench.Repairs.ChunkGlaFwd.Correct.consumer_kernel_correctness"
         ],
-        "bench/tritonbench_g/chunk_gla_fwd/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_gla_fwd/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkGlaFwd.FPEquiv.inter_equiv",
           "VeriTile.Bench.Repairs.ChunkGlaFwd.FPEquiv.intra_equiv",
           "VeriTile.Bench.Repairs.ChunkGlaFwd.FPEquiv.split_equiv",
@@ -2608,7 +2608,7 @@
         "bench/tritonbench_g/chunk_retention/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.ChunkRetention.Whole001.KernelOnly.source_correct"
         ],
-        "bench/tritonbench_g/chunk_retention/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_retention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkRetention.Whole001.KernelOnly.source_candidate_equivalence"
         ]
       }
@@ -2624,7 +2624,7 @@
           "VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelOnly.Correct.backward_correct",
           "VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelOnly.Correct.gradient_correct"
         ],
-        "bench/tritonbench_g/chunk_retention_ops/FPEquiv.lean": [
+        "bench/tritonbench_g/chunk_retention_ops/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelOnly.FPEquiv.source_candidate_equivalence"
         ]
       }
@@ -2652,7 +2652,7 @@
         "bench/tritonbench_g/mixed_sparse_attention/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.MixedSparseAttention.kernel_real"
         ],
-        "bench/tritonbench_g/mixed_sparse_attention/FPEquiv.lean": [
+        "bench/tritonbench_g/mixed_sparse_attention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.MixedSparseAttention.FPEquiv.fused_mask_equiv"
         ]
       }
@@ -2666,7 +2666,7 @@
           "VeriTile.Bench.Repairs.ParallelAttentionKernel.Correct.forward_grid_real",
           "VeriTile.Bench.Repairs.ParallelAttentionKernel.Correct.backward_grid_real"
         ],
-        "bench/tritonbench_g/parallel_attention/FPEquiv.lean": [
+        "bench/tritonbench_g/parallel_attention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ParallelAttentionKernel.FPEquiv.fused_score_equiv"
         ]
       }
@@ -2680,7 +2680,7 @@
           "VeriTile.Bench.Repairs.ParallelRetentionAttention.Correct.forward",
           "VeriTile.Bench.Repairs.ParallelRetentionAttention.Correct.backward"
         ],
-        "bench/tritonbench_g/parallel_retention_attention/FPEquiv.lean": [
+        "bench/tritonbench_g/parallel_retention_attention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.ParallelRetentionAttention.FPEquiv.forward_fused_equiv",
           "VeriTile.Bench.Repairs.ParallelRetentionAttention.FPEquiv.backward_fused_equiv"
         ]
@@ -2695,7 +2695,7 @@
           "VeriTile.Bench.Repairs.SoftmaxFlaggemsFiniteSeedV2.Correct.kernel_forward",
           "VeriTile.Bench.Repairs.SoftmaxFlaggemsFiniteSeedV2.Correct.kernel_backward"
         ],
-        "bench/tritonbench_g/softmax_flaggems/FPEquiv.lean": [
+        "bench/tritonbench_g/softmax_flaggems/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.SoftmaxFlaggemsFiniteSeedV2.FPEquiv.source_forward",
           "VeriTile.Bench.Repairs.SoftmaxFlaggemsFiniteSeedV2.FPEquiv.source_backward"
         ]
@@ -2710,7 +2710,7 @@
           "VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.Correct.kernel_real",
           "VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.Correct.pasted_kernel_real"
         ],
-        "bench/tritonbench_g/rms_matmul_rbe/FPEquiv.lean": [
+        "bench/tritonbench_g/rms_matmul_rbe/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.FPEquiv.rms_qkv_index_commuted_equiv",
           "VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain.FPEquiv.pasted_qkv_index_commuted_equiv"
         ]
@@ -2725,7 +2725,7 @@
           "VeriTile.Bench.Repairs.RmsRbeMatmulLaunchGuard.rms_rbe_matmul_grid_real",
           "VeriTile.Bench.Repairs.RmsRbeMatmul.RotaryCorrect.rotary_real"
         ],
-        "bench/tritonbench_g/rms_rbe_matmul/FPEquiv.lean": [
+        "bench/tritonbench_g/rms_rbe_matmul/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.RmsRbeMatmulLaunchGuard.FPEquiv.source_candidate_equivalence"
         ]
       }
@@ -2738,7 +2738,7 @@
         "bench/tritonbench_g/triton_attention/RealCorrect.lean": [
           "VeriTile.Bench.Repairs.TritonAttentionScalarABI.Correct.kernel_real"
         ],
-        "bench/tritonbench_g/triton_attention/FPEquiv.lean": [
+        "bench/tritonbench_g/triton_attention/Proofs/LegacyFPEquiv.lean": [
           "VeriTile.Bench.Repairs.TritonAttentionScalarABI.FPEquiv.grid_equiv"
         ]
       }

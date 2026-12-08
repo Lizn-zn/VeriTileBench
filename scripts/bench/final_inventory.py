@@ -23,22 +23,26 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.lean_import_scan import lean_code_mask
 from scripts.bench.library_source import library_root
-from scripts.bench.port_layout import REAL_ENTRY_NAMES, real_entry
+from scripts.bench.port_layout import REAL_ENTRY_NAMES, fp_proof_entry, open_fp_problem, real_entry
 from scripts.spec_sheet import split_decls, split_statement
 
 DIRECTORIES = ('bench/tritonbench_g', 'bench/examples',
-               'tests/lean', 'bench/bug_detection', 'bench/pretrain_kernels')
+               'tests/lean', 'bench/bug_detection', 'bench/pretrain_kernels', 'bench/support')
 LEDGER = 'validation/task_progress.json'
 CORPUS_PREFIXES = ('bench/tritonbench_g/', 'bench/examples/', 'tests/lean/')
 BENCH_SECTIONS = {'examples', 'bug_detection', 'pretrain_kernels', 'tritonbench_g'}
+# Shared proof support for the collections; it holds no tasks.
+BENCH_SUPPORT = 'support'
+OPEN_PROBLEM = re.compile(r'(?:in)?equivalenceProblem\w*')
 PUBLIC_GOAL_KINDS = {'specification', 'refutation'}
 
 
 def validate_layout(root, ledger):
     """Keep one selected repair per task and infrastructure outside bench."""
     entries = list((root / 'bench').iterdir())
-    if {p.name for p in entries} != BENCH_SECTIONS or not all(p.is_dir() for p in entries):
-        raise ValueError('bench must contain exactly the four benchmark collections')
+    names = {p.name for p in entries} - {BENCH_SUPPORT}
+    if names != BENCH_SECTIONS or not all(p.is_dir() for p in entries):
+        raise ValueError('bench must contain exactly the four benchmark collections (and optional support)')
     tasks = {row['task']: row['kernel_revision'] for row in ledger['tasks']}
     if len(tasks) != len(ledger['tasks']) or not tasks:
         raise ValueError('expected nonempty, unique selected task names')
@@ -146,6 +150,13 @@ def selected_tasks(root, ledger):
 
 def public_specifications(root, path):
     text = local(root, path).read_text()
+    if Path(path).name == 'FPEquiv.lean' and open_fp_problem(local(root, path)):
+        # A rounded-real statement: its public goals are the open problems.
+        declarations = [d for d in split_decls(text)
+                        if d['kind'] in {'def', 'abbrev'} and OPEN_PROBLEM.fullmatch(d['name'])]
+        if not declarations:
+            raise ValueError(path + ': no public equivalence problem')
+        return text, declarations
     declarations = [d for d in split_decls(text) if d['kind'] in PUBLIC_GOAL_KINDS]
     if not declarations and Path(path).name in (*REAL_ENTRY_NAMES, 'FPEquiv.lean'):
         raise ValueError(path + ': no public specification')
@@ -167,6 +178,8 @@ def required_refutations(root, cases=None):
         path, name = verdict.get('public_entry'), verdict.get('public_theorem')
         if path != case + '/FPEquiv.lean' or not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][\w'.]*", name):
             raise ValueError(case + ': invalid public refutation verdict')
+        # A rounded-real statement keeps the refuted earlier model in its legacy file.
+        path = fp_proof_entry(root / case).relative_to(root).as_posix()
         _, declarations = public_specifications(root, path)
         matches = [d for d in declarations if d['kind'] == 'refutation'
                    and d['name'] == name.rsplit('.', 1)[-1]]
@@ -235,7 +248,8 @@ def coverage(root=ROOT):
                     'port': task, 'file': path, 'line': text[:decl['start']].count('\n') + 1,
                     'declaration': decl['name'], 'python_file': row['source'],
                     'declaration_kind': decl['kind'],
-                    'polarity': 'negative' if decl['kind'] == 'refutation' else 'positive',
+                    'polarity': ('open' if decl['kind'] in {'def', 'abbrev'} else
+                                 'negative' if decl['kind'] == 'refutation' else 'positive'),
                     'python_functions': [], 'coverage_level': 'selected_contract',
                     'numeric_model': 'mathematical' if 'Spec.Real' in statement else 'explicit_fp_contract',
                     'scope': row['proof_scope'], 'statement': statement, 'references': [], 'io': [],

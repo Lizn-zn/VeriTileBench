@@ -1,91 +1,77 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Algorithm
 import bench.tritonbench_g.diag_ssm_triton.Proofs.FPInterface
+import bench.tritonbench_g.diag_ssm_triton.IO
 
-/-! Successful full-memory equivalence for the existing index-commuted
-candidates, on the same canonical typed DSL used by Correct. No floating
-operation is changed: FP32 real arithmetic and both complex64 components,
-conjugation signs, loops, branches, masks and stores are retained. The only
-rewrite is pid*block = block*pid on the discrete column index. Hence no
-floating numerical experiment or finite-operand premise is required. -/
-namespace VeriTile.Bench.Repairs.DiagSsmTriton.FPEquivalence
-open VeriTile VeriTile.Triton
+/-! Public rounded-real FP equivalence for one column-block program of the four diagonal-SSM
+kernels (forward and backward, real and complex) and their index-commuted candidates.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.DiagSsmTriton.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.TritonBenchG.DiagSsmTriton
-open FP.ProfiledMemory
 open scoped VeriTile.Spec
 noncomputable section
 set_option autoImplicit false
 
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
+/-- The forward or backward kernel, real or complex, with its layout. -/
+inductive Stage where
+  | forward (complex : Bool) (p : ForwardLayout)
+  | backward (complex : Bool) (p : BackwardLayout)
 
-def forwardOriginal (s x transition y : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.forwardTyped s x transition y length batch dim block, []⟩
+namespace IO.FP
+/-- The program's windows in the existing single-kernel IO of the selected kernel, stored in
+FP32 (complex values as two FP32 components). -/
+def io (s : Stage) (length pid : Nat) : ProgramIO Ext Ext :=
+  match s with
+  | .forward complex p =>
+      ofAlgorithmAt (ukernelWindows (Interface.forwardIO complex p length)) (axis0 pid)
+        (fun _ => .fp32) (fun _ => .fp32)
+  | .backward complex p =>
+      ofAlgorithmAt (ukernelWindows (Interface.backwardIO complex p length)) (axis0 pid)
+        (fun _ => .fp32) (fun _ => .fp32)
 
-def forwardCandidate (s x transition y : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.forwardIndexCommuted s x transition y length batch dim block, []⟩
+/-- No condition on the inputs. -/
+def admissible (s : Stage) (length pid : Nat) (_xs : (io s length pid).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- Both complete typed sources succeed and agree on every memory cell.
-The discrete index rewrite requires no numerical law or lane restriction. -/
-specification forward_equiv (s x transition y : RegionName) (length batch dim block : Nat) :
-    forwardOriginal s x transition y length batch dim block ≡[assumptions] forwardCandidate s x transition y length batch dim block := by
-  exact FPInterface.forward_equiv s x transition y length batch dim block
+section
+variable (s : Stage) (length pid : Nat)
 
-#print_fp_assumptions forward_equiv
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io s length pid) (IO.FP.admissible s length pid) where
+  launches := fun _ => match s with
+    | .forward complex p => [.at (if complex then
+        Kernels.complexForwardTyped p.s p.x p.y p.l length p.batch p.dim p.B
+      else Kernels.forwardTyped p.s p.x p.l p.y length p.batch p.dim p.B) pid]
+    | .backward complex p => [.at (if complex then
+        Kernels.complexBackwardTyped p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B
+      else Kernels.backwardTyped p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B) pid]
+  outputPrecision := ((IO.FP.io s length pid).outputs.map (·.dtype))
 
-def backwardOriginal (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.backwardTyped s transition y gs gx gl gy length batch dim block, []⟩
+/-- The candidate writes the column index as `block * pid`. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io s length pid) (IO.FP.admissible s length pid) where
+  launches := fun _ => match s with
+    | .forward complex p => [.at (if complex then
+        Kernels.complexForwardIndexCommuted p.s p.x p.y p.l length p.batch p.dim p.B
+      else Kernels.forwardIndexCommuted p.s p.x p.l p.y length p.batch p.dim p.B) pid]
+    | .backward complex p => [.at (if complex then
+        Kernels.complexBackwardIndexCommuted p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B
+      else Kernels.backwardIndexCommuted p.s p.l p.y p.gs p.gx p.gl p.gy length p.batch p.dim p.B) pid]
+  outputPrecision := ((IO.FP.io s length pid).outputs.map (·.dtype))
 
-def backwardCandidate (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.backwardIndexCommuted s transition y gs gx gl gy length batch dim block, []⟩
+abbrev Rules := RoundedKernelPair.Rules
 
-/-- Both complete typed sources succeed and agree on every memory cell.
-The discrete index rewrite requires no numerical law or lane restriction. -/
-specification backward_equiv (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) :
-    backwardOriginal s transition y gs gx gl gy length batch dim block ≡[assumptions] backwardCandidate s transition y gs gx gl gy length batch dim block := by
-  exact FPInterface.backward_equiv s transition y gs gx gl gy length batch dim block
+def equivalenceProblem (R : Rules) : Prop :=
+  original s length pid ≡[R] candidate s length pid
 
-#print_fp_assumptions backward_equiv
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem s length pid R
 
-def complexForwardOriginal (s x y transition : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.complexForwardTyped s x y transition length batch dim block, []⟩
-
-def complexForwardCandidate (s x y transition : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.complexForwardIndexCommuted s x y transition length batch dim block, []⟩
-
-/-- Both complete typed sources succeed and agree on every memory cell.
-The discrete index rewrite requires no numerical law or lane restriction. -/
-specification complexForward_equiv (s x y transition : RegionName) (length batch dim block : Nat) :
-    complexForwardOriginal s x y transition length batch dim block ≡[assumptions] complexForwardCandidate s x y transition length batch dim block := by
-  exact FPInterface.complexForward_equiv s x y transition length batch dim block
-
-#print_fp_assumptions complexForward_equiv
-
-def complexBackwardOriginal (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.complexBackwardTyped s transition y gs gx gl gy length batch dim block, []⟩
-
-def complexBackwardCandidate (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) : Program :=
-  ⟨Kernels.complexBackwardIndexCommuted s transition y gs gx gl gy length batch dim block, []⟩
-
-/-- Both complete typed sources succeed and agree on every memory cell.
-The discrete index rewrite requires no numerical law or lane restriction. -/
-specification complexBackward_equiv (s transition y gs gx gl gy : RegionName) (length batch dim block : Nat) :
-    complexBackwardOriginal s transition y gs gx gl gy length batch dim block ≡[assumptions] complexBackwardCandidate s transition y gs gx gl gy length batch dim block := by
-  exact FPInterface.complexBackward_equiv s transition y gs gx gl gy length batch dim block
-
-#print_fp_assumptions complexBackward_equiv
-
-#axiomsClean forward_equiv
-#stmtSurfaceSubset forward_equiv ⊆
-  [assumptions,forwardOriginal,forwardCandidate,Spec.Equiv,Program,instProgramSyntaxProgram,RegionName]
-#axiomsClean backward_equiv
-#stmtSurfaceSubset backward_equiv ⊆
-  [assumptions,backwardOriginal,backwardCandidate,Spec.Equiv,Program,instProgramSyntaxProgram,RegionName]
-#axiomsClean complexForward_equiv
-#stmtSurfaceSubset complexForward_equiv ⊆
-  [assumptions,complexForwardOriginal,complexForwardCandidate,Spec.Equiv,Program,instProgramSyntaxProgram,RegionName]
-#axiomsClean complexBackward_equiv
-#stmtSurfaceSubset complexBackward_equiv ⊆
-  [assumptions,complexBackwardOriginal,complexBackwardCandidate,Spec.Equiv,Program,instProgramSyntaxProgram,RegionName]
-
-#guard_msgs (drop info) in
-#auditModuleAxioms
 end
-end VeriTile.Bench.Repairs.DiagSsmTriton.FPEquivalence
+
+end
+end VeriTile.Bench.Repairs.DiagSsmTriton.RoundedFP

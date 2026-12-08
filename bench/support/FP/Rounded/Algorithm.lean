@@ -81,6 +81,28 @@ def ctx (vals : ChannelValues Ext (List.ofFn (input m n ifd))) (p : Fin n) : m.C
 
 end Algorithm
 
+/-- The typed windows of a single-source `UKernelIO`; its kernel is dropped. -/
+def ukernelWindows (u : UKernelIO) : AlgorithmMemoryIO where
+  nIn := u.nIn
+  nOut := u.nOut
+  nScr := u.nScr
+  bufs := u.bufs
+  ity := u.ity
+  iarity := u.iarity
+  ibuf := u.ibuf
+  oty := u.oty
+  oarity := u.oarity
+  obuf := u.obuf
+  obuf_mem := u.obuf_mem
+  sarity := u.sarity
+  sbuf := u.sbuf
+  iwin := u.iwin
+  imask := u.imask
+  owin := u.owin
+  omask := u.omask
+  swin := u.swin
+  smask := u.smask
+
 open Algorithm in
 /-- The windows of `n` programs of `m`; program `p` has program ids `pid p`. -/
 def ofAlgorithm (m : AlgorithmMemoryIO) (n : Nat) (pid : Fin n → Nat → Nat)

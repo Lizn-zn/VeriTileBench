@@ -51221,7 +51221,7 @@
     "bench/bug_detection/RoundedKernelPair.lean": "d0917e311d2f2df363eed1ee815a74186cc2befe304667bb9e5c4b6de42cc869",
     "bench/bug_detection/RoundedStrictBridge.lean": "7972fd7dceac261570a7157c08e6ac3e61bbdbf7afbc5c12ada2f86a1b026a3d",
     "bench/bug_detection/Validation.lean": "9da69a360b9c1f9df2ecab7c469231af4463f6422edf8b19747b8d5a00a2cf3e",
-    "bench/bug_detection/check.py": "52fae3bb322e81cdb43468226cf705d8b869d7920ccf7a21ac65c29f04ac4515",
+    "bench/bug_detection/check.py": "04ef5ece3aa4a0cc4e6237d312e5eac5e29290e83f272f67f7032fa92fb26eb8",
     "bench/bug_detection/evidence/MmaAddZeroReceipt.lean": "fada82dd0d8c32886364138b871a3e3d8b5ebe9885e6ef52c40188294afcc351",
     "bench/bug_detection/manifest.json": "e1601e0f742a9ae284e44351c8380df7d5ae92178cf829e4a7400102bf75506f",
     "bench/bug_detection/tasks/attention__scale3/Contract.lean": "ee3b18ee737c722ba3d4ab44e10d66ba210afeaff3ca41a05226ad5e368e6cb2",

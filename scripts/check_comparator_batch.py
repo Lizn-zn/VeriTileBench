@@ -205,10 +205,37 @@ def require_sources(state, judge, files, task=None):
         raise ValueError('Comparator binary changed during batch audit')
 
 
+IMPORT = re.compile(r'^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.«»]+)', re.M)
+CORE_PREFIXES = {'Init', 'Std', 'Lean', 'Lake'}
+
+
+def prebuild_imports(judge, targets, timeout=DEFAULT_TIMEOUT, heartbeat=30, chunk=200):
+    """Build the audited files' imports in one Lake process before the parallel waves.
+
+    Concurrent `lake build` runs in one workspace race on shared .olean files
+    ("no such file or directory" while another run rewrites it). Each wave then
+    only compiles its own inventory module. A failure here is not decisive: the
+    per-file builds rerun and report the precise error for their own file."""
+    sources = [judge / Path(*target['module'].split('.')).with_suffix('.lean') for target in targets]
+    modules = sorted({name for source in sources if source.is_file()
+                      for name in IMPORT.findall(source.read_text())
+                      if name.split('.')[0] not in CORE_PREFIXES})
+    logs = Path(targets[0]['logs']).parent
+    for start in range(0, len(modules), chunk):
+        result, _ = run_logged(['lake', 'build', *modules[start:start+chunk]], cwd=judge,
+                               log=logs / f'prebuild-{start // chunk}.log', source='audit-selection',
+                               stage='audit-prebuild', timeout=timeout, heartbeat=heartbeat)
+        progress('prebuild', source='audit-selection', stage='audit-prebuild',
+                 completed=min(start+chunk, len(modules)), total=len(modules),
+                 returncode=result.returncode)
+
+
 def build_inventories(judge, targets, batch_size=2, timeout=DEFAULT_TIMEOUT, heartbeat=30):
     """Bound parallel audit compilers; each file owns its trace and deadline."""
     if batch_size < 1:
         raise ValueError('Audit batch size must be positive')
+    if batch_size > 1 and len(targets) > 1:
+        prebuild_imports(judge, targets, timeout, heartbeat)
     inventories = []
     cancel = threading.Event()
     with ThreadPoolExecutor(max_workers=batch_size) as workers:

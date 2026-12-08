@@ -98,7 +98,8 @@ def compile_all(lean, output, jobs, library_path, paths, ids, joint, resume):
                 stamp = target.with_suffix('.sha256')
                 digest = sha256(source)
                 if module in dirty:
-                    proc = subprocess.run([lean, '--root=' + str(ROOT), '-o', str(target), str(source)],
+                    # Some rounded kernel checks recurse past Lean's default thread stack.
+                    proc = subprocess.run([lean, '--tstack=4000000', '--root=' + str(ROOT), '-o', str(target), str(source)],
                                           cwd=ROOT, env=env, text=True, capture_output=True)
                     if proc.returncode:
                         raise RuntimeError(module + '\n' + proc.stdout + proc.stderr)

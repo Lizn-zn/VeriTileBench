@@ -140,6 +140,27 @@ class AuditWaveTests(unittest.TestCase):
         self.assertEqual(run.call_count, 5)
         self.assertTrue(all(call.args[2:4] == (12, 1) for call in run.call_args_list))
 
+    def test_shared_imports_are_built_once_before_parallel_waves(self):
+        source = self.root / 'VeriTileComparator'
+        source.mkdir()
+        (source / 'Case0.lean').write_text('import Lean\nimport bench.x.A\n-- import bench.x.Hidden\n')
+        (source / 'Case1.lean').write_text('public import bench.x.A\nimport Mathlib.Tactic\nimport Init.Data\n')
+        order = []
+
+        def run_logged(command, **kwargs):
+            order.append(('prebuild', command))
+            return SimpleNamespace(returncode=0), 0
+
+        def inventory(judge, target, timeout, heartbeat, cancel):
+            order.append(('file', target['module']))
+            return json.loads(target['metadata'].read_text())
+        with patch('check_comparator_batch.run_logged', side_effect=run_logged), \
+                patch('check_comparator_batch.build_inventory', side_effect=inventory):
+            build_inventories(self.root, self.targets, 2)
+        self.assertEqual(order[0], ('prebuild', ['lake', 'build', 'Mathlib.Tactic', 'bench.x.A']))
+        self.assertEqual(sum(kind == 'prebuild' for kind, _ in order), 1)
+        self.assertEqual([kind for kind, _ in order[1:]], ['file'] * 5)
+
     def test_a_failed_file_stops_future_waves(self):
         with patch('check_comparator_batch.build_inventory', side_effect=ValueError('failed file')) as run:
             with self.assertRaisesRegex(ValueError, 'failed file'):

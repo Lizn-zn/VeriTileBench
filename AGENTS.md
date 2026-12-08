@@ -83,7 +83,7 @@
 - 每个公开 `≡[R]` 定理配一条非空真见证（可满足的 M、D 和合法输入），放在 `Proofs/`。M 使用真实舍入的后端。没有见证的定理不记为完成。
 - 验收时做替换测试：把候选换成任意 kernel 后目标仍可证，即为空真，不能记为完成，即使编译通过且 `#axiomsClean`。
 - 状态分两句记录：“规则 R 下可改写”与“完整 IEEE FP32 上逐位相等”。已有逐位反例不影响前者；benign 标签只指前者。
-- 先例：`ben_chunked_reduction` 起初合取了全域模型存在性，目标恒为假；去掉后域仍固定在完整 FP32，目标对任意两个程序都成立。两种写法都不反映这对程序的信息。`ScalarRuleDomain.Models` 的其他使用处（`ben_embedding_onehot`、`ben_grouped_moe`、`moe_router_bf16`、`AdmittedKernelPair.lean`）待逐一核对。
+- 先例：`ben_chunked_reduction` 起初合取了全域模型存在性，目标恒为假；去掉后域仍固定在完整 FP32，目标对任意两个程序都成立。两种写法都不反映这对程序的信息。该题的 FP 证明层和 `ScalarRuleDomain.Models` 尚在 FP 程序对审查分支上，未进入 main；同一固定域的其他使用处（`ben_embedding_onehot`、`ben_grouped_moe`、`moe_router_bf16`、`AdmittedKernelPair.lean`）随该分支逐一核对。
 
 ## FP 规则的证据分类与数值放宽
 

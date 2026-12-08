@@ -51213,7 +51213,7 @@
     }
   },
   "source_sha256": {
-    "AGENTS.md": "690c4d2612488f9d3f4298f8c62ce3dc93e380d41980b7a2988c11a67899a928",
+    "AGENTS.md": "81fa08e1e1b02788569a61b961470d3bfdafcbf4c7c9c37df216db3fc7bb6d93",
     "VeriTile/Triton/Float/GuardedProgramIO.lean": "d49d97865627028acef594b848a4627e83e139849ce8f882c8901d75e11d6046",
     "VeriTile/Triton/Memory/LogicalScheduledKernelIO.lean": "63fc2fd56a16d72f476294a9bd175483cc1d188e5760f18d0c40ba59d9764e2b",
     "bench/bug_detection/All.lean": "928ad7245f9c76d12dc3726f3bca78d07617389211947c92b987c8bd609049d3",
@@ -54553,7 +54553,7 @@
     "bench/support/FP/SiluExpansion.lean": "ccf7faf3709537e4100ad6607d2a640e7d4abe7f5f0cfd7e4b40c20b2374e4d0",
     "bench/support/FP/SingleLaunch.lean": "b4b6294f108e1d93b6042377f62274071bd0e833013e8594dd9f38c86fe10e0f",
     "documents/bench/MAIN_THEOREM_CONVENTIONS.md": "9dc259248e787fc23d3b496b716d152a0ff1557845bd61e9f2bee53a057994ea",
-    "lakefile.toml": "17f5b416363ef2cde0842e7c8dfb5161b909e396e28cad5f14fc407d7c31b88c",
+    "lakefile.toml": "83d8103e36db1103e3fdee1ddc3741cd18005997aea9a47556e32088fa349c3f",
     "scripts/bench/check_imported_kernel_review.py": "90c413be3e41a914d0fd16fc6b1f36990f938e14e37ef7c35ebcf2c083959fb0",
     "tests/lean/FPGuardedProgramIO.lean": "0fdd3d571fbb4343cf7340232e862484535e900d62005684d1db51d641553fc3"
   },
@@ -54865,6 +54865,24 @@
     "scope": "Proof-helper files under Proofs/FP only, realigned with the where-literal lowering of VeriInfra-Lab/VeriTile#68 (a -10000.0 fill typed bf16 reads back as -9984; bf16-typed -inf and 0 literals). No Kernels.lean, Contract.lean, Correct.lean, FPEquiv.lean or task.json changed; recorded task facts and probes are unchanged.",
     "collection_build": "PASS (lake build BugDetection PretrainKernels TritonBenchGFinal, exit 0)",
     "semantic_certification": "NOT_ESTABLISHED",
+    "proof_or_source_binding_status_changes": false
+  },
+  "nanogpt_track1_packaging_revalidation": {
+    "date": "2026-11-23",
+    "reviewed_inputs_changed": [
+      "lakefile.toml"
+    ],
+    "basis": "Lake adds an independent NanoGPTTrack1 target. The existing libraries and dependency pin are unchanged. The checker recomputed the recorded structural facts and counterexample probes.",
+    "semantic_certification": "NOT_ESTABLISHED",
+    "proof_or_source_binding_status_changes": false
+  },
+  "fp_equivalence_quantifier_rule": {
+    "date": "2026-11-27",
+    "changed_inputs": [
+      "AGENTS.md"
+    ],
+    "previous_instruction_sha256": "b74592e8377c2e6c3e7a825b71f163860fc48ad498aed53b625dc78703d12794",
+    "scope": "Instruction clarification only: the numerical judgement behind a public FP equivalence quantifies over both the model and the rule domain, carries no model-existence conjunct, and needs a separate non-vacuity witness and a candidate-substitution check before it is recorded as complete. The 334 deferred tasks, semantic dependencies and all pending classifications are unchanged.",
     "proof_or_source_binding_status_changes": false
   },
   "bench_reorganization_refresh": {

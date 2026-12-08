@@ -12,11 +12,11 @@ class LogSumExpFPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         result = subprocess.run(
-            ['lake', 'build', 'bench.examples.StableLogSumExp.FPEquiv',
+            ['lake', 'build', 'bench.examples.StableLogSumExp.Proofs.LegacyFPEquiv',
              'bench.examples.StableLogSumExp.RealCorrect',
              'bench.examples.StableLogSumExp.Proofs.Unconditional',
              'VeriTile.Meta.StatementAudit',
-             'bench.examples.LogExp.RealCorrect', 'bench.examples.LogExp.FPEquiv',
+             'bench.examples.LogExp.RealCorrect', 'bench.examples.LogExp.Proofs.LegacyFPEquiv',
              'VeriTile.Triton.Float.LogExpCounterexample'],
             cwd=ROOT, text=True, capture_output=True, timeout=300)
         if result.returncode:
@@ -117,7 +117,7 @@ example : (requirements "x" 1 FP.Equational.seededSchedules).Holds
 
     def test_log_exp_prints_only_its_elimination_rule(self):
         output = self.check_lean('''
-import bench.examples.LogExp.FPEquiv
+import bench.examples.LogExp.Proofs.LegacyFPEquiv
 #print_fp_assumptions VeriTile.Bench.Examples.LogExp.FPEquiv.log_exp_equiv
 ''')
         self.assertEqual(output, 'FP assumptions used by log_exp_equiv:\n'
@@ -125,7 +125,7 @@ import bench.examples.LogExp.FPEquiv
 
     def test_completed_logsumexp_lists_only_used_atoms(self):
         output = self.check_lean("""
-import bench.examples.StableLogSumExp.FPEquiv
+import bench.examples.StableLogSumExp.Proofs.LegacyFPEquiv
 #print_fp_assumptions VeriTile.Bench.Examples.StableLogSumExpFPEquiv.logsumexp_equiv
 """)
         self.assertEqual(output.splitlines()[0], 'FP assumptions used by logsumexp_equiv:')
@@ -141,7 +141,7 @@ import bench.examples.StableLogSumExp.FPEquiv
 
     def test_opaque_conditional_certificate_is_not_reported_as_proved(self):
         output = self.check_lean("""
-import bench.examples.StableLogSumExp.FPEquiv
+import bench.examples.StableLogSumExp.Proofs.LegacyFPEquiv
 open VeriTile Triton Bench.Examples.StableLogSumExpFPContract
 open scoped VeriTile.Spec
 specification opaque_candidate
@@ -156,7 +156,7 @@ specification opaque_candidate
     def test_log_exp_shared_sources_and_independent_proofs(self):
         self.check_lean('''
 import bench.examples.LogExp.RealCorrect
-import bench.examples.LogExp.FPEquiv
+import bench.examples.LogExp.Proofs.LegacyFPEquiv
 open VeriTile Triton Bench.Examples.LogExp
 example (x y : RegionName) (B : Nat) :
     (Correct.originalIO x y B).kernel = (FPEquiv.originalIO x y B).io.kernel := rfl

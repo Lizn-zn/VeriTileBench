@@ -40,7 +40,7 @@ class FPSupplementalTests(unittest.TestCase):
 
     def test_an_opaque_guarded_equivalence_is_not_an_atomic_certificate(self):
         result = self.lean('''
-import bench.examples.SoftmaxReciprocal.FPEquiv
+import bench.examples.SoftmaxReciprocal.Proofs.LegacyFPEquiv
 open VeriTile Triton
 open VeriTile.Bench.Examples.SoftmaxReciprocal.Kernels
 open VeriTile.Bench.Examples.SoftmaxReciprocalFPEquiv

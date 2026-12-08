@@ -1,4 +1,7 @@
 import bench.tritonbench_g.attention_fwd_triton1.Proofs.Pair
+import bench.tritonbench_g.attention_fwd_triton1.Proofs.Transport
+import bench.tritonbench_g.attention_fwd_triton1.Proofs.RealOutput
+import VeriTile.Triton.Float.ScalarOps
 
 namespace VeriTile.Bench.Repairs.AttentionFwdTriton1TileChecked.FPEquiv
 open VeriTile.Triton FP.Structural

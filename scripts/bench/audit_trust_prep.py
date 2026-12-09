@@ -216,7 +216,6 @@ run_cmd do
   -- Each module's own constant table is exactly what `getModuleIdxFor?`
   -- attributes to it; reading those tables avoids scanning all of Mathlib.
   let moduleConstants := fun (idx : ModuleIdx) => env.header.moduleData[idx.toNat]!.constNames
-  let inTarget := fun (name : Name) => env.getModuleIdxFor? name == some targetIdx
   let suffixes := #["_compute_correct", "_correct", "_output_summary_general", "_output_summary"]
   let mut headlines : Array Name := #[]
   for name in moduleConstants targetIdx do

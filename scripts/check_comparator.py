@@ -162,6 +162,8 @@ def compiled_module(judge, relative, text):
     if re.search(r'^\s*module\s*$', lean_code_mask(text), re.M):
         return None
     module = relative[:-len('.lean')].replace('/', '.')
+    if not all(re.fullmatch(r"[^\W\d][\w']*", part) for part in module.split('.')):
+        return None
     config = tomllib.loads((judge / 'lakefile.toml').read_text())
     for library in config.get('lean_lib', []):
         for glob in library.get('globs', []):

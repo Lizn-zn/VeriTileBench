@@ -207,6 +207,9 @@ class AuditWaveTests(unittest.TestCase):
         self.assertEqual(compiled_module(self.root, 'tests/lean/One.lean', ''), 'tests.lean.One')
         self.assertIsNone(compiled_module(self.root, 'tests/lean/Two.lean', ''))
         self.assertIsNone(compiled_module(self.root, 'bench/tritonbench_g.lean', ''))
+        self.assertIsNone(compiled_module(self.root, 'bench/tritonbench_g/_audit-x/A.lean', ''))
+        self.assertEqual(compiled_module(self.root, 'bench/tritonbench_g/_audit_x/A.lean', ''),
+                         'bench.tritonbench_g._audit_x.A')
         self.assertIsNone(compiled_module(self.root, 'bench/tritonbench_g/a/C.lean',
                                           'module\n\npublic import Init\n'))
 

@@ -1,5 +1,4 @@
-import bench.tritonbench_g.token_softmax_llama.FPEquiv
-import bench.tritonbench_g.token_softmax_llama.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.token_softmax_llama.Proofs.ConditionalRounded
+import bench.tritonbench_g.token_softmax_llama.Proofs.RoundedEmptyAxis
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The older proof is imported by the conditional results. The public unrestricted problem remains OPEN: a legal width-zero launch can fail, and the old separate-region hypothesis is not in the public contract. See OPEN.md. -/

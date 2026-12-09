@@ -2,6 +2,7 @@ import bench.tritonbench_g.int_scaled_matmul.Proofs.RoundedUnscaledExecution
 import bench.support.FP.Rounded.LaunchPermutation
 import bench.support.FP.Rounded.Roundings
 import bench.tritonbench_g.int_scaled_matmul.Proofs.RoundedScaledRange
+import bench.tritonbench_g.int_scaled_matmul.Proofs.RoundedScaledFailure
 
 
 /-! Complete unscaled grouped grid in the original public rounded semantics. The scaled subproblem is still OPEN, as explained in OPEN.md. -/

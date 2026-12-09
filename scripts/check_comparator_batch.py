@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from check_comparator import ROOT, build_inventory, prepare, prepare_target, replay_target
-from audit_process import DEFAULT_TIMEOUT, positive_seconds, progress, run_logged, service_unit
+from audit_process import DEFAULT_TIMEOUT, AuditTimeout, positive_seconds, progress, run_logged, service_unit
 from comparator_common import comparator_command, write_config
 from scripts.bench.audit_source import lean_code_mask
 
@@ -205,8 +205,37 @@ def require_sources(state, judge, files, task=None):
         raise ValueError('Comparator binary changed during batch audit')
 
 
-IMPORT = re.compile(r'^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.«»]+)', re.M)
+IMPORT = re.compile(r'(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.«»]+)\s*(?:--.*)?')
 CORE_PREFIXES = {'Init', 'Std', 'Lean', 'Lake'}
+
+
+def header_imports(text):
+    """Modules named by the file header: imports may only follow comments,
+    `module` and `prelude`, so scanning stops at the first other line and never
+    reads `import` out of a docstring or comment."""
+    found, depth = [], 0
+    for line in text.splitlines():
+        line = line.strip()
+        while line:
+            if depth:
+                close, open_ = line.find('-/'), line.find('/-')
+                if close < 0 and open_ < 0:
+                    line = ''
+                elif open_ >= 0 and (close < 0 or open_ < close):
+                    depth, line = depth + 1, line[open_+2:].strip()
+                else:
+                    depth, line = depth - 1, line[close+2:].strip()
+            elif line.startswith('/-'):
+                depth, line = 1, line[2:].strip()
+            else:
+                break
+        if depth or not line or line.startswith('--') or line in ('module', 'prelude'):
+            continue
+        match = IMPORT.fullmatch(line)
+        if not match:
+            break
+        found.append(match.group(1))
+    return found
 
 
 def prebuild_imports(judge, targets, timeout=DEFAULT_TIMEOUT, heartbeat=30, chunk=200):
@@ -214,20 +243,25 @@ def prebuild_imports(judge, targets, timeout=DEFAULT_TIMEOUT, heartbeat=30, chun
 
     Concurrent `lake build` runs in one workspace race on shared .olean files
     ("no such file or directory" while another run rewrites it). Each wave then
-    only compiles its own inventory module. A failure here is not decisive: the
-    per-file builds rerun and report the precise error for their own file."""
+    only compiles its own inventory module. A failure or timeout here is not
+    decisive: Lake keeps what it finished, and the per-file builds rerun and
+    report the precise error for their own file."""
     sources = [judge / Path(*target['module'].split('.')).with_suffix('.lean') for target in targets]
     modules = sorted({name for source in sources if source.is_file()
-                      for name in IMPORT.findall(source.read_text())
+                      for name in header_imports(source.read_text())
                       if name.split('.')[0] not in CORE_PREFIXES})
     logs = Path(targets[0]['logs']).parent
     for start in range(0, len(modules), chunk):
-        result, _ = run_logged(['lake', 'build', *modules[start:start+chunk]], cwd=judge,
-                               log=logs / f'prebuild-{start // chunk}.log', source='audit-selection',
-                               stage='audit-prebuild', timeout=timeout, heartbeat=heartbeat)
+        try:
+            result, _ = run_logged(['lake', 'build', *modules[start:start+chunk]], cwd=judge,
+                                   log=logs / f'prebuild-{start // chunk}.log', source='audit-selection',
+                                   stage='audit-prebuild', timeout=timeout, heartbeat=heartbeat)
+            returncode = result.returncode
+        except AuditTimeout:
+            returncode = 'timeout'
         progress('prebuild', source='audit-selection', stage='audit-prebuild',
                  completed=min(start+chunk, len(modules)), total=len(modules),
-                 returncode=result.returncode)
+                 returncode=returncode)
 
 
 def build_inventories(judge, targets, batch_size=2, timeout=DEFAULT_TIMEOUT, heartbeat=30):
@@ -235,7 +269,10 @@ def build_inventories(judge, targets, batch_size=2, timeout=DEFAULT_TIMEOUT, hea
     if batch_size < 1:
         raise ValueError('Audit batch size must be positive')
     if batch_size > 1 and len(targets) > 1:
-        prebuild_imports(judge, targets, timeout, heartbeat)
+        # One Lake process now does the dependency work the waves would have
+        # shared, so it gets their combined budget rather than one file's.
+        waves = -(-len(targets) // batch_size)
+        prebuild_imports(judge, targets, timeout * waves, heartbeat)
     inventories = []
     cancel = threading.Event()
     with ThreadPoolExecutor(max_workers=batch_size) as workers:

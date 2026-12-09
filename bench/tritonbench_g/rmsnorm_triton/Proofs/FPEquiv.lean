@@ -1,5 +1,5 @@
-import bench.tritonbench_g.rmsnorm_triton.FPEquiv
-import bench.tritonbench_g.rmsnorm_triton.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.rmsnorm_triton.Proofs.RoundedBindingGap
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The full registered pair remains OPEN: the exact public input cell binding
+and the actual FP32 load use different cell tags. The exact per-order source
+identity and the binding obstruction are retained as verified private helpers. -/

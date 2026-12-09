@@ -1,29 +1,53 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Algorithm
 import bench.tritonbench_g.dequantize_rowwise.Proofs.FPExecution
-import VeriTile.Triton.Float.ProfiledMemory
+import bench.tritonbench_g.dequantize_rowwise.IO
 
-/-! The only transformation commutes the exact integer row-start product.
-INT8 loads, FP32 multiplication order, scalar precision and FP16 conversion
-are unchanged. Both executions succeed and their complete typed memories
-agree. No finite-operand restriction or numerical experiment is needed. -/
-namespace VeriTile.Bench.Repairs.DequantizeRowwise.FPEquivalence
-open VeriTile VeriTile.Triton FP.ProfiledMemory
+/-! Public rounded-real FP equivalence for one row program of the row-wise dequantization
+kernel and its index-commuted candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.DequantizeRowwise.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
-/-- Selected INT8/FP32/FP16 source with the production reciprocal and ports. -/
-def selectedOriginal (p : Parameters) : Program := ⟨kernel p, []⟩
-/-- The same typed source with only the integer row-base product commuted. -/
-def selectedCandidate (p : Parameters) : Program := ⟨indexCommutedKernel p, []⟩
+namespace IO.FP
+/-- The program's masked INT8 row, its FP32 row scale and its masked FP16 output row (the
+existing single-kernel IO). -/
+def io (p : Parameters) (pid : Nat) : ProgramIO Ext Ext :=
+  ofAlgorithmAt (ukernelWindows (dequantizeIO p).toU) (axis0 pid) (fun _ => .fp32) (fun _ => .fp16)
 
-/-- The wrapper's actual fixed reciprocal, ports and row geometry. -/
-specification selected_equivalent (p : Parameters) :
-    selectedOriginal p ≡[assumptions] selectedCandidate p :=
-  FPExecution.equivalence xRegion scaleRegion outRegion (1 / 127)
-    (p.rows * p.cols) p.cols p.width
+/-- No condition on the inputs. -/
+def admissible (p : Parameters) (pid : Nat) (_xs : (io p pid).Inputs) : Prop :=
+  True
+end IO.FP
 
-#print_fp_assumptions selected_equivalent
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (p : Parameters) (pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p pid) (IO.FP.admissible p pid) where
+  launches := fun _ => [.at (kernel p) pid]
+  outputPrecision := ((IO.FP.io p pid).outputs.map (·.dtype))
+
+/-- The candidate commutes an integer index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p pid) (IO.FP.admissible p pid) where
+  launches := fun _ => [.at (indexCommutedKernel p) pid]
+  outputPrecision := ((IO.FP.io p pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p pid ≡[R] candidate p pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p pid R
+
 end
-end VeriTile.Bench.Repairs.DequantizeRowwise.FPEquivalence
+
+end
+end VeriTile.Bench.Repairs.DequantizeRowwise.RoundedFP

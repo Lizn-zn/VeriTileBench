@@ -1,42 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.FusedLayerNorm.IO
-import bench.examples.FusedLayerNorm.Contract
-import bench.examples.FusedLayerNorm.Proofs.FP
-import VeriTile.Triton.Float.CountConversionLaws
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
+import bench.examples.FusedLayerNorm.Kernels
 
-/- Original online-statistics versus two-pass LayerNorm. The shared affine
-suffix retains its sqrt, epsilon, gamma/beta and bf16 cast. The proof combines
-strictly certified scalar and bounded count rules with admitted arithmetic
-relaxations. Empty output rows remain covered because both sources preserve
-every memory cell at N = 0. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.FusedLayerNormFPEquiv
-open VeriTile Triton FP.Structural FP.CountConversion
-open _root_.VeriTile.Triton.FP.Equational (ReductionPlan)
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.FusedLayerNorm.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Examples.FusedLayerNorm.Kernels
 open scoped VeriTile.Spec
+noncomputable section
 
-def twopass (x g b y : RegionName) (N stride : Nat) (ε : ℝ) (empty : ReductionPlan 0) :
-    FP.Kernel₃ where
-  io := twopassIO x g b y N stride ε
-  profile := FP.fp32
-  domain := requirements x N stride empty
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (N stride : Nat) (ε : ℝ) : ProgramIO α α where
+  inputs := [⟨.real, [N], "x"⟩, ⟨.real, [N], "gamma"⟩, ⟨.real, [N], "beta"⟩]
+  outputs := [⟨.bf16, [N], "y"⟩]
+  scratch := []
+  buffers := ["x", "gamma", "beta", "y"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def fused (x g b y : RegionName) (N stride : Nat) (ε : ℝ) (empty : ReductionPlan 0) :
-    FP.Kernel₃ :=
-  { twopass x g b y N stride ε empty with io := fusedIO x g b y N stride ε }
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (N stride : Nat) (ε : ℝ) (_vals : (io α N stride ε).Inputs) : Prop :=
+  0 < N
+end IO.FP
 
-specification layernorm_equiv (N stride : Nat) (hBound : N ≤ limit) (ε : ℝ)
-    (empty : ReductionPlan 0) (R : Rules) :
-    fused "x" "gamma" "beta" "y" N stride ε empty ≡[R]
-      twopass "x" "gamma" "beta" "y" N stride ε empty := by
-  apply Spec.FloatingPoint.ofNumerical
-    (lhs := fused "x" "gamma" "beta" "y" N stride ε empty)
-    (rhs := twopass "x" "gamma" "beta" "y" N stride ε empty)
-    (structural := fun _ _ => False) rfl rfl
-  exact LayerNormFPContract.equivalent N stride hBound ε empty R
+section
+variable (N stride : Nat) (ε : ℝ)
 
-#print_fp_assumptions layernorm_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
-end VeriTile.Bench.Examples.FusedLayerNormFPEquiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext N stride ε) (IO.FP.admissible N stride ε) where
+  launches := fun _ => [.single (twoPassLayerNormKernel "x" "gamma" "beta" "y" N stride ε)]
+  outputPrecision := [.bf16]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext N stride ε) (IO.FP.admissible N stride ε) where
+  launches := fun _ => [.single (fusedLayerNormKernel "x" "gamma" "beta" "y" N stride ε)]
+  outputPrecision := [.bf16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original N stride ε ≡[R] candidate N stride ε
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem N stride ε R
+end
+
+end
+end VeriTile.Bench.Examples.FusedLayerNorm.RoundedFP

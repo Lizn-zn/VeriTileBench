@@ -1,20 +1,58 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.fused_recurrent_delta.Proofs.IOPair
-namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.FPEquiv
-open VeriTile.Triton FP.Structural KernelProgram IOPair
+
+/-! Public rounded-real FP equivalence for one program of the fused recurrent
+delta-rule forward or backward kernel and its optimized candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.FusedRecurrentDelta.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelProgram
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Complete actual runtime program pair, for both stages. Forward removes
-the zero key-grid output-address term; backward transparently reuses source.
-All native words and the original scalar/vector beta layouts are retained. -/
-specification kernel_equivalent (isa : KernelNativeCarrier.Instructions)
-    (routing : KernelNativeCarrier.Routing) (scale : KernelNativeCarrier.Word)
-    (kind : Kind) (s : Shape) (f : Flags) (bh iv : Nat) :
-    original isa routing scale kind s f bh iv ≡[[]] candidate isa routing scale kind s f bh iv := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact IOPair.complete (KernelNativeCarrier.algebra isa routing scale) kind s f KernelNativeCarrier.scaleSlot bh iv
+/-- The selected source with its runtime scale, for program `(bh, iv)`. -/
+def launch (kind : KernelProgram.Kind) (optimized : Bool) (s : Shape) (f : Flags) (scale : ℝ)
+    (bh iv : Nat) : KernelLaunch :=
+  .ofInvocations (RuntimeIO.source kind optimized s f)
+    [RuntimeIO.invocation Exact.back kind optimized s f scale bh iv]
 
-#axiomsClean kernel_equivalent
-#print_fp_assumptions kernel_equivalent
+namespace IO.FP
+/-- The inputs and outputs of the selected kernel for program `(bh, iv)`. -/
+def io (kind : KernelProgram.Kind) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat) : ProgramIO Ext Ext :=
+  windows (RuntimeIO.io Exact.back kind Bool.false s f scale bh iv)
+
+/-- No condition beyond the call. -/
+def admissible (kind : KernelProgram.Kind) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat) (_xs : (io kind s f scale bh iv).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (kind : KernelProgram.Kind) (s : Shape) (f : Flags) (scale : ℝ) (bh iv : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io kind s f scale bh iv) (IO.FP.admissible kind s f scale bh iv) where
+  launches := fun _ => [launch kind Bool.false s f scale bh iv]
+  outputPrecision := ((IO.FP.io kind s f scale bh iv).outputs.map (·.dtype))
+
+/-- The optimized candidate drops the zero key-grid output-address term. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io kind s f scale bh iv) (IO.FP.admissible kind s f scale bh iv) where
+  launches := fun _ => [launch kind Bool.true s f scale bh iv]
+  outputPrecision := ((IO.FP.io kind s f scale bh iv).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original kind s f scale bh iv ≡[R] candidate kind s f scale bh iv
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem kind s f scale bh iv R
+
 end
-end VeriTile.Bench.Repairs.FusedRecurrentDelta.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.FusedRecurrentDelta.RoundedFP

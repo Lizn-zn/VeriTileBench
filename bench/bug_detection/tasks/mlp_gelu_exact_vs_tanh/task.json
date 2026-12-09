@@ -15,8 +15,7 @@
     "validation": "tasks/mlp_gelu_exact_vs_tanh/Misc/Validation.lean",
     "correctness_goal": "correctnessProblem",
     "equivalence_goal": "equivalenceProblem",
-    "inequivalence_goal": "inequivalenceProblem",
-    "counterexample_goal": "counterexampleProblem"
+    "inequivalence_goal": "inequivalenceProblem"
   },
   "configuration": {
     "values": {

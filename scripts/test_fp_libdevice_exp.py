@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class LibdeviceExpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(['lake', 'build', 'bench.examples.SoftmaxStable.FPEquiv'],
+        result = subprocess.run(['lake', 'build', 'bench.examples.SoftmaxStable.Proofs.LegacyFPEquiv'],
                                 cwd=ROOT, text=True, capture_output=True, timeout=300)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
@@ -30,7 +30,7 @@ class LibdeviceExpTests(unittest.TestCase):
 
     def test_public_spec_uses_only_admitted_atoms(self):
         output = self.check('''
-import bench.examples.SoftmaxStable.FPEquiv
+import bench.examples.SoftmaxStable.Proofs.LegacyFPEquiv
 #print_fp_assumptions VeriTile.Bench.Examples.SoftmaxStableFPEquiv.softmax_stable_equiv
 open Lean Elab Command in
 run_cmd do

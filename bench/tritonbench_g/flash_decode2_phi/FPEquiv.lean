@@ -1,25 +1,58 @@
-import bench.tritonbench_g.flash_decode2_phi.Proofs.IOPair
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.flash_decode2_phi.Proofs.Support.PairIO
 
-namespace VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.FPEquiv
-open VeriTile Triton FP.Structural FlashDecode2
+/-! Public rounded-real FP equivalence for the Phi flash-decoding stage-2 kernel
+and its shared-base candidate over the complete batch × head grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open FlashDecode2
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (g : PhiIO.Geometry) (order : List Nat) :=
-  ProgramIO.Implementation.original (IOPair.io g order) (PhiIO.Fits g)
-def candidate (g : PhiIO.Geometry) (order : List Nat) :=
-  ProgramIO.Implementation.ofVariant (IOPair.variant g order) (PhiIO.Fits g)
+/-- Every program of the complete batch × head grid. -/
+def jobs (g : PhiIO.Geometry) : List (Invocation Ext) :=
+  PhiIO.schedule Exact.back g (List.range (g.B * g.H))
 
-/-- Share the integer split-row base in the complete masked source grid.
-All floating words and operation order, runtime lengths and padded-lane masks, every complete-grid
-permutation, actual launch setup and both exterior frames are preserved. -/
-specification kernel_equivalent (g : PhiIO.Geometry) (width : g.D ≤ g.BD)
-    (order : List Nat) (coverage : order.Perm (List.range (g.B * g.H))) :
-    original g order ≡[[]] candidate g order := by
-  apply ProgramIO.Implementation.of_equivalentOn
-  exact IOPair.equivalent g width order coverage
+namespace IO.FP
+/-- The split log-sum-exp values, the split partial outputs and the signed batch
+lengths, and the combined output rows. -/
+def io (g : PhiIO.Geometry) : ProgramIO Ext Ext :=
+  windows (PhiIO.decodeIO Exact.back g [] id id)
 
-#print_fp_assumptions kernel_equivalent
-#axiomsClean kernel_equivalent
+/-- The existing conditions: the head dimension fits its block, and the length domain. -/
+def admissible (g : PhiIO.Geometry) (xs : (io g).Inputs) : Prop :=
+  g.D ≤ g.BD ∧ PhiIO.Fits g xs
+end IO.FP
+
+section
+variable (g : PhiIO.Geometry)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io g) (IO.FP.admissible g) where
+  launches := fun _ => [.ofJobs (Phi._fwd_kernel_flash_decode_stage2Kernel g.H g.S g.D g.Q g.BD) (jobs g)]
+  outputPrecision := ((IO.FP.io g).outputs.map (·.dtype))
+
+/-- The candidate shares the split base offset. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io g) (IO.FP.admissible g) where
+  launches := fun _ => [.ofJobs (Candidates.Phi._fwd_kernel_flash_decode_stage2_shared_baseKernel
+    g.H g.S g.D g.Q g.BD) (jobs g)]
+  outputPrecision := ((IO.FP.io g).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original g ≡[R] candidate g
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem g R
+
 end
-end VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.FlashDecode2PhiBlockChecked.RoundedFP

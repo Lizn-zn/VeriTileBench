@@ -1,25 +1,54 @@
-import VeriTile.Torch.FP32
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.mean_reduction.Proofs.NativeIO
 
-namespace VeriTile.Bench.Repairs.MeanReduction.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for the row-mean kernel and its index-commuted
+candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MeanReduction.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open MeanIO
 open scoped VeriTile.Spec
 noncomputable section
-local instance pairWordInhabited : Inhabited VeriTile.Torch.FP32.Word := ⟨FP.Value.zero .fp32⟩
+set_option autoImplicit false
 
-/-- The complete FP32 original grid and existing integer-index candidate are
-safe, succeed, agree on every active output and preserve both exterior frames.
-Only integer PID multiplication is commuted. All FP32 words, primitive models,
-reduction order and complete grid permutations remain admitted. -/
-specification mean_grid_fp32 (family : Nat → Algebra (FP.Value .fp32))
-    (M N : Nat) (tiles : List Nat) (schedule : tiles.Perm (List.range (gridSize M))) :
-    MeanIO.original family M N tiles ≡[[]] MeanIO.indexCommuted family M N tiles :=
-  ProgramIO.Implementation.of_equivalent (MeanIO.candidate family M N tiles)
-    (MeanIO.native_equivalent family M N tiles schedule)
+namespace IO.FP
+/-- The compressed input matrix and the mean of each row. -/
+def io (M N : Nat) : ProgramIO Ext Ext :=
+  ofMemory (memory (α := Ext) M N)
 
-#print_fp_assumptions mean_grid_fp32
-#axiomsClean mean_grid_fp32
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- No condition: the old theorem holds for all sizes. -/
+def admissible (M N : Nat) (_xs : (io M N).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (M N : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io M N) (IO.FP.admissible M N) where
+  launches := fun _ => [.ofInvocations (kernel M N)
+      ((List.range (gridSize M)).map (invocation (fun _ => Exact.back) Bool.false M N))]
+  outputPrecision := ((IO.FP.io M N).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer PID multiplication. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io M N) (IO.FP.admissible M N) where
+  launches := fun _ => [.ofInvocations (indexCommutedKernel M N)
+      ((List.range (gridSize M)).map (invocation (fun _ => Exact.back) Bool.true M N))]
+  outputPrecision := ((IO.FP.io M N).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original M N ≡[R] candidate M N
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem M N R
+
 end
-end VeriTile.Bench.Repairs.MeanReduction.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MeanReduction.RoundedFP

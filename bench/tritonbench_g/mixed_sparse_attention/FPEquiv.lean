@@ -1,32 +1,74 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Array
 import bench.tritonbench_g.mixed_sparse_attention.Proofs.FusedGrid
-import bench.tritonbench_g.mixed_sparse_attention.Proofs.Support.NativeIO
 
-namespace VeriTile.Bench.Repairs.MixedSparseAttention.FPEquiv
+/-! Public rounded-real FP equivalence for the complete mixed sparse-attention grid and its
+fused zero-mask candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MixedSparseAttention.RoundedFP
 open VeriTile Triton FP.Structural
-open Whole002 Source Whole Native Checked
+open VeriTile.Bench.RoundedExt
+open Whole002 Source Whole Checked
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (rt : Runtime) (I : CompareISA (BitVec 32)) (c : Config) (work : List Program) :=
-  ArrayProgramIO.Implementation.original (NativeIO.io rt I c work) (KernelIO.domain c)
+/-- One launch of every program of the grid; programs run in any order (the earlier
+statement admits every permutation as the work order). -/
+def launches (k : ComputeKernel) (c : Config) : List KernelLaunch :=
+  [⟨k, (programs (grid c)).map fun p =>
+    { pids := ids p, numPids := some (dimensions (grid c)), clearRegisters := Bool.true }⟩]
 
-def fusedMask (rt : Runtime) (I : CompareISA (BitVec 32)) (c : Config) (work : List Program) :=
-  ArrayProgramIO.Implementation.ofVariant
-    (FusedMask.variant (algebra rt) (dotModel c.storage I) c work) (KernelIO.domain c)
+/-- The eight source arrays as arrays, from their channels up to the capacities. -/
+abbrev arrays (c : Config) (caps : Fin (KernelIO.inputs c).length → Nat)
+    (xs : ChannelValues Ext (List.ofFn (ArrayIO.whole (KernelIO.inputs c) caps))) :
+    KernelIO.Values Ext c :=
+  ArrayIO.extend (KernelIO.inputs c) caps xs
 
-/-- Complete sparse-block and sparse-column loops, early return, every grid
-program, typed outputs and both exterior frames. The sole optimization fuses
-an FP32 zero tile assignment with its immediately following masked selection;
-all casts, floating operations and reduction/dot order remain unchanged. -/
-specification fused_mask_equiv (rt : Runtime) (I : CompareISA (BitVec 32)) (c : Config)
-    (sep : Separated c) (layout : Contiguous c) (hbm : 0<c.BM) (hbn : 0<c.BN)
-    (work : List Program) (order : work.Perm (programs (grid c))) :
-    original rt I c work ≡[[]] fusedMask rt I c work :=
-  ArrayProgramIO.Implementation.of_equivalentOn _
-    (FusedMask.equivalent (algebra rt) (dotModel c.storage I) c sep layout hbm hbn work order)
+namespace IO.FP
+/-- Q, K, V and the five natural-number metadata arrays, each up to a capacity (the sparse
+reads are gathers through the metadata), and the output rows of every sequence. -/
+def io (c : Config) (caps : Fin (KernelIO.inputs c).length → Nat) : ProgramIO Ext Ext :=
+  ofArrayUpTo (KernelIO.inputs c) caps (KernelIO.outputs c)
+    [c.q,c.k,c.v,Region.cast c.seq,Region.cast c.blocks,Region.cast c.offsets,
+      Region.cast c.counts,Region.cast c.columns,c.out]
+    (fun | ⟨0,_⟩,_,i => KernelIO.address c i)
+    (fun | ⟨0,_⟩,ys,i => KernelIO.active c ys i)
 
-#print_fp_assumptions fused_mask_equiv
-#axiomsClean fused_mask_equiv
-#auditModuleAxioms
+/-- Every offset the earlier IO reads (computed from the metadata) lies within its
+array's capacity, the earlier sequence-length domain, and the earlier separation,
+contiguity and block-size conditions. -/
+def admissible (c : Config) (caps : Fin (KernelIO.inputs c).length → Nat) (xs : (io c caps).Inputs) : Prop :=
+  (∀ i, ∀ off ∈ KernelIO.reads c i (arrays c caps xs), off < caps i) ∧
+    KernelIO.domain c (arrays c caps xs) ∧
+    Separated c ∧ Contiguous c ∧ 0 < c.BM ∧ 0 < c.BN
+end IO.FP
+
+section
+variable (c : Config) (caps : Fin (KernelIO.inputs c).length → Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io c caps) (IO.FP.admissible c caps) where
+  launches := fun _ => launches (kernel c) c
+  outputPrecision := ((IO.FP.io c caps).outputs.map (·.dtype))
+
+/-- The candidate fuses an FP32 zero-tile assignment with the masked selection that
+follows it. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io c caps) (IO.FP.admissible c caps) where
+  launches := fun _ => launches (FusedMask.kernel c) c
+  outputPrecision := ((IO.FP.io c caps).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original c caps ≡[R] candidate c caps
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem c caps R
+
 end
-end VeriTile.Bench.Repairs.MixedSparseAttention.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MixedSparseAttention.RoundedFP

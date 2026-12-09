@@ -1,44 +1,60 @@
-import bench.tritonbench_g.square_matrix.Proofs.KernelFP
-import VeriTile.Triton.Float.ProfiledMemory
-import VeriTile.Meta.StatementAudit
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.square_matrix.IO
+import bench.tritonbench_g.square_matrix.Kernels
 
-namespace VeriTile.Bench.Repairs.SquareMatrix.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledMemory
-open VeriTile.Torch.FP32
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.SquareMatrix.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.SquareMatrix
 open scoped VeriTile.Spec
 noncomputable section
-local instance : Inhabited Word := ⟨FP.Value.zero .fp32⟩
 
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩]
+  outputs := [⟨.real, [B], "out"⟩]
+  scratch := []
+  buffers := ["x", "out"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (n B : Nat) : Program where
-  kernel := square_kernel n B
-  domain := []
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n B : Nat) (_vals : (io α n B).Inputs) : Prop :=
+  True
+end IO.FP
 
-def indexCommuted (n B : Nat) : Program :=
-  { original n B with kernel := square_index_commuted_kernel n B }
+section
+variable (n B : Nat)
 
-/-- Both actual sources succeed and agree on every typed memory cell. Only
-integer index multiplication is commuted; FP32 multiplication is identical.
-There are no finite-value or inactive-lane numerical requirements. -/
-specification square_index_equiv (n B : Nat) :
-    original n B ≡[assumptions]
-      indexCommuted n B := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D _ s _
-  obtain ⟨t, executed⟩ := KernelFP.successful (FP.ProfiledRewrite.engine M)
-    n B s
-  exact ⟨t, t, executed,
-    (KernelFP.variants_equal (FP.ProfiledRewrite.engine M) _ _ s).symm.trans executed, rfl⟩
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (square_kernel n B)]
+  outputPrecision := [.real]
 
-#print_fp_assumptions square_index_equiv
-#axiomsClean square_index_equiv
-#stmtSurfaceSubset square_index_equiv ⊆
-  [original, indexCommuted, assumptions, VeriTile.Spec.Equiv,
-   FP.ProfiledMemory.Program, FP.ProfiledMemory.instProgramSyntaxProgram]
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n B) (IO.FP.admissible n B) where
+  launches := fun _ => [.single (square_index_commuted_kernel n B)]
+  outputPrecision := [.real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original n B ≡[R] candidate n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n B R
 end
-end VeriTile.Bench.Repairs.SquareMatrix.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.SquareMatrix.RoundedFP

@@ -1,42 +1,55 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.fused_activation.Proofs.Rewrite
 
-namespace VeriTile.Bench.Repairs.FusedActivation.FPEquiv
-open VeriTile.Triton FP.ProfiledMemory
-open VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs (offset)
+/-! Public rounded-real FP equivalence for the fused add-multiply activation kernel
+and its commuted-addition candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.FusedActivation.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
-abbrev Rules := FP.ScalarArithmetic.Rules
+set_option autoImplicit false
 
-def parameters (_W N B : Nat) : Parameters := ⟨"input", "bias", "x", N, B⟩
+/-- The kernel call's regions: `input` is updated in place, `bias` is read
+cyclically with period `W`. -/
+def parameters (N B : Nat) : Parameters := ⟨"input", "bias", "x", N, B⟩
 
-/-- Finite outer-add operands only on actually stored lanes, after the common
-load prefix. This is the rewrite domain, not a Python input assertion. -/
-def original (W N B : Nat) (a : Bool) : Program where
-  kernel := candidateKernel (parameters W N B) W (1/2) a
-  domain := [Rewrite.additionSite (parameters W N B) W (1/2) a]
+namespace IO.FP
+/-- The `input`, cyclic `bias` and `x` tensors, and `input` updated in place. -/
+def io (W N : Nat) : ProgramIO Ext Ext :=
+  flat [⟨.real, [N], "input"⟩, ⟨.real, [W], "bias"⟩, ⟨.real, [N], "x"⟩]
+    [⟨.real, [N], "input"⟩] ["input", "bias", "x"]
 
-def commuted (W N B : Nat) (a : Bool) : Program :=
-  { original W N B a with kernel := fused_add_mul_activation_commuted_kernel "x" "bias" "input" W N B (1/2) a }
+/-- No condition beyond the call shape. -/
+def admissible (W N : Nat) (_xs : (io W N).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- Source-level FP32 equivalence by the shared strict addition commutation theorem. Both
-full kernels execute successfully and all memory cells agree. Native FMA
-contraction is handled separately by the native graph theorem. -/
-specification fused_activation_commuted_equiv (W N B : Nat) (a : Bool) :
-    original W N B a ≡[([] : Spec.Assumptions FP.GuardedFragment)] commuted W N B a := by
-  apply Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D laws s domain
-  exact Rewrite.runs_equiv M D laws (parameters W N B) W (1/2) a s
-    (domain _ (by simp [original]))
+section
+variable (W N B : Nat) (a : Bool)
 
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io W N) (IO.FP.admissible W N) where
+  launches := fun _ => [.grid (candidateKernel (parameters N B) W (1/2) a) ((N + B - 1) / B)]
+  outputPrecision := ((IO.FP.io W N).outputs.map (·.dtype))
 
-#stmtSurfaceSubset fused_activation_commuted_equiv ⊆
-  [original, commuted, Spec.Equiv, Spec.Assumptions, Spec.RuleEntry, FP.GuardedFragment, Program,
-   FP.ProfiledMemory.instProgramSyntaxProgram]
-#print_fp_assumptions fused_activation_commuted_equiv
-#axiomsClean fused_activation_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- The candidate commutes the outer addition. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io W N) (IO.FP.admissible W N) where
+  launches := fun _ => [.grid (fused_add_mul_activation_commuted_kernel "x" "bias" "input" W N B (1/2) a) ((N + B - 1) / B)]
+  outputPrecision := ((IO.FP.io W N).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original W N B a ≡[R] candidate W N B a
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem W N B a R
+
 end
-end VeriTile.Bench.Repairs.FusedActivation.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.FusedActivation.RoundedFP

@@ -11,7 +11,7 @@ class OnlineSoftmaxFPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         result = subprocess.run(
-            ['lake', 'build', 'bench.examples.OnlineSoftmax.FPEquiv',
+            ['lake', 'build', 'bench.examples.OnlineSoftmax.Proofs.LegacyFPEquiv',
              'bench.examples.OnlineSoftmax.RealCorrect', 'VeriTile.Meta.StatementAudit'],
             cwd=ROOT, text=True, capture_output=True, timeout=300)
         if result.returncode:
@@ -67,7 +67,7 @@ run_cmd do
 
     def test_public_output_spec_uses_only_admitted_scalar_atoms(self):
         output = self.check_lean('''
-import bench.examples.OnlineSoftmax.FPEquiv
+import bench.examples.OnlineSoftmax.Proofs.LegacyFPEquiv
 #print_fp_assumptions VeriTile.Bench.Examples.OnlineSoftmaxFPEquiv.online_softmax_equiv
 open Lean Elab Command in
 run_cmd do

@@ -1,84 +1,112 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.HyperConnectionsWidth.IO
-import bench.examples.HyperConnectionsWidth.Contract
-import VeriTile.Triton.Float.FP32ReferenceRewrite
 import bench.examples.HyperConnectionsWidth.Kernels
-import VeriTile.Triton.Float.GuardedRewrite
-import VeriTile.Triton.Float.RewriteTactics
-import VeriTile.Meta.StatementAudit
 
-/- The matrix specifications below cover symbolic dimensions and every
-normalization count. They preserve the entire execution under their pointwise
-operand domains; matrix operations keep the same opaque backend. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-/-! Scalar, zero-iteration mHC width: commute the two products independently.
-The actual tl.exp(h / tau) operands and residual must be finite at each site.
-No exponential identity is used; tl.exp remains an opaque call. -/
+set_option linter.unusedVariables false
 
-namespace VeriTile.Bench.Examples.HyperConnectionsWidthFPEquiv
+namespace VeriTile.Bench.Examples.HyperConnectionsWidth.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.HyperConnectionsWidth.Kernels
-open VeriTile Triton FP.Structural FP.GuardedRewrite
 open scoped VeriTile.Spec
+noncomputable section
 
-/-- Check the computed weight, including the division and exponential. -/
-def residualSite (tau : ℝ) : Site where
-  before := Source.prefixBefore (originalKernel tau).surfaceBody "res_mix"
-  shape := []
-  left := .exp (.div .real .nil (.ref .real [] "h_res") (.const tau))
-  right := .ref .real [] "residual"
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (tau : ℝ) : ProgramIO α α where
+  inputs := [⟨.real, [1], "res"⟩, ⟨.real, [1], "h_res"⟩, ⟨.real, [1], "h_pre"⟩]
+  outputs := [⟨.real, [1], "res_mix"⟩, ⟨.real, [1], "branch_in"⟩]
+  scratch := []
+  buffers := ["res", "h_res", "h_pre", "res_mix", "branch_in"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- The second rewrite follows the first one in the intermediate program. -/
-def branchSite (tau : ℝ) : Site where
-  before := Source.prefixBefore (middleKernel tau).surfaceBody "branch_in"
-  shape := []
-  left := .exp (.div .real .nil (.ref .real [] "h_pre") (.const tau))
-  right := .ref .real [] "residual"
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (tau : ℝ) (_vals : (io α tau).Inputs) : Prop :=
+  True
+end IO.FP
 
-def original (tau : ℝ) : Program where
-  kernel := originalKernel tau
-  domain := [residualSite tau, branchSite tau]
+section
+variable (tau : ℝ)
 
-def optimized (tau : ℝ) : Program :=
-  { original tau with kernel := optimizedKernel tau }
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext tau) (IO.FP.admissible tau) where
+  launches := fun _ => [.single (originalKernel tau)]
+  outputPrecision := [.real, .real]
 
-/-- Both product commutations use the shared strict FP32 theorem. -/
-specification mhc_width_equiv (tau : ℝ) :
-    original tau ≡[([] : Spec.Assumptions FP.GuardedFragment)] optimized tau := by
-  split_equiv
-  all_goals solve_fp
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext tau) (IO.FP.admissible tau) where
+  launches := fun _ => [.single (optimizedKernel tau)]
+  outputPrecision := [.real, .real]
 
-#print_fp_assumptions mhc_width_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+abbrev Rules := RoundedKernelPair.Rules
 
+def equivalenceProblem (R : Rules) : Prop := original tau ≡[R] candidate tau
 
-/-- The division checks are on the loaded logit tiles and the actual fp32
-literal tau. Its value must be finite and nonzero. -/
-def matrixResidualSite (S T D numIters : Nat) (tau : ℝ) : FP.ProfiledRewrite.Site :=
-  .div (FP.ProfiledRewrite.prefixBefore (matrixOriginal S T D numIters tau).surfaceBody "z") S [S]
-    (.ref .real [S, S] "h_res_logits") tau
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem tau R
+end
 
-def matrixBranchSite (S T D numIters : Nat) (tau : ℝ) : FP.ProfiledRewrite.Site :=
-  .div (FP.ProfiledRewrite.prefixBefore
-    (matrixMiddleKernel "res" "h_res" "h_pre" "res_mix" "branch_in" S T D numIters tau).surfaceBody "z" 1)
-    S [T] (.ref .real [S, T] "h_pre_logits") tau
+end
+end VeriTile.Bench.Examples.HyperConnectionsWidth.RoundedFP
 
-def matrixOriginalProgram (S T D numIters : Nat) (tau : ℝ) : FP.ProfiledRewrite.Program where
-  kernel := matrixOriginal S T D numIters tau
-  domain := [matrixResidualSite S T D numIters tau, matrixBranchSite S T D numIters tau]
+namespace VeriTile.Bench.Examples.HyperConnectionsWidth.RoundedFP.Matrix
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Examples.HyperConnectionsWidth.Kernels
+open scoped VeriTile.Spec
+noncomputable section
 
-def matrixOptimizedProgram (S T D numIters : Nat) (tau : ℝ) : FP.ProfiledRewrite.Program :=
-  { matrixOriginalProgram S T D numIters tau with
-    kernel := matrixOptimizedKernel "res" "h_res" "h_pre" "res_mix" "branch_in" S T D numIters tau }
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (S T D numIters : Nat) (tau : ℝ) : ProgramIO α α where
+  inputs := [⟨.real, [S * D], "res"⟩, ⟨.real, [S * S], "h_res"⟩, ⟨.real, [S * T], "h_pre"⟩]
+  outputs := [⟨.real, [S * D], "res_mix"⟩, ⟨.real, [T * D], "branch_in"⟩]
+  scratch := []
+  buffers := ["res", "h_res", "h_pre", "res_mix", "branch_in"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- All dimensions and both full Sinkhorn loops remain in the source.
-The two matrix products retain their original operand order and backend. -/
-specification mhc_width_matrix_equiv (S T D numIters : Nat) (tau : ℝ) (R : Rules) :
-    matrixOriginalProgram S T D numIters tau ≡[R] matrixOptimizedProgram S T D numIters tau := by
-  split_equiv
-  all_goals solve_fp
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (S T D numIters : Nat) (tau : ℝ) (_vals : (io α S T D numIters tau).Inputs) : Prop :=
+  True
+end IO.FP
 
-#print_fp_assumptions mhc_width_matrix_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (S T D numIters : Nat) (tau : ℝ)
 
-end VeriTile.Bench.Examples.HyperConnectionsWidthFPEquiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext S T D numIters tau) (IO.FP.admissible S T D numIters tau) where
+  launches := fun _ => [.single (matrixOriginal S T D numIters tau)]
+  outputPrecision := [.real, .real]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext S T D numIters tau) (IO.FP.admissible S T D numIters tau) where
+  launches := fun _ => [.single (matrixOptimizedKernel "res" "h_res" "h_pre" "res_mix" "branch_in" S T D numIters tau)]
+  outputPrecision := [.real, .real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original S T D numIters tau ≡[R] candidate S T D numIters tau
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem S T D numIters tau R
+end
+
+end
+end VeriTile.Bench.Examples.HyperConnectionsWidth.RoundedFP.Matrix

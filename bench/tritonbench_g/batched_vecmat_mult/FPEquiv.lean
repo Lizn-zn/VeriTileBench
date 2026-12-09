@@ -1,36 +1,61 @@
-import bench.tritonbench_g.batched_vecmat_mult.Proofs.PairIO
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.batched_vecmat_mult.IO
 
-/-! Actual original/block-first full-grid pair on arbitrary source-graph
-inputs. The observer retains the existing explicit contraction pass and strict
-FP32 evaluation. A contracted carry cannot be a product, so the same product
-is fused on both sides; separate addition uses the shared strict add_comm law.
-No finite-value restriction or experimental numerical rule is needed. -/
-namespace VeriTile.Bench.Repairs.BatchedVecmatMult.Equivalence
+/-! Public rounded-real FP equivalence for the batched vector-matrix product and
+its block-first candidate over the complete two-dimensional grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.BatchedVecmatMult.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.BatchedVecmatMult
 open VeriTile.Bench.TritonBenchG.BatchedVecmatMult
-open SourceGraph (Expr)
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original (cfg : FP.Config) (rest : Algebra Expr) (profile : KernelProfile.Selector)
-    (p : Parameters) :=
-  ProgramIO.Implementation.original (PairIO.io cfg rest profile p) (fun _ => True)
+/-- Every program of the complete `gridM × gridN` grid, with fresh registers. -/
+def launch (kernel : ComputeKernel) (p : Parameters) : KernelLaunch :=
+  ⟨kernel, (List.range (SourceGraph.gridCount p)).map fun pid =>
+    { clearRegisters := Bool.true
+      pids := fun ax => if ax=0 then pid % SourceGraph.gridM p
+        else if ax=1 then pid / SourceGraph.gridM p else 0
+      numPids := some (fun ax => if ax=0 then SourceGraph.gridM p
+        else if ax=1 then SourceGraph.gridN p else 1) }⟩
 
-abbrev blockFirst (cfg : FP.Config) (rest : Algebra Expr) (profile : KernelProfile.Selector)
-    (p : Parameters) :=
-  ProgramIO.Implementation.ofVariant (PairIO.candidate cfg rest profile p) (fun _ => True)
+namespace IO.FP
+/-- The complete input vectors and matrices and the output of the source call. -/
+def io (p : Parameters) : ProgramIO Ext Ext :=
+  ofMemory (VecmatIO.memoryIO Ext p)
 
-/-- Both actual complete schedules succeed safely, all observed tagged output
-cells agree, and both exterior memory frames hold. Arbitrary expression inputs,
-source-dependent reduction trees, every floor-grid CTA and K=0 are retained. -/
-specification block_first_strict (cfg : FP.Config) (rest : Algebra Expr)
-    (profile : KernelProfile.Selector) (p : Parameters)
-    (separate : SourceGraph.InputsSeparate p) :
-    original cfg rest profile p ≡[[]] blockFirst cfg rest profile p := by
-  exact ProgramIO.Implementation.of_equivalent (PairIO.candidate cfg rest profile p)
-    (PairIO.equivalent cfg rest profile p separate)
+/-- The existing launch condition: separated input regions. -/
+def admissible (p : Parameters) (_vals : (io p).Inputs) : Prop :=
+  SourceGraph.InputsSeparate p
+end IO.FP
 
-#print_fp_assumptions block_first_strict
-#axiomsClean block_first_strict
+section
+variable (p : Parameters)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [launch (VeriTile.Bench.Repairs.BatchedVecmatMult.source p) p]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+/-- The candidate adds the block product first. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [launch (VeriTile.Bench.Repairs.BatchedVecmatMult.blockFirst p) p]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p ≡[R] candidate p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p R
+
 end
-end VeriTile.Bench.Repairs.BatchedVecmatMult.Equivalence
+
+end
+end VeriTile.Bench.Repairs.BatchedVecmatMult.RoundedFP

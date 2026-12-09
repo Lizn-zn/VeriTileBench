@@ -1,44 +1,65 @@
-import bench.tritonbench_g.matmul_leakyrelu.Proofs.Unconditional
-import VeriTile.Meta.Disprove
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.matmul_leakyrelu.IO
 
-namespace VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.FPEquiv
-open VeriTile.Triton FP.Structural
-open SourcePair
+/-! Public rounded-real FP equivalence for the matmul + leaky-ReLU kernel with separate
+dot and add and its live-accumulator dot candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.TritonBenchG.MatmulLeakyrelu
 open scoped VeriTile.Spec
 noncomputable section
-set_option maxRecDepth 40000
-set_option maxHeartbeats 6000000
+set_option autoImplicit false
 
-/-- The universal source-model claim under the current FP32 admission table
-(which is empty) has a concrete
-countermodel, including legal input bounds, safe complete source schedules and
-different final binary16 values. The software interpretation is explicit in
-`Unconditional`; this conclusion carries no GPU-conformance assertion. -/
-refutation source_pair_disproved :
-    ∀ (p : KernelInterface.Parameters) (order : Schedule p.request),
-      p.C ≠ p.A → p.C ≠ p.B →
-      original p order ≡[FP.DotAdmission.all] contracted p order := by
-  intro claim
-  exact Unconditional.unconditional_source_pair_disproved
-    (by simpa only [FP.DotAdmission.all] using
-      claim Unconditional.parameters Unconditional.order (by decide) (by decide))
+/-- Program `pid` of the complete grid, with the grid size installed. -/
+def job (kernel : ComputeKernel) (p : KernelInterface.Parameters) (pid : Nat) :
+    Invocation Ext where
+  kernel := kernel
+  backend := Exact.back
+  pids := fun ax => if ax = 0 then pid else 0
+  numPids := some (fun ax => if ax = 0 then Whole.programs p.request else 1)
 
-#axiomsClean source_pair_disproved
+/-- Every program of the complete grid. -/
+def jobs (kernel : ComputeKernel) (p : KernelInterface.Parameters) : List (Invocation Ext) :=
+  (List.range (Whole.programs p.request)).map (job kernel p)
 
-/-- Actual repaired separate dot/add source versus the live-accumulator dot
-candidate. The local TF32/FP32 contraction rule retains its explicit numerical
-premise; strict FP32 slope commutativity reuses the shared software theorem.
-The conditional conclusion includes both safe successful complete schedules,
-all FP16-tagged output cells and both exact exterior frames. -/
-specification source_pair_equiv (R : Rules) (p : KernelInterface.Parameters) (order : Schedule p.request)
-    (separateA : p.C ≠ p.A) (separateB : p.C ≠ p.B) :
-    original p order ≡[R] contracted p order := by
-  apply Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  exact io_equivalent R p order separateA separateB
+namespace IO.FP
+/-- The A and B matrices and the C output matrix. -/
+def io (p : KernelInterface.Parameters) : ProgramIO Ext Ext :=
+  ofMemory (Interface.memoryIO Ext p)
 
-#axiomsClean source_pair_equiv
-#print_fp_assumptions source_pair_equiv
+/-- The existing condition: C is a separate buffer from A and B. -/
+def admissible (p : KernelInterface.Parameters) (_xs : (io p).Inputs) : Prop :=
+  p.C ≠ p.A ∧ p.C ≠ p.B
+end IO.FP
+
+section
+variable (p : KernelInterface.Parameters)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.ofInvocations (Whole.kernel p.request) (jobs (Whole.kernel p.request) p)]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+/-- The candidate accumulates the dot product into the live accumulator. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.ofInvocations (Whole.contractedKernel p.request)
+      (jobs (Whole.contractedKernel p.request) p)]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p ≡[R] candidate p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p R
+
 end
-end VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MatmulLeakyrelu.KernelOnly.RoundedFP

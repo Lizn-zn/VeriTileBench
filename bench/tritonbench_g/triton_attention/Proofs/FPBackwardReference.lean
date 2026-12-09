@@ -64,11 +64,12 @@ def backwardQK (P : Primitives α) (p : BackwardParameters) (s : State α)
 def backwardMaskedQK (P : Primitives α) (p : BackwardParameters) (s : State α)
     (mem : Memory α) (key : Values α p.dtype.toTileDType [p.blockM,p.head]) (keyBlock queryBlock : Nat) (i : BScore p) : α :=
   if queryBlock*p.blockM+i.1.val ≥ keyBlock*p.blockM+i.2.1.val then
-    P.cast (some .fp32) .fp32 .real (backwardQK P p s mem key queryBlock i) else P.negInf
+    backwardQK P p s mem key queryBlock i else P.cast (some .fp32) .real .fp32 P.negInf
 def backwardWeights (P : Primitives α) (p : BackwardParameters) (s : State α)
     (mem : Memory α) (key : Values α p.dtype.toTileDType [p.blockM,p.head]) (keyBlock queryBlock : Nat) (i : BScore p) : α :=
   P.unary (some .fp32) .exp (P.binary (some .fp32) .real .sub
-    (P.binary (some .fp32) .real .mul (backwardMaskedQK P p s mem key keyBlock queryBlock i)
+    (P.binary (some .fp32) .real .mul
+      (P.cast (some .fp32) .fp32 .real (backwardMaskedQK P p s mem key keyBlock queryBlock i))
       (P.literal (some .fp32) .real p.scale))
     (P.cast (some .fp32) .fp32 .real ((mem p.maximum (backwardRowOffset p s queryBlock (i.1,PUnit.unit))).read .fp32)))
 def backwardValueDot (P : Primitives α) (p : BackwardParameters) (s : State α)

@@ -1,72 +1,210 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.chunk_gla_fwd.IO
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.PairInter
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.PairIntra
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.PairSplit
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.PairMerge
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.PairOutput
 
-/-! The five actual stages of the selected FP32 source, each compared with its
-existing complete candidate in Kernels.lean. Reached finite-operand conditions
-are extracted from the actual repaired source. Source zero padding, both K
-branches, casts, reductions, launch IDs and all other operations are retained.
-The complete producer/consumer native IO results stay in Misc/NativeCorrect.lean. -/
-namespace VeriTile.Bench.Repairs.ChunkGlaFwd.FPEquiv
-open VeriTile Triton FP.ProfiledRewrite
+/-! Public rounded-real FP equivalence for the chunked gated-linear-attention forward host
+pipelines, one problem per rewritten stage kernel.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.ChunkGlaFwd.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
+/-- The two host pipelines: the producer (attention matrix) and the consumer (output). -/
+inductive Part where
+  | producer | consumer
 
-abbrev interOriginalKernel := PairInter.original .fp32 .fp32 .fp32 .fp32
-abbrev interDotFirstKernel := PairInter.dotFirst .fp32 .fp32 .fp32 .fp32
-specification inter_equiv (q k g A : RegionName) (headStride timeStride : Nat)
-    (scale : ℝ) (T K BT BC BK NC : Nat) :
-    interOriginalKernel q k g A headStride timeStride scale T K BT BC BK NC ≡[assumptions]
-      interDotFirstKernel q k g A headStride timeStride scale T K BT BC BK NC :=
-  PairInter.inter_equiv .fp32 .fp32 .fp32 .fp32 q k g A headStride timeStride scale T K BT BC BK NC []
+/-- The stage whose kernel a candidate replaces. -/
+inductive Swap where
+  | inter | intra | split | merge | output
+  deriving DecidableEq
 
-abbrev intraOriginalKernel := PairIntra.original .fp32 .fp32 .fp32
-abbrev intraScaleFirstKernel := PairIntra.scaleFirst .fp32 .fp32 .fp32
-specification intra_equiv (q k g A : RegionName) (headStride timeStride : Nat)
-    (scale : ℝ) (T K BT BC BK : Nat) :
-    intraOriginalKernel q k g A headStride timeStride scale T K BT BC BK ≡[assumptions]
-      intraScaleFirstKernel q k g A headStride timeStride scale T K BT BC BK :=
-  PairIntra.intra_equiv .fp32 .fp32 .fp32 q k g A headStride timeStride scale T K BT BC BK []
+/-- One launch of every program of a grid; programs of an ordinary grid write disjoint
+cells, so they run in any order. -/
+def gridLaunch (k : ComputeKernel) (g : Grid) : KernelLaunch :=
+  let d := fun i => g.dims.getD i 1
+  ⟨k, (List.range (d 0)).flatMap fun x => (List.range (d 1)).flatMap fun y =>
+    (List.range (d 2)).map fun z =>
+      { pids := fun ax => if ax=0 then x else if ax=1 then y else if ax=2 then z else 0
+        numPids := some fun ax => if ax<3 then d ax else 1 }⟩
 
-abbrev splitOriginalKernel := PairSplit.original .fp32 .fp32 .fp32
-abbrev splitScaleFirstKernel := PairSplit.scaleFirst .fp32 .fp32 .fp32
-specification split_equiv (q k g A : RegionName) (headStride timeStride : Nat)
-    (scale : ℝ) (T K BT BC BK NC : Nat) :
-    splitOriginalKernel q k g A headStride timeStride scale T K BT BC BK NC ≡[assumptions]
-      splitScaleFirstKernel q k g A headStride timeStride scale T K BT BC BK NC :=
-  PairSplit.split_equiv .fp32 .fp32 .fp32 q k g A headStride timeStride scale T K BT BC BK NC []
+/-- The inter-block stage kernel. -/
+def interKernel (c : Host.Dimensions) (scale : ℝ) (swap : Option Swap) : ComputeKernel :=
+  let p := ProducerGeometry.layout c.producer
+  let r := ProducerGeometry.regions
+  if swap = some .inter then
+    TypedInter.dotFirst .fp32 .fp32 .fp32 .fp32 r.query r.key r.gate r.output
+      p.headStride p.timeStride scale p.T p.K p.BT p.BC p.BK p.NC
+  else SourceBridge.interNew p r scale
 
-abbrev mergeOriginalKernel := PairMerge.originalProgram .fp32
-abbrev mergeLoadFirstKernel := PairMerge.loadFirstProgram .fp32
-specification merge_equiv (A A2 : RegionName) (T BT BC NK : Nat) :
-    mergeOriginalKernel A A2 T BT BC NK ≡[assumptions] mergeLoadFirstKernel A A2 T BT BC NK :=
-  PairMerge.merge_equiv .fp32 A A2 T BT BC NK []
+/-- The diagonal-block stage kernel (K ≤ 256). -/
+def intraKernel (c : Host.Dimensions) (scale : ℝ) (swap : Option Swap) : ComputeKernel :=
+  let p := IntraGrid.layout c.producer c.intraBK
+  let r := IntraGrid.regions
+  if swap = some .intra then
+    TypedIntra.scaleFirst .fp32 .fp32 .fp32 r.query r.key r.gate r.output
+      p.headStride p.timeStride scale p.T p.K p.BT p.BC p.BK
+  else SourceBridge.intraNew p r scale
 
-abbrev outputOriginalKernel := PairOutput.original .fp32 .fp32 .fp32 .fp32 .fp32
-abbrev outputSumLeftKernel := PairOutput.sumLeft .fp32 .fp32 .fp32 .fp32 .fp32
-specification output_equiv (q v g h o A : RegionName)
-    (keyHead keyTime valueHead valueTime historyHead historyKey : Nat)
-    (scale : ℝ) (T K V BT BK BV : Nat) :
-    outputOriginalKernel q v g h o A keyHead keyTime valueHead valueTime historyHead historyKey scale T K V BT BK BV ≡[assumptions]
-      outputSumLeftKernel q v g h o A keyHead keyTime valueHead valueTime historyHead historyKey scale T K V BT BK BV :=
-  PairOutput.output_equiv .fp32 .fp32 .fp32 .fp32 .fp32 q v g h o A
-    keyHead keyTime valueHead valueTime historyHead historyKey scale T K V BT BK BV []
+/-- The split diagonal stage kernel (K > 256). -/
+def splitKernel (c : Host.Dimensions) (scale : ℝ) (swap : Option Swap) : ComputeKernel :=
+  let p := SplitGrid.layout c.split
+  let r := SplitGrid.regions
+  if swap = some .split then
+    TypedSplit.scaleFirst .fp32 .fp32 .fp32 r.query r.key r.gate r.output
+      p.headStride p.timeStride scale p.T p.K p.BT p.BC p.BK p.NC
+  else SourceBridge.splitNew p r scale
 
-#print_fp_assumptions inter_equiv
-#print_fp_assumptions intra_equiv
-#print_fp_assumptions split_equiv
-#print_fp_assumptions merge_equiv
-#print_fp_assumptions output_equiv
-#axiomsClean inter_equiv
-#axiomsClean intra_equiv
-#axiomsClean split_equiv
-#axiomsClean merge_equiv
-#axiomsClean output_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- The merge stage kernel (K > 256). -/
+def mergeKernel (c : Host.Dimensions) (swap : Option Swap) : ComputeKernel :=
+  let p := MergeGrid.layout c.split
+  if swap = some .merge then TypedMerge.loadFirst .fp32 "scratch" "attention" p.T p.BT p.BC p.NK
+  else SourceBridge.mergeNew p "scratch" "attention"
+
+/-- The output stage kernel. -/
+def outputKernel (c : Host.Dimensions) (scale : ℝ) (swap : Option Swap) : ComputeKernel :=
+  let p := OutputGrid.layout c.consumer
+  let r := OutputGrid.regions
+  if swap = some .output then
+    TypedOutput.sumLeft .fp32 .fp32 .fp32 .fp32 .fp32 r.query r.value r.gate r.history r.output
+      r.attention p.keyHead p.keyTime p.valueHead p.valueTime p.historyHead p.historyKey
+      scale p.T p.K p.V p.BT p.BK p.BV
+  else SourceBridge.outputNew p r scale
+
+/-- The host's stage launches, in order, with at most one stage kernel replaced. -/
+def launches (part : Part) (c : Host.Dimensions) (scale : ℝ) (swap : Option Swap) :
+    List KernelLaunch :=
+  match part with
+  | .producer =>
+    if c.K ≤ 256 then
+      [gridLaunch (interKernel c scale swap) (ProducerGeometry.grid c.producer),
+       gridLaunch (intraKernel c scale swap) (DiagonalGeometry.grid c.producer)]
+    else
+      [gridLaunch (interKernel c scale swap) (ProducerGeometry.grid c.producer),
+       gridLaunch (splitKernel c scale swap) (SplitGeometry.grid c.split),
+       gridLaunch (mergeKernel c swap) (DiagonalGeometry.grid c.split)]
+  | .consumer =>
+    [gridLaunch (outputKernel c scale swap) (OutputGrid.grid c.consumer)]
+
+/-- The size of the large-K scratch. -/
+def scratchCells (c : Host.Dimensions) : Nat := if c.K ≤ 256 then 0 else Host.scratchSize c
+
+namespace IO.FP
+/-- The whole flat tensors of the selected pipeline (the earlier public producer and
+consumer IO). The producer also reads the attention matrix and the large-K scratch,
+which the host zero-fills before its stages. -/
+def io (part : Part) (c : Host.Dimensions) : ProgramIO Ext Ext :=
+  match part with
+  | .producer =>
+    flat [⟨.fp32,[c.heads*c.T*c.K],"q"⟩,⟨.fp32,[c.heads*c.T*c.K],"k"⟩,
+        ⟨.fp32,[c.heads*c.T*c.K],"g"⟩,⟨.fp32,[Host.attentionSize c],"attention"⟩,
+        ⟨.fp32,[scratchCells c],"scratch"⟩]
+      [⟨.fp32,[Host.attentionSize c],"attention"⟩] ["q","k","g","attention","scratch"]
+  | .consumer =>
+    flat [⟨.fp32,[c.heads*c.T*c.K],"q"⟩,⟨.fp32,[c.heads*c.T*c.K],"g"⟩,
+        ⟨.fp32,[Host.outputSize c],"v"⟩,⟨.fp32,[c.heads*c.NT*c.K*c.V],"h"⟩,
+        ⟨.fp32,[Host.attentionSize c],"attention"⟩]
+      [⟨.fp32,[Host.outputSize c],"o"⟩] ["q","g","v","h","attention","o"]
+
+/-- The host's zero fill of the attention matrix and of the scratch (producer). -/
+def admissible (part : Part) (c : Host.Dimensions) (xs : (io part c).Inputs) : Prop :=
+  match part, xs with
+  | .producer, xs => (∀ j, xs ⟨3, by show 3 < 5; decide⟩ j = .fin 0) ∧
+      ∀ j, xs ⟨4, by show 4 < 5; decide⟩ j = .fin 0
+  | .consumer, _ => True
+end IO.FP
+
+section
+variable (c : Host.Dimensions) (scale : ℝ)
+
+/-- The original producer pipeline. -/
+def originalInter : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale none
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The candidate computes the inter-block dot product first. -/
+def candidateInter : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale (some .inter)
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The original producer pipeline. -/
+def originalIntra : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale none
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The candidate applies the scale first in the diagonal block. -/
+def candidateIntra : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale (some .intra)
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The original producer pipeline. -/
+def originalSplit : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale none
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The candidate applies the scale first in the split diagonal block. -/
+def candidateSplit : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale (some .split)
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The original producer pipeline. -/
+def originalMerge : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale none
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The candidate loads the partial blocks first when merging. -/
+def candidateMerge : RoundedKernelPair.Program (IO.FP.io .producer c) (IO.FP.admissible .producer c) where
+  launches := fun _ => launches .producer c scale (some .merge)
+  outputPrecision := ((IO.FP.io .producer c).outputs.map (·.dtype))
+
+/-- The original consumer pipeline. -/
+def originalOutput : RoundedKernelPair.Program (IO.FP.io .consumer c) (IO.FP.admissible .consumer c) where
+  launches := fun _ => launches .consumer c scale none
+  outputPrecision := ((IO.FP.io .consumer c).outputs.map (·.dtype))
+
+/-- The candidate sums the output terms left first. -/
+def candidateOutput : RoundedKernelPair.Program (IO.FP.io .consumer c) (IO.FP.admissible .consumer c) where
+  launches := fun _ => launches .consumer c scale (some .output)
+  outputPrecision := ((IO.FP.io .consumer c).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblemInter (R : Rules) : Prop :=
+  originalInter c scale ≡[R] candidateInter c scale
+
+abbrev inequivalenceProblemInter (R : Rules) : Prop := ¬ equivalenceProblemInter c scale R
+
+def equivalenceProblemIntra (R : Rules) : Prop :=
+  originalIntra c scale ≡[R] candidateIntra c scale
+
+abbrev inequivalenceProblemIntra (R : Rules) : Prop := ¬ equivalenceProblemIntra c scale R
+
+def equivalenceProblemSplit (R : Rules) : Prop :=
+  originalSplit c scale ≡[R] candidateSplit c scale
+
+abbrev inequivalenceProblemSplit (R : Rules) : Prop := ¬ equivalenceProblemSplit c scale R
+
+def equivalenceProblemMerge (R : Rules) : Prop :=
+  originalMerge c scale ≡[R] candidateMerge c scale
+
+abbrev inequivalenceProblemMerge (R : Rules) : Prop := ¬ equivalenceProblemMerge c scale R
+
+def equivalenceProblemOutput (R : Rules) : Prop :=
+  originalOutput c scale ≡[R] candidateOutput c scale
+
+abbrev inequivalenceProblemOutput (R : Rules) : Prop := ¬ equivalenceProblemOutput c scale R
+
 end
-end VeriTile.Bench.Repairs.ChunkGlaFwd.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.ChunkGlaFwd.RoundedFP

@@ -1,51 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.add_value.IO
 import bench.tritonbench_g.add_value.Kernels
-import bench.tritonbench_g.add_value.Proofs.Rewrite
-import VeriTile.Triton.Float.ProfiledMemory
-import VeriTile.Meta.StatementAudit
 
-namespace VeriTile.Bench.Repairs.AddValue.Contiguous.FPEquiv
-open VeriTile.Triton FP.ProfiledMemory
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.AddValue.Contiguous
 open scoped VeriTile.Spec
 noncomputable section
 
-/-- Selected typed FP32 kernel source. -/
-def source (n : Nat) : ComputeKernel := originalKernel n
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (n : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [blockSize], "x"⟩]
+  outputs := [⟨.real, [blockSize], "out"⟩]
+  scratch := []
+  buffers := ["x", "out"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-abbrev Rules := FP.ScalarArithmetic.Rules
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (n : Nat) (_vals : (io α n).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- Actual operands after the original FP32 load prefix. Finiteness is required
-only where the source mask is true; masked-off values are unrestricted.
-This is a rewrite-site condition, not a Python input guard. -/
-abbrev additionSite (n : Nat) : Site := Rewrite.additionSite n
+section
+variable (n : Nat)
 
-/-- The exact shared source retains its explicit FP32 load, arithmetic and
-store tags; the rewrite acts on that source, without dtype erasure. -/
-def original (n : Nat) : Program where
-  kernel := originalKernel n
-  domain := [additionSite n]
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (originalKernel n)]
+  outputPrecision := [.real]
 
-/-- Local `y = 10; output = y + x`, with the same actual rewrite-site domain. -/
-def commuted (n : Nat) : Program :=
-  { original n with kernel := puzzle1_commuted_kernel n }
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext n) (IO.FP.admissible n) where
+  launches := fun _ => [.single (puzzle1_commuted_kernel n)]
+  outputPrecision := [.real]
 
-/-- Both displayed sources execute successfully and agree on every typed
-memory cell by strict FP32 addition commutation at the existing operand site. The candidate's
-extra local register `y` is private and need not occur in the original. -/
-specification add_value_commuted_equiv (n : Nat) :
-    original n ≡[([] : Spec.Assumptions FP.GuardedFragment)] commuted n := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D hM s hd
-  exact ⟨(Rewrite.originalExecution M n s).val,
-    (Rewrite.commutedExecution M n s).val,
-    (Rewrite.originalExecution M n s).property,
-    (Rewrite.commutedExecution M n s).property,
-    Rewrite.commuted_memory M D hM n s (hd _ (by simp [original]))⟩
+abbrev Rules := RoundedKernelPair.Rules
 
-#print_fp_assumptions add_value_commuted_equiv
-#axiomsClean add_value_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def equivalenceProblem (R : Rules) : Prop := original n ≡[R] candidate n
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem n R
 end
-end VeriTile.Bench.Repairs.AddValue.Contiguous.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP

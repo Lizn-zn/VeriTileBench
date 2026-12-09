@@ -28,12 +28,17 @@ def snapshot_project(root, destination, libraries=("ComparatorChallenge", "Compa
         data = source.read_bytes()
         target.write_bytes(data)
         hashes[relative] = hashlib.sha256(data).hexdigest()
-    # Independent copies include the trusted dependency sources and their build
-    # artifacts. Reflinks save space where supported; hard links/symlinks would
-    # allow the agent's edits to alter the judge's inputs.
+    # Independently copy dependency sources, their build artifacts and tool
+    # state. The project's own build cache can be tens of GB and includes
+    # unrelated benchmarks; the selected judge modules rebuild from the frozen
+    # sources above. Never share writable caches through hard links/symlinks.
     if (root / '.lake').exists():
-        subprocess.run(['cp', '-aL', '--reflink=auto', str(root / '.lake'),
-                        str(destination / '.lake')], check=True)
+        (destination / '.lake').mkdir(exist_ok=True)
+        for entry in sorted((root / '.lake').iterdir()):
+            if entry.name == 'build':
+                continue
+            subprocess.run(['cp', '-aL', '--reflink=auto', str(entry),
+                            str(destination / '.lake' / entry.name)], check=True)
     lakefile = destination / 'lakefile.toml'
     if not lakefile.exists() or (destination / 'lakefile.lean').exists():
         raise ValueError('The proof runner requires the project lakefile.toml.')
@@ -70,6 +75,8 @@ def comparator_command(directory, comparator, config=None, *, unit=None):
     return ['systemd-run', '--user', '--pipe', '--wait', '--collect',
             *(['--unit=' + unit] if unit else []),
             '--property=RestrictAddressFamilies=~AF_UNIX',
+            # Match the compiler workers' 64 MiB budget for kernel replay.
+            '--property=LimitSTACK=67108864:67108864',
             '--setenv=PATH=' + os.environ['PATH'],
             '--working-directory=' + str(directory),
             'lake', 'env', comparator, str(config or directory / 'comparator.json')]

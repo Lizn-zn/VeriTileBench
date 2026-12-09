@@ -49,8 +49,8 @@ def biasDynamic (M : Algebra α) (p : Parameters) (read : RegionName → Nat →
 
 def scores (M : Algebra α) (dot : Dot α) (p : Parameters) (read : RegionName → Nat → α) (block batch head : Nat)
     (row : Nat) (i : TileIndex [p.bm,p.bn]) : α :=
-  if i.2.1.val<p.length-row then
-    M.cast (some .fp32) .fp32 .real
+  M.cast (some .fp32) .fp32 .real
+    (if i.2.1.val<p.length-row then
       (M.binary (some .fp32) .fp32 .add
         (M.binary (some .fp32) .fp32 .add
           (M.cast (some .fp32) p.storage.float .fp32
@@ -63,7 +63,7 @@ def scores (M : Algebra α) (dot : Dot α) (p : Parameters) (read : RegionName �
             (M.binary (some .fp32) p.storage.float .add
               (biasDynamic M p read block batch head row i.1) (biasStatic M p read block batch head i))
             (M.literal (some .fp32) p.storage.float 1.44269504))))
-  else M.negInf
+    else M.cast (some .fp32) .real .fp32 M.negInf)
 
 def maximum (M : Algebra α) (dot : Dot α) (p : Parameters) (read : RegionName → Nat → α) (block batch head : Nat)
     (row : Nat) (a : Acc p α) (i : Fin p.bm) : α :=

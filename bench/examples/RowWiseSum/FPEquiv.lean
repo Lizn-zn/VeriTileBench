@@ -1,50 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.RowWiseSum.IO
-import bench.examples.RowWiseSum.Contract
 import bench.examples.RowWiseSum.Kernels
-import bench.examples.RowWiseSum.Proofs.FP
-import VeriTile.Triton.DSL
-import VeriTile.Triton.Float.StructuralIO
-import VeriTile.Triton.Float.ReductionSchedule
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
-import Mathlib.Data.Fin.Rev
 
-/-! FP equivalence of the sources in Kernels.lean.
-The IO contracts and required numerical domains are stated below; detailed
-execution and scalar derivations are in Proofs/FP.lean. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.RowWiseSumFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.RowWiseSum.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.RowWiseSum.Kernels
-open VeriTile Triton
-open FP.Structural FP.Equational
-open FP.Guarded FP.ReductionSchedule FP.ScalarReduction
-
-set_option maxHeartbeats 1600000
-
 open scoped VeriTile.Spec
+noncomputable section
 
-def original (nCol B : Nat) : FP.Kernel₁ where
-  io := originalIO nCol B
-  profile := FP.fp32
-  domain := domain nCol B
-  comparisons := []
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (nCol B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩]
+  outputs := [⟨.real, [1], "y"⟩]
+  scratch := []
+  buffers := ["x", "y"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def reversed (nCol B : Nat) : FP.Kernel₁ :=
-  { original nCol B with io := reversedIO nCol B }
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (nCol B : Nat) (_vals : (io α nCol B).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- Reversal uses strictly certified scalar commutation together with the
-admitted association and zero rules used by tree normalization. Every
-intermediate guard, successful execution and both memory frames are retained. -/
-specification rowwise_sum_equiv (nCol B : Nat) (R : Rules) :
-    original nCol B ≡[R] reversed nCol B := by
-  apply Spec.FloatingPoint.ofNumerical (lhs := original nCol B) (rhs := reversed nCol B)
-    (structural := fun _ _ => False) rfl rfl
-  apply FP.Kernel₁.ofExecution
-  exact Execution.equivalent nCol B R
+section
+variable (nCol B : Nat)
 
-#print_fp_assumptions rowwise_sum_equiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext nCol B) (IO.FP.admissible nCol B) where
+  launches := fun _ => [.single (row_wise_sumKernel "x" "y" nCol B)]
+  outputPrecision := [.real]
 
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext nCol B) (IO.FP.admissible nCol B) where
+  launches := fun _ => [.single (row_wise_sum_reversedKernel "x" "y" nCol B)]
+  outputPrecision := [.real]
 
-end VeriTile.Bench.Examples.RowWiseSumFPEquiv
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original nCol B ≡[R] candidate nCol B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem nCol B R
+end
+
+end
+end VeriTile.Bench.Examples.RowWiseSum.RoundedFP

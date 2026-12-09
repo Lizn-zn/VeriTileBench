@@ -217,6 +217,9 @@ def task_directories(root: Path) -> list[tuple[str, Path]]:
             continue
         if not collection.is_dir() or collection.name.startswith((".", "_")):
             continue
+        # bench/support holds shared proof modules for the collections, not tasks.
+        if collection.name == "support":
+            continue
         base = collection / "tasks" if (collection / "tasks").is_dir() else collection
         for directory in sorted(base.iterdir()):
             if directory.is_dir() and not directory.name.startswith((".", "_")):

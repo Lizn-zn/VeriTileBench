@@ -1,36 +1,62 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.attention_llama.Proofs.WholePair
 
-/-! Carry-first normalizer optimization of the actual runtime-scalar source.
-Both FP16 and signed-byte E5M2 paths retain their masks, conversions, seeded
-MMA, reduction trees and full ordinary grids. The fixed source-selected native
-model contracts both normalizer spellings to the same ordered FMA. -/
-namespace VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.FPEquiv
-open VeriTile Triton FP.Structural Source Spec
+/-! Public rounded-real FP equivalence for the complete attention grid and its carry-first
+normalizer candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.Source
+open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Original `sum(p,1) + l_prev` program and its full physical CTA grid. -/
-abbrev original (A : Target.Ops α) (C : ScalarABI.Conversions α)
-    (arg : ScalarABI.Argument) (B : Nat) (c : Config) := WholePair.original A C arg B c
+/-- Every physical CTA of the original two-dimensional grid, with `sm_scale` as its
+scalar argument. -/
+def launch (k : ComputeKernel) (B : Nat) (c : Config) (scale : Ext) : KernelLaunch :=
+  ⟨k, List.ofFn fun i =>
+    let p := NativeIO.program B c i
+    { arguments := [⟨"sm_scale", .real, [], fun _ => scale⟩],
+      pids := fun ax => if ax = 0 then p.1.val else if ax = 1 then p.2.val else 0 }⟩
 
-/-- Existing carry-first optimization `l_prev + sum(p,1)`, with the same raw
-scalar specialization and all original input/output storage precisions. -/
-abbrev candidate (A : Target.Ops α) (C : ScalarABI.Conversions α)
-    (arg : ScalarABI.Argument) (B : Nat) (c : Config) := WholePair.candidate A C arg B c
+namespace IO.FP
+/-- The FP16 query, FP16 or signed-byte E5M2 key and value roles, and the FP16 output, at
+the original strides (the earlier native memory layout). -/
+def io (B : Nat) (c : Config) : ProgramIO Ext Ext :=
+  ofMemory (IOLayout.memory Ext B c)
 
-/-- Both actual complete programs execute safely, all observed FP16 output
-cells agree, and both exact exterior frames hold. The floating inputs are
-arbitrary words; only reached E5M2 input roles require signed-byte encoding.
-The empty experimental rule set uses the fixed native selection model and
-does not assert agreement between arbitrary hardware and that model. -/
-specification attention_kernel_equiv (B : Nat) (A : Target.Ops α)
-    (C : ScalarABI.Conversions α) (arg : ScalarABI.Argument) (c : Config)
-    (_supported : c.D=16 ∨ c.D=32 ∨ c.D=64 ∨ c.D=128) (hD : 0<c.D) (hN : 0<c.N)
-    (hinj : Function.Injective (IOLayout.output (B:=B) c)) :
-    original A C arg B c ≡[[]] candidate A C arg B c :=
-  WholePair.equivalent A C arg B c hD hN hinj
+/-- The existing conditions: a supported head dimension, positive sizes, an injective
+output layout and signed-byte E5M2 inputs when the FP8 path is selected. -/
+def admissible (B : Nat) (c : Config) (xs : (io B c).Inputs) : Prop :=
+  (c.D = 16 ∨ c.D = 32 ∨ c.D = 64 ∨ c.D = 128) ∧ 0 < c.D ∧ 0 < c.N ∧
+    Function.Injective (IOLayout.output (B := B) c) ∧ IOLayout.nativeDomain B c xs
+end IO.FP
 
-#axiomsClean attention_kernel_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (B : Nat) (c : Config) (scale : Ext)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io B c) (IO.FP.admissible B c) where
+  launches := fun _ => [launch (Source.kernel c) B c scale]
+  outputPrecision := ((IO.FP.io B c).outputs.map (·.dtype))
+
+/-- The candidate adds the carried normalizer first: `l_prev + sum(p, 1)`. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io B c) (IO.FP.admissible B c) where
+  launches := fun _ => [launch (CarrySource.kernel c) B c scale]
+  outputPrecision := ((IO.FP.io B c).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original B c scale ≡[R] candidate B c scale
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem B c scale R
+
 end
-end VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.RoundedFP

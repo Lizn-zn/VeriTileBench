@@ -1,35 +1,65 @@
-import bench.tritonbench_g.pow_scalar_tensor.Kernels
-import bench.tritonbench_g.pow_scalar_tensor.Proofs.Kernel
-import VeriTile.Triton.Float.ProfiledMemory
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.pow_scalar_tensor.IO
 
-namespace VeriTile.Bench.Repairs.PowScalarTensor.Checked.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledMemory
+/-! Public rounded-real FP equivalence for the scalar-base power kernel and its
+index-commuted candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.PowScalarTensor.Checked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.TritonBenchG.ReluStridedBuffer
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- No floating transformation occurs: only an integer index product changes. -/
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
-def original (c : Parameters) : Program := ⟨kernel c,[]⟩
-def commuted (c : Parameters) : Program := ⟨commutedKernel c,[]⟩
+/-- The selected source kernel for these views and base. -/
+def sourceOf (candidate : Bool) (base : ℝ) (input output : SignedView.View) (n : Nat) :
+    ComputeKernel :=
+  sourceKernel (parameters base (KernelInterface.arguments input output n)) candidate
 
-/-- Both actual shared sources succeed and every typed memory cell agrees,
-for arbitrary interpretations of unchanged scalar primitives. This is an
-integer-index commutation, without a power law, finite-operand domain, or
-native-to-software numerical conformance assumption. -/
-specification index_commuted_equiv (c : Parameters) : original c ≡[assumptions] commuted c := by
-  apply Spec.FloatingPoint.ofNumerical
-  · rfl
-  · change (((kernel c).inputs,(kernel c).outputs),([] : List Site)) =
-      (((commutedKernel c).inputs,(commutedKernel c).outputs),[])
-    cases branch : c.oneTile <;>
-      simp only [kernel,commutedKernel,branch,Bool.false_eq_true,if_false,if_true] <;> rfl
-  intro α _ M D _ s _
-  exact commuted_memory (FP.ProfiledRewrite.engine M) c s
+/-- Every program of the complete grid, with the grid size installed. -/
+def jobs (candidate : Bool) (base : ℝ) (input output : SignedView.View) (n : Nat) :
+    List (Invocation Ext) :=
+  (List.range (KernelInterface.arguments input output n).C).map
+    (Interface.invocation Exact.back base candidate input output n)
 
+namespace IO.FP
+/-- The strided input and output views of length `n`. -/
+def io (_base : ℝ) (input output : SignedView.View) (n : Nat) : ProgramIO Ext Ext :=
+  ofMemory (Interface.memory Ext input output n)
 
-#print_fp_assumptions index_commuted_equiv
-#axiomsClean index_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- No condition: the old theorem holds for all parameters. -/
+def admissible (base : ℝ) (input output : SignedView.View) (n : Nat) (_xs : (io base input output n).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (base : ℝ) (input output : SignedView.View) (n : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io base input output n) (IO.FP.admissible base input output n) where
+  launches := fun _ => [.ofInvocations (sourceOf Bool.false base input output n)
+      (jobs Bool.false base input output n)]
+  outputPrecision := ((IO.FP.io base input output n).outputs.map (·.dtype))
+
+/-- The candidate commutes an integer index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io base input output n) (IO.FP.admissible base input output n) where
+  launches := fun _ => [.ofInvocations (sourceOf Bool.true base input output n)
+      (jobs Bool.true base input output n)]
+  outputPrecision := ((IO.FP.io base input output n).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original base input output n ≡[R] candidate base input output n
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem base input output n R
+
 end
-end VeriTile.Bench.Repairs.PowScalarTensor.Checked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.PowScalarTensor.Checked.RoundedFP

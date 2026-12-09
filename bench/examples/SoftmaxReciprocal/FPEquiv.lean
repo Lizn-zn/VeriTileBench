@@ -1,42 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.SoftmaxReciprocal.IO
-import bench.examples.SoftmaxReciprocal.Contract
 import bench.examples.SoftmaxReciprocal.Kernels
-import bench.examples.SoftmaxReciprocal.Proofs.FP
-import VeriTile.Triton.DSL
-import VeriTile.Triton.Float.Reciprocal
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
 
-/-! FP equivalence of the sources in Kernels.lean.
-The IO contracts and required numerical domains are stated below; detailed
-execution and scalar derivations are in Proofs/FP.lean. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.SoftmaxReciprocalFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.SoftmaxReciprocal.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.SoftmaxReciprocal.Kernels
-open VeriTile Triton
-open FP.Structural FP.Guarded
-
-set_option maxHeartbeats 1600000
-
 open scoped VeriTile.Spec
+noncomputable section
 
-def originalIO (B : Nat) : FP.PrefixKernel₁ where
-  io := typedIO B
-  domain := domain B
-  defaultPrecision := none -- The source explicitly tags its floating operations.
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩]
+  outputs := [⟨.bf16, [B], "y"⟩]
+  scratch := []
+  buffers := ["x", "y"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def reciprocalIO (B : Nat) : FP.PrefixKernel₁ :=
-  { originalIO B with io := (originalIO B).io.withKernel (reciprocalKernel "x" "y" B) }
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (B : Nat) (_vals : (io α B).Inputs) : Prop :=
+  0 < B
+end IO.FP
 
-specification softmax_reciprocal_equiv (R : Rules) (B : Nat) (hB : 0 < B) :
-    originalIO B ≡[R] reciprocalIO B := by
-  apply Spec.FloatingPoint.ofNumerical (lhs := originalIO B) (rhs := reciprocalIO B)
-    (structural := fun _ _ => False) rfl rfl
-  exact Execution.equivalent R B hB
+section
+variable (B : Nat)
 
-#print_fp_assumptions softmax_reciprocal_equiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (originalKernel "x" "y" B)]
+  outputPrecision := [.bf16]
 
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (reciprocalKernel "x" "y" B)]
+  outputPrecision := [.bf16]
 
-end VeriTile.Bench.Examples.SoftmaxReciprocalFPEquiv
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original B ≡[R] candidate B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem B R
+end
+
+end
+end VeriTile.Bench.Examples.SoftmaxReciprocal.RoundedFP

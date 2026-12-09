@@ -1,25 +1,53 @@
-import bench.tritonbench_g.fast_layernorm.Proofs.IOPair
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.fast_layernorm.IO
 
-namespace VeriTile.Bench.Repairs.FastLayernorm.FPEquiv
-open VeriTile Triton FP.Structural KernelNative
+/-! Public rounded-real FP equivalence for one program of the fast layer-norm
+forward, backward and affine-gradient kernels and their candidates.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.FastLayernorm.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open Interface
+open IOPair
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (R : Reductions) (stage : IOPair.Stage) :=
-  ProgramIO.Implementation.original (IOPair.io (algebra R) stage) (fun _ => True)
-def candidate (R : Reductions) (stage : IOPair.Stage) :=
-  ProgramIO.Implementation.ofVariant (IOPair.variant (algebra R) stage) (fun _ => True)
+namespace IO.FP
+/-- The masked row windows of the selected stage at program `pid`. -/
+def io (stage : Stage) : ProgramIO Ext Ext :=
+  windows (IOPair.io Exact.back stage)
 
-/-- Actual complete source pairs at each of the three established IO scopes.
-Forward/backward use the retained X row-index candidate. Affine removes the
-per-row inactive-column select while retaining both load masks and every
-floating operation. Both executions are safe and succeed, active typed outputs
-agree and each complete exterior frame holds, for all native inputs. -/
-specification kernel_equivalent (R : Reductions) (stage : IOPair.Stage) :
-    original R stage ≡[[]] candidate R stage := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact IOPair.equivalent (algebra R) stage
+/-- No discrete input condition beyond the shapes. -/
+def admissible (stage : Stage) (_xs : (io stage).Inputs) : Prop :=
+  True
+end IO.FP
 
-#axiomsClean kernel_equivalent
+section
+variable (stage : Stage)
+
+/-- The source of the selected stage at its program. -/
+def original : RoundedKernelPair.Program (IO.FP.io stage) (IO.FP.admissible stage) where
+  launches := fun xs => KernelLaunch.each ((IOPair.io Exact.back stage).schedule xs)
+  outputPrecision := ((IO.FP.io stage).outputs.map (·.dtype))
+
+/-- Forward and backward commute an index product; affine uses direct offsets. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io stage) (IO.FP.admissible stage) where
+  launches := fun xs => KernelLaunch.each ((IOPair.variant Exact.back stage).schedule xs)
+  outputPrecision := ((IO.FP.io stage).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original stage ≡[R] candidate stage
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem stage R
+
 end
-end VeriTile.Bench.Repairs.FastLayernorm.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.FastLayernorm.RoundedFP

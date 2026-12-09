@@ -1,36 +1,60 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.token_attn_reduceV.Proofs.AffineEquivalence
-import bench.tritonbench_g.token_attn_reduceV.Proofs.Native
-import VeriTile.Triton.Float.ClosedStructuralAudit
 
-namespace VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.FPEquiv
-open VeriTile Triton FP.Structural TokenAttnReduceV
+/-! Public rounded-real FP equivalence for the gathered PV reduction and its
+affine-address candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open TokenAttnReduceV
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (R : Native.Reductions) (p : Parameters) (B H : Nat)
-    (counts : Fin B → Nat) (work : List Grid.PID) :=
-  ProgramIO.Implementation.original
-    (Interface.programIO Native.algebra (Native.reduction R) p B H counts work)
-    (Interface.LengthsMatch p B H counts)
+/-- Every program `(batch, head)` of the complete grid, with fresh registers,
+as in the source invocations. -/
+def launch (kernel : ComputeKernel) (B H : Nat) : KernelLaunch :=
+  ⟨kernel, (Grid.fullGrid B H).map fun pid =>
+    { clearRegisters := Bool.true
+      pids := fun ax => if ax = 0 then pid.1 else if ax = 1 then pid.2 else 0
+      numPids := some fun _ => 0 }⟩
 
-def affineAddress (R : Native.Reductions) (p : Parameters) (B H : Nat)
-    (counts : Fin B → Nat) (work : List Grid.PID) :=
-  ProgramIO.Implementation.ofVariant
-    (Interface.affine Native.algebra (Native.reduction R) p B H counts work)
-    (Interface.LengthsMatch p B H counts)
+namespace IO.FP
+/-- The signed lengths, starts, requests and token table, the probabilities and
+values, and the output rows. -/
+def io (p : Parameters) (B H : Nat) (counts : Fin B → Nat) : ProgramIO Ext Ext :=
+  ofMemory (Interface.memory Ext p B H counts)
 
-/-- Actual complete gathered-PV programs with a scalar affine probability origin.
-Every source FP32 operation and padded lane remains in its original order. -/
-specification affine_address_equiv (R : Native.Reductions) (p : Parameters)
-    (B H : Nat) (counts : Fin B → Nat) (work : List Grid.PID)
-    (order : (Grid.fullGrid B H).Perm work)
-    (separate : Grid.Separate p) (unique : Grid.Unique p work) :
-    original R p B H counts work ≡[([] : Spec.Assumptions _)] affineAddress R p B H counts work :=
-  ProgramIO.Implementation.of_equivalentOn _
-    (AffineEquivalence.equivalent Native.algebra (Native.reduction R) p B H counts work order separate unique)
+/-- The existing region separation, unique-store and length conditions. -/
+def admissible (p : Parameters) (B H : Nat) (counts : Fin B → Nat) (xs : (io p B H counts).Inputs) : Prop :=
+  Grid.Separate p ∧ Grid.Unique p (Grid.fullGrid B H) ∧ Interface.LengthsMatch p B H counts xs
+end IO.FP
 
-set_option maxHeartbeats 4000000 in
-#print_fp_assumptions affine_address_equiv closed_structural
-#axiomsClean affine_address_equiv
+section
+variable (p : Parameters) (B H : Nat) (counts : Fin B → Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p B H counts) (IO.FP.admissible p B H counts) where
+  launches := fun _ => [launch (kernel p) B H]
+  outputPrecision := ((IO.FP.io p B H counts).outputs.map (·.dtype))
+
+/-- The candidate forms addresses with scalar affine offsets. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p B H counts) (IO.FP.admissible p B H counts) where
+  launches := fun _ => [launch (affineKernel p) B H]
+  outputPrecision := ((IO.FP.io p B H counts).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p B H counts ≡[R] candidate p B H counts
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p B H counts R
+
 end
-end VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.TokenAttnReduceVGridYChecked.RoundedFP

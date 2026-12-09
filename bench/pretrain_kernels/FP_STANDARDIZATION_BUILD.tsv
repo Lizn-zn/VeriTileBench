@@ -1,0 +1,1015 @@
+batch	module	rc	seconds	axioms	blocked_by	axiomsClean_names
+bug-format	bench.bug_detection.tasks.attention__sq16.Proofs.FPEquiv	0	6.6	yes		VeriTile.Bench.BugDetection.attention__sq16.inequivalence
+bug-format	bench.bug_detection.tasks.attn_gqa_tile_repeat.Proofs.FPEquiv	0	6.7	yes		VeriTile.Bench.BugDetection.attn_gqa_tile_repeat.inequivalence
+bug-format	bench.bug_detection.tasks.attn_dropout_at_eval.Proofs.FPEquiv	0	7.1	yes		VeriTile.Bench.BugDetection.attn_dropout_at_eval.inequivalence
+bug-format	bench.bug_detection.tasks.attn_future_leak.Proofs.FPEquiv	0	7.2	yes		VeriTile.Bench.BugDetection.attn_future_leak.inequivalence
+bug-format	bench.bug_detection.tasks.attention_bf16_softmax.Proofs.FPEquiv	0	7.2	yes		VeriTile.Bench.BugDetection.attention_bf16_softmax.inequivalence
+bug-format	bench.bug_detection.tasks.attention__scale3.Proofs.FPEquiv	0	7.4	yes		VeriTile.Bench.BugDetection.attention__scale3.inequivalence
+bug-format	bench.bug_detection.tasks.attention__sq256.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.BugDetection.attention__sq256.inequivalence
+bug-format	bench.bug_detection.tasks.attn_qknorm_wrong_dim.Proofs.FPEquiv	0	7.6	yes		VeriTile.Bench.BugDetection.attn_qknorm_wrong_dim.inequivalence
+bug-format	bench.bug_detection.tasks.attn_query_pre_scalar.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.BugDetection.attn_query_pre_scalar.inequivalence
+bug-format	bench.bug_detection.tasks.attn_fa_bf16_accum.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.BugDetection.attn_fa_bf16_accum.inequivalence
+bug-format	bench.bug_detection.tasks.attention__sq64.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.attention__sq64.inequivalence
+bug-format	bench.bug_detection.tasks.attn_no_max_sub_fp16.Proofs.FPEquiv	0	8.4	yes		VeriTile.Bench.BugDetection.attn_no_max_sub_fp16.inequivalence
+bug-format	bench.bug_detection.tasks.attn_window_ignored.Proofs.FPEquiv	0	6.3	yes		VeriTile.Bench.BugDetection.attn_window_ignored.inequivalence
+bug-format	bench.bug_detection.tasks.ben_ce_fused.FPEquiv	0	5.9	n/a		
+bug-format	bench.bug_detection.tasks.ben_bias_addmm.Proofs.FPEquiv	0	6.4	yes		VeriTile.Bench.BugDetection.ben_bias_addmm.inequivalence
+bug-format	bench.bug_detection.tasks.ben_gelu_handrolled.FPEquiv	0	6.1	n/a		
+bug-format	bench.bug_detection.tasks.ben_col_parallel_tp2.Proofs.FPEquiv	0	6.5	yes		VeriTile.Bench.BugDetection.ben_col_parallel_tp2.equivalence
+bug-format	bench.bug_detection.tasks.attn_softcap_missing.Proofs.FPEquiv	0	8.1	yes		VeriTile.Bench.BugDetection.attn_softcap_missing.inequivalence
+bug-format	bench.bug_detection.tasks.ben_grouped_moe.Proofs.FPEquiv	0	7.0	yes		VeriTile.Bench.BugDetection.ben_grouped_moe.inequivalence
+bug-format	bench.bug_detection.tasks.ben_chunked_tokens.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.ben_chunked_tokens.equivalence
+bug-format	bench.bug_detection.tasks.ben_ce_vocab_parallel.Proofs.FPEquiv	0	8.2	yes		VeriTile.Bench.BugDetection.ben_ce_vocab_parallel.inequivalence
+bug-format	bench.bug_detection.tasks.ben_chunked_reduction.Proofs.FPEquiv	0	8.1	yes		VeriTile.Bench.BugDetection.ben_chunked_reduction.equivalence
+bug-format	bench.bug_detection.tasks.ben_embedding_onehot.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.BugDetection.ben_embedding_onehot.inequivalence
+bug-format	bench.bug_detection.tasks.ben_kv_cache_decode.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.BugDetection.ben_kv_cache_decode.inequivalence
+bug-format	bench.bug_detection.tasks.ben_mask_add_vs_fill.Proofs.FPEquiv	0	6.7	yes		VeriTile.Bench.BugDetection.ben_mask_add_vs_fill.equivalence
+bug-format	bench.bug_detection.tasks.ben_online_softmax.Proofs.FPEquiv	0	6.6	yes		VeriTile.Bench.BugDetection.ben_online_softmax.inequivalence
+bug-format	bench.bug_detection.tasks.ben_gelu_handrolled.Proofs.FPEquiv	0	6.6	yes		VeriTile.Bench.BugDetection.ben_gelu_handrolled.kernel_pair_eq; VeriTile.Bench.BugDetection.ben_gelu_handrolled.equivalence
+bug-format	bench.bug_detection.tasks.ben_ce_fused.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.BugDetection.ben_ce_fused.kernel_pair_eq; VeriTile.Bench.BugDetection.ben_ce_fused.equivalence
+bug-format	bench.bug_detection.tasks.ben_packed_fc1.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.BugDetection.ben_packed_fc1.equivalence
+bug-format	bench.bug_detection.tasks.ben_rms_div_vs_rsqrt.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.BugDetection.ben_rms_div_vs_rsqrt.inequivalence
+bug-format	bench.bug_detection.tasks.ben_row_parallel_tp2.Proofs.FPEquiv	0	7.2	yes		VeriTile.Bench.BugDetection.ben_row_parallel_tp2.inequivalence
+bug-format	bench.bug_detection.tasks.gemma_one_plus_w_bf16.Proofs.FPEquiv	0	6.8	yes		VeriTile.Bench.BugDetection.gemma_one_plus_w_bf16.inequivalence
+bug-format	bench.bug_detection.tasks.ben_silu_x_sigmoid.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.BugDetection.ben_silu_x_sigmoid.equivalence
+bug-format	bench.bug_detection.tasks.ben_rope_complex.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.ben_rope_complex.equivalence
+bug-format	bench.bug_detection.tasks.ben_softmax_logdomain.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.BugDetection.ben_softmax_logdomain.inequivalence
+bug-format	bench.bug_detection.tasks.ben_scale_in_gemm.Proofs.FPEquiv	0	8.2	yes		VeriTile.Bench.BugDetection.ben_scale_in_gemm.inequivalence
+bug-format	bench.bug_detection.tasks.ben_gelu_handrolled.Misc.Validation	0	5.2	n/a		
+bug-format	bench.bug_detection.tasks.ben_ce_fused.Misc.Validation	0	5.2	n/a		
+bug-format	bench.bug_detection.tasks.ben_ce_fused.Proofs.Backend	0	4.8	n/a		
+bug-format	bench.bug_detection.tasks.mlp_tf32_matmul.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.mlp_tf32_matmul.inequivalence
+bug-format	bench.bug_detection.tasks.mlp_gelu_exact_vs_tanh.Proofs.FPEquiv	0	8.3	yes		VeriTile.Bench.BugDetection.mlp_gelu_exact_vs_tanh.inequivalence
+bug-format	bench.bug_detection.tasks.ben_gelu_handrolled.Proofs.Backend	0	5.9	n/a		
+bug-format	bench.bug_detection.tasks.moe__s64.Proofs.FPEquiv	0	6.7	yes		VeriTile.Bench.BugDetection.moe__s64.inequivalence
+bug-format	bench.bug_detection.tasks.moe_capacity_drop.Proofs.FPEquiv	0	7.7	yes		VeriTile.Bench.BugDetection.moe_capacity_drop.inequivalence
+bug-format	bench.bug_detection.tasks.moe__scale3.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.BugDetection.moe__scale3.inequivalence
+bug-format	bench.bug_detection.tasks.moe__s16.Proofs.FPEquiv	0	8.3	yes		VeriTile.Bench.BugDetection.moe__s16.inequivalence
+bug-format	bench.bug_detection.tasks.moe_probs_on_input.Proofs.FPEquiv	0	8.2	yes		VeriTile.Bench.BugDetection.moe_probs_on_input.inequivalence
+bug-format	bench.bug_detection.tasks.moe_router_bf16.Proofs.FPEquiv	0	8.2	yes		VeriTile.Bench.BugDetection.moe_router_bf16.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__default.FPEquiv	0	5.2	n/a		
+bug-format	bench.bug_detection.tasks.moe_topk_renorm_skipped.Proofs.FPEquiv	0	6.9	yes		VeriTile.Bench.BugDetection.moe_topk_renorm_skipped.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__n64.FPEquiv	0	5.6	n/a		
+bug-format	bench.bug_detection.tasks.moe_router_softmax_swap.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.moe_router_softmax_swap.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__scale8.FPEquiv	0	6.0	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_cast_after.FPEquiv	0	6.1	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_fp16.FPEquiv	0	4.9	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_no_upcast.Proofs.FPEquiv	0	6.8	yes		VeriTile.Bench.BugDetection.rmsnorm_no_upcast.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm_layernorm_swap.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.BugDetection.rmsnorm_layernorm_swap.inequivalence
+bug-format	bench.bug_detection.tasks.rope__sq16.Proofs.FPEquiv	0	7.0	yes		VeriTile.Bench.BugDetection.rope__sq16.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm_w_fp16_roundtrip.Proofs.FPEquiv	0	8.1	yes		VeriTile.Bench.BugDetection.rmsnorm_w_fp16_roundtrip.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__default.Proofs.FPEquiv	0	7.4	yes		VeriTile.Bench.BugDetection.rmsnorm__default.kernel_pair_eq; VeriTile.Bench.BugDetection.rmsnorm__default.equivalence
+bug-format	bench.bug_detection.tasks.rope__sq64.Proofs.FPEquiv	0	6.9	yes		VeriTile.Bench.BugDetection.rope__sq64.inequivalence
+bug-format	bench.bug_detection.tasks.rope__sq128.Proofs.FPEquiv	0	8.2	yes		VeriTile.Bench.BugDetection.rope__sq128.inequivalence
+bug-format	bench.bug_detection.tasks.rope_bf16_freqs.Proofs.FPEquiv	0	6.9	yes		VeriTile.Bench.BugDetection.rope_bf16_freqs.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__n64.Proofs.FPEquiv	0	7.3	yes		VeriTile.Bench.BugDetection.rmsnorm__n64.kernel_pair_eq; VeriTile.Bench.BugDetection.rmsnorm__n64.equivalence
+bug-format	bench.bug_detection.tasks.rmsnorm_cast_after.Proofs.FPEquiv	0	6.8	yes		VeriTile.Bench.BugDetection.rmsnorm_cast_after.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__scale8.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.BugDetection.rmsnorm__scale8.kernel_pair_eq; VeriTile.Bench.BugDetection.rmsnorm__scale8.equivalence
+bug-format	bench.bug_detection.tasks.rmsnorm_fp16.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.BugDetection.rmsnorm_fp16.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__default.Misc.Validation	0	5.0	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm__default.Proofs.Backend	0	5.2	n/a		
+bug-format	bench.bug_detection.tasks.rope_interleaved.Proofs.FPEquiv	0	7.2	yes		VeriTile.Bench.BugDetection.rope_interleaved.inequivalence
+bug-format	bench.bug_detection.tasks.rope_inv_freq_downcast.Proofs.FPEquiv	0	7.0	yes		VeriTile.Bench.BugDetection.rope_inv_freq_downcast.inequivalence
+bug-format	bench.bug_detection.tasks.rope_fp16_angles.Proofs.FPEquiv	0	8.3	yes		VeriTile.Bench.BugDetection.rope_fp16_angles.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__n64.Misc.Validation	0	6.0	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm__n64.Proofs.Backend	0	5.7	n/a		
+bug-format	bench.bug_detection.tasks.rope_partial_ignored.Proofs.FPEquiv	0	8.1	yes		VeriTile.Bench.BugDetection.rope_partial_ignored.inequivalence
+bug-format	bench.bug_detection.tasks.rope_position_offby1.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.BugDetection.rope_position_offby1.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm__scale8.Misc.Validation	0	5.6	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm__scale8.Proofs.Backend	0	5.5	n/a		
+bug-format	bench.bug_detection.tasks.rope_theta_mismatch.Proofs.FPEquiv	0	7.3	yes		VeriTile.Bench.BugDetection.rope_theta_mismatch.inequivalence
+bug-format	bench.bug_detection.tasks.rmsnorm_cast_after.Misc.Validation	0	5.1	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_cast_after.Proofs.Backend	0	4.7	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_fp16.Misc.Validation	0	5.0	n/a		
+bug-format	bench.bug_detection.tasks.rmsnorm_fp16.Proofs.Backend	0	4.5	n/a		
+bug-format	bench.bug_detection.tasks.swiglu__default.Proofs.FPEquiv	0	5.8	yes		VeriTile.Bench.BugDetection.swiglu__default.equivalence
+bug-format	bench.bug_detection.tasks.swiglu__scale3.Proofs.FPEquiv	0	5.8	yes		VeriTile.Bench.BugDetection.swiglu__scale3.equivalence
+bug-format	bench.bug_detection.Validation	0	4.3	n/a		
+bug-format	bench.bug_detection.All	0	4.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update.FPEquiv	0	4.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dout.FPEquiv	0	4.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dpost.FPEquiv	0	4.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.FPEquiv	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_fwd.FPEquiv	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_dx.FPEquiv	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd.FPEquiv	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dbias.FPEquiv	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dres.FPEquiv	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update_zero_mean.FPEquiv	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_wgrad.FPEquiv	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_fwd.FPEquiv	0	6.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update.Proofs.FPEquiv	0	6.7	yes		VeriTile.Bench.PretrainKernels.local_expert_bias_update.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dbias.Proofs.FPEquiv	0	6.4	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_bda_dbias.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dpost.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_bda_dpost.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dout.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_bda_dout.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.PretrainKernels.local_deepgemm_linear_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_fwd.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_bda_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dres.Proofs.FPEquiv	0	7.6	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_bda_dres.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update_zero_mean.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.PretrainKernels.local_expert_bias_update_zero_mean.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_dx.Proofs.FPEquiv	0	8.6	yes		VeriTile.Bench.PretrainKernels.local_deepgemm_linear_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_wgrad.Proofs.FPEquiv	0	8.9	yes		VeriTile.Bench.PretrainKernels.local_deepgemm_linear_wgrad.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.Proofs.FPEquiv	0	10.3	yes		VeriTile.Bench.PretrainKernels.local_adamw_multi_foreach_vs_loop.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_fwd.Proofs.FPEquiv	0	9.9	yes		VeriTile.Bench.PretrainKernels.local_deepgemm_grouped_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update.Misc.Validation	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dbias.Proofs.Backend	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update.Proofs.Backend	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dbias.Misc.Validation	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd.Proofs.Backend	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd.Misc.Validation	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update_zero_mean.Misc.Validation	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dout.Misc.Validation	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_dx.Misc.Validation	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_dx.Proofs.Backend	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.Misc.Validation	0	6.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.Proofs.Backend	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_fwd.Misc.Validation	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dpost.Proofs.Backend	0	4.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_wgrad.Misc.Validation	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_expert_bias_update_zero_mean.Proofs.Backend	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_fwd.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_wgrad.Proofs.Backend	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dout.Proofs.Backend	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dres.Misc.Validation	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dpost.Misc.Validation	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_dres.Proofs.Backend	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dout.FPEquiv	0	4.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_fwd.Proofs.Backend	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_bda_fwd.Misc.Validation	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dpost.FPEquiv	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dprobs.FPEquiv	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dres.FPEquiv	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_fwd.FPEquiv	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dx.FPEquiv	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss.FPEquiv	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_fwd.FPEquiv	0	6.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_dx.FPEquiv	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.FPEquiv	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_mtp_roll_dx.FPEquiv	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize.FPEquiv	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dout.Proofs.FPEquiv	0	7.5	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_dout.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dpost.Proofs.FPEquiv	0	7.1	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_dpost.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss.Proofs.FPEquiv	0	6.8	yes		VeriTile.Bench.PretrainKernels.local_fused_score_for_aux_loss.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dprobs.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.PretrainKernels.local_fused_probs_scale_dprobs.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_dx.Proofs.FPEquiv	0	6.5	yes		VeriTile.Bench.PretrainKernels.local_fused_swiglu_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dres.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_dres.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_fwd.Proofs.FPEquiv	0	7.9	yes		VeriTile.Bench.PretrainKernels.local_fused_hc_post_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_fwd.Proofs.FPEquiv	0	7.4	yes		VeriTile.Bench.PretrainKernels.local_fused_probs_scale_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dx.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.PretrainKernels.local_fused_probs_scale_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.Proofs.FPEquiv	0	6.7	yes		VeriTile.Bench.PretrainKernels.local_fused_swiglu_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize.Proofs.FPEquiv	0	6.9	yes		VeriTile.Bench.PretrainKernels.local_muon_spectral_normalize.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dout.Misc.Validation	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_mtp_roll_dx.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_mtp_roll_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dpost.Misc.Validation	0	4.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dout.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dpost.Proofs.Backend	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dres.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dprobs.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dprobs.Proofs.Backend	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_dres.Proofs.Backend	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_fwd.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_hc_post_fwd.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dx.Misc.Validation	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_fwd.Misc.Validation	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_dx.Proofs.Backend	0	6.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss.Misc.Validation	0	4.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_probs_scale_fwd.Proofs.Backend	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss.Proofs.Backend	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_dx.Misc.Validation	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_dx.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_mtp_roll_dx.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.Proofs.Backend	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_fused_swiglu_fwd.Misc.Validation	0	6.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_mtp_roll_dx.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize.Misc.Validation	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize.Proofs.Backend	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize_transposed.FPEquiv	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_router_gating.FPEquiv	0	4.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_fwd.FPEquiv	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_dx.FPEquiv	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_dx.FPEquiv	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_fwd.FPEquiv	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_dx.FPEquiv	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_fwd.FPEquiv	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_dx.FPEquiv	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_fwd.FPEquiv	0	6.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_dx.FPEquiv	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_fwd.FPEquiv	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize_transposed.Proofs.FPEquiv	0	6.9	yes		VeriTile.Bench.PretrainKernels.local_muon_spectral_normalize_transposed.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_router_gating.Proofs.FPEquiv	0	8.3	yes		VeriTile.Bench.PretrainKernels.local_router_gating.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_fwd.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_linear_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_dx.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_linear_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_dx.Proofs.FPEquiv	0	7.0	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_sigmoid_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_fwd.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_saturation_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_fwd.Proofs.FPEquiv	0	6.4	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_transition_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_dx.Proofs.FPEquiv	0	8.4	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_saturation_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_fwd.Proofs.FPEquiv	0	7.7	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_sigmoid_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_dx.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b30x30_transition_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize_transposed.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_fwd.Proofs.FPEquiv	0	7.4	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_linear_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_dx.Proofs.FPEquiv	0	8.0	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_linear_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_muon_spectral_normalize_transposed.Proofs.Backend	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_router_gating.Proofs.Backend	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_router_gating.Misc.Validation	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_dx.Misc.Validation	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_dx.Proofs.Backend	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_fwd.Misc.Validation	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_fwd.Proofs.Backend	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_dx.Proofs.Backend	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_dx.Misc.Validation	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_fwd.Misc.Validation	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_dx.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_saturation_fwd.Proofs.Backend	0	6.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_dx.Proofs.Backend	0	5.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_fwd.Misc.Validation	0	5.2	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_sigmoid_fwd.Proofs.Backend	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_dx.Misc.Validation	0	5.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_fwd.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_fwd.Proofs.Backend	0	5.4	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b30x30_transition_dx.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_dx.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_dx.Proofs.Backend	0	6.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_fwd.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_dx.FPEquiv	0	4.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_linear_fwd.Proofs.Backend	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_fwd.FPEquiv	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_dx.FPEquiv	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_dx.FPEquiv	0	4.5	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_fwd.FPEquiv	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_fwd.FPEquiv	0	4.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_default.FPEquiv	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_dx.Proofs.FPEquiv	0	6.0	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_saturation_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_fwd.Proofs.FPEquiv	0	5.9	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_saturation_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_dx.Proofs.FPEquiv	0	6.2	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_transition_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_fwd.Proofs.FPEquiv	0	5.9	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_b4x25_transition_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_dx.Proofs.FPEquiv	0	6.1	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_dx.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_fwd.Proofs.FPEquiv	0	6.6	yes		VeriTile.Bench.PretrainKernels.local_situ_glu_fwd.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_default.Proofs.FPEquiv	0	7.8	yes		VeriTile.Bench.PretrainKernels.local_triton_router_matmul_default.equivalence
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_dx.Misc.Validation	0	4.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_dx.Proofs.Backend	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_fwd.Proofs.Backend	0	4.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_saturation_fwd.Misc.Validation	0	5.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_fwd.Proofs.Backend	0	4.9	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_dx.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_fwd.Misc.Validation	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_b4x25_transition_dx.Proofs.Backend	0	5.8	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_dx.Misc.Validation	0	5.6	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_dx.Proofs.Backend	0	5.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_fwd.Misc.Validation	0	5.1	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_default.Misc.Validation	0	4.3	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_situ_glu_fwd.Proofs.Backend	0	4.7	n/a		
+pretrain-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_default.Proofs.Backend	0	4.5	n/a		
+pretrain-format	bench.pretrain_kernels.Validation	0	5.0	n/a		
+pretrain-format	bench.pretrain_kernels.All	0	5.2	n/a		
+roll	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.Proofs.FP.Strict	0	14.5	yes		VeriTile.Bench.PretrainKernels.local_mtp_roll_fwd.Strict.RollProof.rounded_zero; VeriTile.Bench.PretrainKernels.local_mtp_roll_fwd.Strict.agree; VeriTile.Bench.PretrainKernels.local_mtp_roll_fwd.Strict.legal_domain
+roll	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.Proofs.FPEquiv	0	5.6	yes		VeriTile.Bench.PretrainKernels.local_mtp_roll_fwd.equivalence
+roll	bench.pretrain_kernels.All	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dq.FPEquiv	0	4.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dv.FPEquiv	0	4.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_fwd.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dk.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dq.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_dx.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dk.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_adamw_multi_triton_vs_loop.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_wgrad.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dv.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dq.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dv.Misc.Validation	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dq.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dk.Proofs.Backend	0	4.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dq.Proofs.Backend	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dk.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dq.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_adamw_multi_triton_vs_loop.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dk.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_adamw_multi_triton_vs_loop.Misc.Validation	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla.Proofs.Backend	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dv.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_dv.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dk.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla_dv.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_fwd.Misc.Validation	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_attention_baddbmm_mla.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_dx.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_wgrad.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_dx.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_fwd.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_chunked_lm_loss_wgrad.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_dx.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_dx.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_fwd.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_accum_wgrad.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_prefill.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd_bias.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_wgrad.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_decode.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_fwd.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_dx.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_dx.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_dx.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_fwd.Misc.Validation	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_dx.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_accum_wgrad.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_cross_entropy_ignore_fwd.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_dx.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_accum_wgrad.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_dx.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_wgrad.Misc.Validation	0	4.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_grouped_wgrad.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd_bias.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_decode.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_deepgemm_linear_fwd_bias.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001.Misc.Validation	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_decode.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_prefill.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fa4_mla_prefill.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.FPEquiv	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.FPEquiv	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Proofs.FP.Conditional	0	8.7	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff001_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff001_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff001_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff001_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff001_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff001_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Proofs.FP.Conditional	0	7.9	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Proofs.FP.Conditional	0	9.3	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff1_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff1_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff1_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_coeff1_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff1_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_coeff1_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Proofs.FP.Conditional	0	8.8	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Proofs.FP.Conditional	0	9.3	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_odd_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_odd_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_odd_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_global_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_odd_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_global_odd_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Proofs.FP.Conditional	0	8.7	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Proofs.FP.Conditional	0	8.6	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_odd_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_odd_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_odd_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_long_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_odd_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_long_odd_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dbase.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dfn.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Proofs.FP.Conditional	0	8.2	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_odd_tokens_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_odd_tokens_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_odd_tokens_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_odd_tokens_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_odd_tokens_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_odd_tokens_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Proofs.FP.Conditional	0	8.1	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_sequence_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_sequence_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_sequence_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_sequence_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_sequence_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_sequence_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dbase.Misc.Validation	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Proofs.FP.Conditional	0	8.5	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dbase.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dfn.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dfn.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dscale.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Proofs.FP.Conditional	0	9.0	yes		VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_odd_dx.Conditional.rounded_agree; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_odd_dx.Conditional.original_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_odd_dx.Conditional.candidate_instance; _private.bench.pretrain_kernels.tasks.local_fused_aux_loss_topk6_odd_dx.Proofs.FP.Conditional.0.VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_odd_dx.Conditional.io_instance; VeriTile.Bench.PretrainKernels.local_fused_aux_loss_topk6_odd_dx.Conditional.conditional_agree
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx_hc8.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx.FPEquiv	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dfn.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dbase.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dscale.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx_hc8.FPEquiv	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_post_fwd.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_y_fwd.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dscale.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dscale.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_fwd.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_fwd.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx_hc8.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_head_dx_hc8.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dbase.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dbase.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dfn.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dscale.Misc.Validation	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dfn.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dscale.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx_hc8.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_post_fwd.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_post_fwd.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_dx_hc8.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_y_fwd.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_hc_pre_y_fwd.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_dprobs.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_padded.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_with_probs.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_optimized.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_simple.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss_routing_map.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_dmerging_probs.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_grad_norm_foreach_vs_loop.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_padded.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_dprobs.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_dprobs.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_dprobs.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_padded.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_padded.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_with_probs.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_permute_with_probs.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_optimized.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_optimized.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_simple.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_router_sigmoid_bias_simple.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss_routing_map.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_dmerging_probs.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_score_for_aux_loss_routing_map.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_dmerging_probs.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_padded.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_fused_unpermute_padded.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_grad_norm_foreach_vs_loop.Misc.Validation	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_dprobs.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_grad_norm_foreach_vs_loop.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_dprobs.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_map.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_seq_aux_dx.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_probs.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_aux_dx.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_dx.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_global_aux_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_o_wgrad.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_fwd.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_dx.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_dx.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_fwd.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_lseonly_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_map.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_map.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_probs.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_indices_to_multihot_probs.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_aux_dx.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_aux_dx.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_global_aux_dx.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_global_aux_dx.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_seq_aux_dx.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_masked_moe_seq_aux_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_dx.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_fwd.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_fwd.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_o_wgrad.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_o_wgrad.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_dx.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_fwd.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_fwd.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_lseonly_dx.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dx.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dsink.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_wgrad.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_wgrad.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_dx.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dsink.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_wgrad.FPEquiv	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dx.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_bi_linear_dx.Misc.Validation	0	19.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dsink.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_dx.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_wgrad.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_dx.Misc.Validation	0	18.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_wgrad.Proofs.Backend	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_dx.Misc.Validation	0	22.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_wgrad.Misc.Validation	0	8.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_wgrad.Misc.Validation	0	6.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_lseonly_dx.Misc.Validation	0	21.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_fwd.Misc.Validation	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_fwd.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_wgrad.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_wgrad.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dx.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fp32mm_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dsink.FPEquiv	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_epilogue_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_sink_dx.Misc.Validation	0	19.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_wgrad.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_dx.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_fwd.FPEquiv	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_wgrad.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_epilogue_fwd.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dsink.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dx.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dsink.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_epilogue_fwd.Proofs.Backend	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_reuse_varlen_dx.Misc.Validation	0	24.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fp32mm_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fp32mm_fwd.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fwd.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_fwd.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_seqused_dx.Misc.Validation	0	22.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_wgrad.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_wgrad.Misc.Validation	0	7.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_fwd.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_wgrad.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_wgrad.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_wgrad.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_dx.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_wgrad.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dsink.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_sink_dx.Misc.Validation	0	18.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dx.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dsink.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_wgrad.FPEquiv	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_fwd.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_wgrad.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_dx.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_wgrad.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dsink.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_wgrad.Misc.Validation	0	7.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_wgrad.Misc.Validation	0	8.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dsink.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dx.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dsink.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dx.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dsink.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_varlen_dx.Misc.Validation	0	25.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_wgrad.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_wgrad.Misc.Validation	0	7.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_wgrad.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_fwd.FPEquiv	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_fwd.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dsink.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dx.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_wgrad.FPEquiv	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_dx.FPEquiv	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_wgrad.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_wgrad.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_fwd.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_dx.Misc.Validation	0	21.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_fwd.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_dx.Proofs.Backend	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_reuse_sink_dx.Misc.Validation	0	20.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dsink.Misc.Validation	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dsink.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dx.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_wgrad.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_fwd.Misc.Validation	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_absorb_sink_dx.Misc.Validation	0	22.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_fwd.Proofs.Backend	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_wgrad.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_absorb_vs_nonabsorb_dx.Misc.Validation	0	33.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_fwd.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_wgrad.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_dx.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_fwd.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_wgrad.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_dx.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_fwd.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_wgrad.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_dx.FPEquiv	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_dx.Misc.Validation	0	20.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_fwd.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_fwd.Misc.Validation	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_wgrad.Misc.Validation	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_wgrad.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_fwd.Proofs.Backend	0	4.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_wgrad.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_wgrad.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_dx.Proofs.Backend	0	4.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_fwd.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_dx.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_sink_dx.Misc.Validation	0	23.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_wgrad.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_wgrad.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_wgrad.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_dx.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_fwd.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_hd256_nonabsorb_varlen_dx.Misc.Validation	0	22.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dsink.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_fwd.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_fwd.FPEquiv	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dx.FPEquiv	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_wgrad.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_dx.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_dx.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_fwd.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_wgrad.Misc.Validation	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_fwd.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_wgrad.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dsink.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dsink.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_dx.Misc.Validation	0	22.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_fwd.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_fwd.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_wgrad.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_wgrad.Misc.Validation	0	6.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_dx.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_wgrad.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_wgrad.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_dx.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_fwd.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_fwd.Misc.Validation	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_fwd.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_wgrad.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_wgrad.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_dx.Proofs.Backend	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_wgrad.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_wgrad.Misc.Validation	0	8.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_native_norm_dx.Misc.Validation	0	34.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_fwd.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_seqused_dx.Misc.Validation	0	28.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_sink_dx.Misc.Validation	0	25.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_fwd.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_fwd.Proofs.Backend	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_wgrad.FPEquiv	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_wgrad.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_nonabsorb_varlen_dx.Misc.Validation	0	22.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_wgrad.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_fwd.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_wgrad.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_wgrad.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_dx.FPEquiv	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_wgrad.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_wgrad.Misc.Validation	0	7.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_wgrad.Misc.Validation	0	7.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_dx.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_fwd.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_fwd.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_fwd.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_dx.Proofs.Backend	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_fwd.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_wgrad.Misc.Validation	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_wgrad.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_wgrad.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_dx.Misc.Validation	0	29.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_wgrad.Misc.Validation	0	7.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_fwd.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_dx.Proofs.Backend	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_wgrad.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_fwd.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_absorb_reuse_dx.Misc.Validation	0	29.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_fwd.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_wgrad.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_fwd.Misc.Validation	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_wgrad.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_dx.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_wgrad.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_fwd.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_dx.Misc.Validation	0	27.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_dx.Proofs.Backend	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_fwd.Misc.Validation	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_absorb_reuse_dx.Misc.Validation	0	26.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_wgrad.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_wgrad.Proofs.Backend	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_wgrad.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_fwd.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_cp_nonabsorb_dx.Misc.Validation	0	23.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_wgrad.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_wgrad.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_dx.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_fwd.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_dx.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_wgrad.Misc.Validation	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_wgrad.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_dx.Proofs.Backend	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_fwd.Misc.Validation	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_fwd.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_dx.Misc.Validation	0	22.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_wgrad.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_absorb_reuse_dx.Misc.Validation	0	20.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_dx.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_wgrad.Misc.Validation	0	7.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_fwd.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_fwd.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_dx.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_wgrad.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_wgrad.Misc.Validation	0	7.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_fwd.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_wgrad.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_wgrad.FPEquiv	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_fwd.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_mtp_nonabsorb_dx.Misc.Validation	0	21.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_dx.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_wgrad.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_demb.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_fwd.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_fwd.Proofs.Backend	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_wgrad.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_wgrad.Misc.Validation	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_wgrad.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_dx.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_wgrad.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_fwd.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_dx.Misc.Validation	0	22.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_wgrad.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_fwd.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_wgrad.Misc.Validation	0	6.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_demb.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused.Misc.Validation	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_nonabsorb_dx.Misc.Validation	0	29.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_demb.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dkv.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dq.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_dx.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_fwd.FPEquiv	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc2_wgrad.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc1_wgrad.FPEquiv	0	6.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fwd.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_dx.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_closed_fwd.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_absorb_reuse_dx.Misc.Validation	0	23.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dkv.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dq.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dkv.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc1_wgrad.Misc.Validation	0	4.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_rope_fused_dq.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_dx.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mla_fa4_te_rope_thd_nonabsorb_dx.Misc.Validation	0	22.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc2_wgrad.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_dx.Misc.Validation	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc2_wgrad.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fc1_wgrad.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fwd.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mlp_fwd.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_closed_fwd.Misc.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_fwd.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_dx.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_fwd.Proofs.FPEquiv	0	6.8	yes		VeriTile.Bench.PretrainKernels.local_mtp_roll_fwd.equivalence
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_open_fwd.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_roll_packed_fwd.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_closed_fwd.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_closed_fwd.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_flat_rows_fwd.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_bmm_vs_loop.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_open_fwd.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_momentum_update.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_ns_schedule_bmm_vs_loop.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop_wide.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_param_update.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_closed_fwd.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_open_fwd.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_syrk_gram.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_row_boundaries_open_fwd.Misc.Validation	0	6.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_closed_fwd.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_flat_rows_fwd.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_open_fwd.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_flat_rows_fwd.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_mtp_tail_mask_open_fwd.Proofs.Backend	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_bmm_vs_loop.Misc.Validation	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_bmm_vs_loop.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop.Misc.Validation	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop_wide.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop_wide.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_fused_vs_loop.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_momentum_update.Misc.Validation	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_momentum_update.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_param_update.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_ns_schedule_bmm_vs_loop.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_param_update.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_ns_schedule_bmm_vs_loop.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_syrk_gram.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_muon_syrk_gram.Proofs.Backend	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_fwd.FPEquiv	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute_with_probs.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_pad_routing_map.FPEquiv	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_dx.FPEquiv	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_dx.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_fwd.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope.FPEquiv	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_dx.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave_dx.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_fwd.Misc.Validation	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute_with_probs.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.local_pad_routing_map.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_pad_routing_map.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_permute_with_probs.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_dx.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_fwd.Proofs.Backend	0	5.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_qknorm_dx.Proofs.Backend	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_dx.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_fwd.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rmsnorm_fwd.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope.Proofs.Backend	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_dx.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_dx.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave_dx.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_rope_interleave_dx.Proofs.Backend	0	6.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route.Misc.Validation	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_routed_swiglu.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_matmul.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route_expert_bias.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_router_gating_batch_invariant.FPEquiv	0	6.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a3b.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_production.FPEquiv	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a7b.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk_dx.FPEquiv	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk.FPEquiv	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_wgrad_accum.FPEquiv	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_routed_swiglu.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_routed_swiglu.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.local_router_gating_batch_invariant.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route_expert_bias.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_route_expert_bias.Misc.Validation	0	6.8	n/a		
+open-format	bench.pretrain_kernels.tasks.local_router_gating_batch_invariant.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_matmul.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_matmul.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a3b.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a7b.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a3b.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_cast_a7b.Proofs.Backend	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_production.Misc.Validation	0	6.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk_dx.Misc.Validation	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_router_matmul_production.Proofs.Backend	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk.Proofs.Backend	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.local_triton_topk_dx.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_wgrad_accum.Proofs.Backend	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.local_wgrad_accum.Misc.Validation	0	6.0	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dk.FPEquiv	0	5.8	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dq.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dv.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd.FPEquiv	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dq.FPEquiv	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dk.FPEquiv	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dv.FPEquiv	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla.Misc.Validation	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dk.Proofs.Backend	0	5.3	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla.Proofs.Backend	0	6.1	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dq.Proofs.Backend	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dq.Misc.Validation	0	5.4	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dk.Misc.Validation	0	5.9	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dv.Misc.Validation	0	5.6	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_dv.Proofs.Backend	0	5.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd.Misc.Validation	0	5.5	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dk.Misc.Validation	0	5.1	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dk.Proofs.Backend	0	5.2	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dq.Misc.Validation	0	4.9	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dv.Misc.Validation	0	4.5	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dq.Proofs.Backend	0	4.7	n/a		
+open-format	bench.pretrain_kernels.tasks.te_fused_attn_mla_thd_dv.Proofs.Backend	0	4.8	n/a		
+open-format	bench.pretrain_kernels.Validation	0	5.0	n/a		
+open-format	bench.pretrain_kernels.All	0	5.1	n/a		
+rootcheck	bench.bug_detection.tasks.attn_dropout_at_eval.FPEquiv	0	4.6	n/a		
+rootcheck	bench.bug_detection.tasks.attention__sq64.FPEquiv	0	5.0	n/a		
+rootcheck	bench.bug_detection.tasks.attention__sq256.FPEquiv	0	5.3	n/a		
+rootcheck	bench.bug_detection.tasks.attn_qknorm_wrong_dim.FPEquiv	0	5.5	n/a		
+rootcheck	bench.bug_detection.tasks.attn_future_leak.FPEquiv	0	5.5	n/a		
+rootcheck	bench.bug_detection.tasks.attn_no_max_sub_fp16.FPEquiv	0	5.5	n/a		
+rootcheck	bench.bug_detection.tasks.attention__scale3.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.attn_gqa_tile_repeat.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.attention_bf16_softmax.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.attn_fa_bf16_accum.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.attn_query_pre_scalar.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.attention__sq16.FPEquiv	0	6.2	n/a		
+rootcheck	bench.bug_detection.tasks.attn_softcap_missing.FPEquiv	0	4.7	n/a		
+rootcheck	bench.bug_detection.tasks.ben_chunked_reduction.FPEquiv	0	4.6	n/a		
+rootcheck	bench.bug_detection.tasks.attn_window_ignored.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.ben_bias_addmm.FPEquiv	0	6.2	n/a		
+rootcheck	bench.bug_detection.tasks.ben_chunked_tokens.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.ben_ce_vocab_parallel.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.ben_grouped_moe.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.ben_kv_cache_decode.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.ben_col_parallel_tp2.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.ben_embedding_onehot.FPEquiv	0	6.2	n/a		
+rootcheck	bench.bug_detection.tasks.ben_layernorm_welford.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.ben_mask_add_vs_fill.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.ben_online_softmax.FPEquiv	0	5.5	n/a		
+rootcheck	bench.bug_detection.tasks.ben_packed_fc1.FPEquiv	0	4.9	n/a		
+rootcheck	bench.bug_detection.tasks.ben_rms_div_vs_rsqrt.FPEquiv	0	4.9	n/a		
+rootcheck	bench.bug_detection.tasks.ben_scale_in_gemm.FPEquiv	0	5.4	n/a		
+rootcheck	bench.bug_detection.tasks.ben_rope_complex.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.mlp_gelu_exact_vs_tanh.FPEquiv	0	5.5	n/a		
+rootcheck	bench.bug_detection.tasks.ben_softmax_logdomain.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.ben_silu_x_sigmoid.FPEquiv	0	5.9	n/a		
+rootcheck	bench.bug_detection.tasks.ben_row_parallel_tp2.FPEquiv	0	6.2	n/a		
+rootcheck	bench.bug_detection.tasks.moe__s16.FPEquiv	0	5.6	n/a		
+rootcheck	bench.bug_detection.tasks.mlp_tf32_matmul.FPEquiv	0	5.9	n/a		
+rootcheck	bench.bug_detection.tasks.gemma_one_plus_w_bf16.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.moe__scale3.FPEquiv	0	5.3	n/a		
+rootcheck	bench.bug_detection.tasks.moe__s64.FPEquiv	0	6.2	n/a		
+rootcheck	bench.bug_detection.tasks.moe_probs_on_input.FPEquiv	0	5.2	n/a		
+rootcheck	bench.bug_detection.tasks.moe_capacity_drop.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.rmsnorm_w_fp16_roundtrip.FPEquiv	0	5.0	n/a		
+rootcheck	bench.bug_detection.tasks.moe_router_bf16.FPEquiv	0	5.6	n/a		
+rootcheck	bench.bug_detection.tasks.rmsnorm_layernorm_swap.FPEquiv	0	5.2	n/a		
+rootcheck	bench.bug_detection.tasks.rope__sq16.FPEquiv	0	4.9	n/a		
+rootcheck	bench.bug_detection.tasks.moe_router_softmax_swap.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.moe_topk_renorm_skipped.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.rmsnorm_no_upcast.FPEquiv	0	6.1	n/a		
+rootcheck	bench.bug_detection.tasks.rope__sq128.FPEquiv	0	6.0	n/a		
+rootcheck	bench.bug_detection.tasks.rope__sq64.FPEquiv	0	5.6	n/a		
+rootcheck	bench.bug_detection.tasks.rope_bf16_freqs.FPEquiv	0	5.9	n/a		
+rootcheck	bench.bug_detection.tasks.rope_interleaved.FPEquiv	0	5.0	n/a		
+rootcheck	bench.bug_detection.tasks.rope_inv_freq_downcast.FPEquiv	0	4.7	n/a		
+rootcheck	bench.bug_detection.tasks.rope_partial_ignored.FPEquiv	0	4.9	n/a		
+rootcheck	bench.bug_detection.tasks.rope_fp16_angles.FPEquiv	0	5.8	n/a		
+rootcheck	bench.bug_detection.tasks.rope_theta_mismatch.FPEquiv	0	5.0	n/a		
+rootcheck	bench.bug_detection.tasks.rope_position_offby1.FPEquiv	0	5.1	n/a		
+rootcheck	bench.bug_detection.tasks.swiglu__scale3.FPEquiv	0	5.1	n/a		
+rootcheck	bench.bug_detection.tasks.swiglu__default.FPEquiv	0	5.3	n/a		

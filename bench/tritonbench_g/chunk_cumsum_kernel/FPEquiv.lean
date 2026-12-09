@@ -1,29 +1,63 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.chunk_cumsum_kernel.Proofs.ProgramPair
 
-namespace VeriTile.Bench.Repairs.ChunkCumsumKernel.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledRewrite
+/-! Public rounded-real FP equivalence for one program of the chunked global cumsum
+kernel and its sum-left candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.ChunkCumsumKernel.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- ADD-COMMUTE applies only to independently computed carry/chunk-sum pairs
-that feed a later output. `CarryDomain.iff_inputs` proves this is exactly the
-previous reached-site domain. Final carry and unspecified padding stay free.
-The fixed strict FP32 theory supplies the rule; the empirical rule set is empty. -/
-specification memory_equiv {α : Type} [Inhabited α]
-    (ops : FPRow.Ops α) (D : FP.Guarded.Domain α)
-    (model : FP.Guarded.Models [] ops.algebra D)
-    (input output : RegionName) (T : Nat) (cfg : Config) (pid : Nat) :
-    original ops D input output T cfg pid ≡[[]] sumLeft ops D input output T cfg pid :=
-  ProgramPair.memory_equiv ops D model input output T cfg pid
+namespace IO.FP
+/-- The FP32 input row of program `pid` and its output row. -/
+def io (input output : RegionName) (T : Nat) (pid : Nat) : ProgramIO Ext Ext :=
+  { inputs := [⟨.fp32, [T], input⟩]
+    outputs := [⟨.fp32, [T], output⟩]
+    scratch := []
+    buffers := [input, output]
+    read := fun i => Fin.cases (fun _ j => pid * T + j.1.val) (fun z => Fin.elim0 z) i
+    inputMask := fun _ _ _ => True
+    write := fun o => Fin.cases (fun _ j => pid * T + j.1.val) (fun z => Fin.elim0 z) o
+    outputMask := fun _ _ _ => True
+    scratchWrite := fun z => Fin.elim0 z
+    scratchMask := fun z => Fin.elim0 z
+    schedule := fun _ => []
+    encode := id
+    observe := fun _ _ => id }
 
-#print_fp_assumptions memory_equiv
-#specNonCircular CarryDomain.Finite avoiding [chunk_global_cumsum_scalar_kernel_repairedKernel,chunk_global_cumsum_scalar_kernel_sum_leftKernel,Rewrite.FiniteCarry,FP.Structural.run]
-#axiomsClean memory_equiv
-#stmtSurfaceSubset memory_equiv ⊆
-  [FPRow.Ops,FP.Guarded.Domain,FP.Guarded.Models,Spec.RuleEntry,FP.GuardedFragment,
-   FPRow.Ops.algebra,RegionName,Config,
-   original,sumLeft,Spec.Equiv,Spec.FloatingPoint,
-   originalIO,ProgramIO.Implementation,ProgramIO.Implementation.programSyntax,
-   ProgramIO.InputBindingMode.decoded,Spec.ProgramSyntax.Statement,PublicFP.domain]
+/-- No condition on the inputs. -/
+def admissible (input output : RegionName) (T : Nat) (pid : Nat) (_xs : (io input output T pid).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (input output : RegionName) (T : Nat) (cfg : Config) (pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io input output T pid) (IO.FP.admissible input output T pid) where
+  launches := fun _ => [.at (chunk_global_cumsum_scalar_kernel_repairedKernel .fp32 .fp32 input output T cfg.block) pid]
+  outputPrecision := ((IO.FP.io input output T pid).outputs.map (·.dtype))
+
+/-- The candidate adds the chunk sum on the left of the carry. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io input output T pid) (IO.FP.admissible input output T pid) where
+  launches := fun _ => [.at (chunk_global_cumsum_scalar_kernel_sum_leftKernel .fp32 .fp32 input output T cfg.block) pid]
+  outputPrecision := ((IO.FP.io input output T pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original input output T cfg pid ≡[R] candidate input output T cfg pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem input output T cfg pid R
+
 end
-end VeriTile.Bench.Repairs.ChunkCumsumKernel.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.ChunkCumsumKernel.RoundedFP

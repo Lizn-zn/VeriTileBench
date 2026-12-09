@@ -1,28 +1,68 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.logsumexp_fwd.Proofs.PairIO
 
-/-! The actual candidate removes mask restoration only from the unscaled
-specialization, where masked FP32 loads already supply the same negative
-infinity. All reductions, typed operations, runtime scale and grid jobs remain.
-Optional compiler-bound native results are retained in Misc/NativeCorrect.lean. -/
-namespace VeriTile.Bench.Repairs.LogsumexpFwd.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for the block logsumexp forward kernel and its
+optimized candidate over the complete row/block grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.LogsumexpFwd.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original := @PairIO.original
-abbrev candidate := @PairIO.candidate
+/-- Program `j` of the row/block grid with the runtime `scale` argument. -/
+def job (a : RawKernel.Geometry) (scale : Ext) (j : Nat) : Invocation Ext where
+  kernel := logsumexp_fwd_kernel "input" "scratch" a.columns a.block a.hasScale
+  backend := Exact.back
+  arguments := [⟨"scale", .real, [], fun _ => scale⟩]
+  pids := fun ax => if ax = 0 then j / a.blocks else if ax = 1 then j % a.blocks else 0
 
-/-- Exact complete row/block-grid equivalence on the original all-value input
-scope. The explicit job permutation covers every scratch result and full frame. -/
-specification source_equivalence {A : Type} [Inhabited A] (engines : Nat → Engine A)
-    (a : RawKernel.Geometry) (scale : A) (jobs : List Nat)
-    (schedule : jobs.Perm (List.range (a.rows * a.blocks))) :
-    original engines a scale jobs ≡[[]] candidate engines a scale jobs :=
-  ProgramIO.Implementation.of_equivalent (PairIO.variant engines a scale jobs)
-    (PairIO.equivalent engines a scale jobs schedule)
+/-- Every program of the row/block grid. -/
+def jobs (a : RawKernel.Geometry) (scale : Ext) : List (Invocation Ext) :=
+  (List.range (a.rows * a.blocks)).map (job a scale)
 
-#axiomsClean source_equivalence
-#guard_msgs (drop info) in
-#auditModuleAxioms
+namespace IO.FP
+/-- The row-major input matrix and the per-block scratch results. -/
+def io (a : RawKernel.Geometry) (_scale : Ext) : ProgramIO Ext Ext :=
+  windows { Interface.memory Ext a with
+    schedule := fun _ => []
+    encode := id
+    observe := fun _ _ => id }
+
+/-- No condition beyond the geometry's positive block. -/
+def admissible (a : RawKernel.Geometry) (scale : Ext) (_xs : (io a scale).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (a : RawKernel.Geometry) (scale : Ext)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io a scale) (IO.FP.admissible a scale) where
+  launches := fun _ => [.ofInvocations (logsumexp_fwd_kernel "input" "scratch" a.columns a.block a.hasScale)
+      (jobs a scale)]
+  outputPrecision := ((IO.FP.io a scale).outputs.map (·.dtype))
+
+/-- The optimized candidate kernel. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io a scale) (IO.FP.admissible a scale) where
+  launches := fun _ => [.ofInvocations
+      (logsumexp_fwd_kernel_optimizedKernel "input" "scratch" a.columns a.block a.hasScale)
+      (jobs a scale)]
+  outputPrecision := ((IO.FP.io a scale).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original a scale ≡[R] candidate a scale
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem a scale R
+
 end
-end VeriTile.Bench.Repairs.LogsumexpFwd.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.LogsumexpFwd.RoundedFP

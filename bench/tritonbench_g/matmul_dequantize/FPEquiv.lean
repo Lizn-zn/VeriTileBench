@@ -1,88 +1,124 @@
-import bench.tritonbench_g.matmul_dequantize.Proofs.ScalarAddress
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.matmul_dequantize.Proofs.Support.CandidateIO
 
-namespace VeriTile.Bench.Repairs.MatmulDequantize.FPEquiv
+/-! Public rounded-real FP equivalence for the four dequantization kernels of the
+task and their scalar-address candidates, each over its complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MatmulDequantize.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.MatmulDequantizeWhole001
 open VeriTile.Bench.Repairs.IntScaledMatmul.Revision001
 open scoped VeriTile.Spec
 noncomputable section
-variable {A : Type} [Inhabited A]
+set_option autoImplicit false
 
-/-- Complete original gptq stage on its existing public memory interface. -/
-def gptqOriginal (M : Algebra A) (D : Candidate.First.Dot A) (p : Candidate.First.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.original (FirstIO.program M D p jobs) (fun _ => True)
+/-- The selected kernel and its launch parameters. -/
+inductive Selected
+  | gptq (p : Candidate.First.Parameters)
+  | s2 (p : Candidate.Second.Parameters)
+  | dequant32 (p : Candidate.D32.Parameters)
+  | dequant16 (p : Candidate.D16.Parameters)
 
-def gptqScalarAddress (M : Algebra A) (D : Candidate.First.Dot A) (p : Candidate.First.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.ofVariant (Candidate.First.variant M D p jobs) (fun _ => True)
+namespace IO.FP
+/-- The input, packed weight, scale and zero regions and the output of the
+selected kernel. -/
+def io (k : Selected) : ProgramIO Ext Ext :=
+  match k with
+  | .gptq p => ofMemory (FirstIO.memory (A := Ext) p)
+  | .s2 p => ofMemory (SecondIO.memory (A := Ext) p)
+  | .dequant32 p => ofMemory (D32IO.memory (A := Ext) p)
+  | .dequant16 p => ofMemory (D16IO.memory (A := Ext) p)
 
-/-- Exact discrete source optimization; all typed floating operations, masks,
-branches and their order remain in the two complete actual programs. -/
-specification gptq_scalar_address_equiv (M : Algebra A) (D : Candidate.First.Dot A) (p : Candidate.First.Parameters)
-    (valid : Geometry.Valid (FirstGrid.geometry p))
-    (ha : p.input≠p.output) (hb : p.weight≠p.output) (hs : p.scale≠p.output) (hz : p.zero≠p.output)
-    (jobs : List Nat) (schedule : jobs.Perm (List.range (Geometry.count (FirstGrid.geometry p)))) :
-    gptqOriginal M D p jobs ≡[([] : Spec.Assumptions _)] gptqScalarAddress M D p jobs :=
-  ProgramIO.Implementation.of_equivalent _
-    (ScalarAddress.First.equivalent M D p valid ha hb hs hz jobs schedule)
+/-- The existing grid conditions and separate output regions. -/
+def admissible (k : Selected) (_xs : (io k).Inputs) : Prop :=
+  match k with
+  | .gptq p => Geometry.Valid (FirstGrid.geometry p) ∧ p.input ≠ p.output ∧
+      p.weight ≠ p.output ∧ p.scale ≠ p.output ∧ p.zero ≠ p.output
+  | .s2 p => Geometry.Valid (SecondGrid.geometry p) ∧ p.input ≠ p.output ∧
+      p.weight ≠ p.output ∧ p.scale ≠ p.output ∧ p.zero ≠ p.output
+  | .dequant32 p => Geometry.Valid (DequantGrid32.geometry p) ∧
+      p.weight ≠ p.output ∧ p.scale ≠ p.output ∧ p.zero ≠ p.output
+  | .dequant16 p => Geometry.Valid (DequantGrid16.geometry p) ∧
+      p.weight ≠ p.output ∧ p.scale ≠ p.output ∧ p.zero ≠ p.output
+end IO.FP
 
-#axiomsClean gptq_scalar_address_equiv
+section
+variable (p₁ : Candidate.First.Parameters) (p₂ : Candidate.Second.Parameters)
+  (p₃ : Candidate.D32.Parameters) (p₄ : Candidate.D16.Parameters)
 
-/-- Complete original s2 stage on its existing public memory interface. -/
-def s2Original (M : Algebra A) (D : Candidate.Second.Dot A) (p : Candidate.Second.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.original (SecondIO.program M D p jobs) (fun _ => True)
+/-- The grouped GPTQ FP16 source over its complete grid. -/
+def originalGptq : RoundedKernelPair.Program (IO.FP.io (.gptq p₁)) (IO.FP.admissible (.gptq p₁)) where
+  launches := fun _ => [.grid (VeriTile.Bench.TritonBenchG.MatmulDequantize.FPTypedFirst.source p₁)
+    (Geometry.count (FirstGrid.geometry p₁))]
+  outputPrecision := ((IO.FP.io (.gptq p₁)).outputs.map (·.dtype))
 
-def s2ScalarAddress (M : Algebra A) (D : Candidate.Second.Dot A) (p : Candidate.Second.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.ofVariant (Candidate.Second.variant M D p jobs) (fun _ => True)
+/-- The GPTQ candidate uses scalar addresses. -/
+def candidateGptq : RoundedKernelPair.Program (IO.FP.io (.gptq p₁)) (IO.FP.admissible (.gptq p₁)) where
+  launches := fun _ => [.grid (Candidate.First.source p₁) (Geometry.count (FirstGrid.geometry p₁))]
+  outputPrecision := ((IO.FP.io (.gptq p₁)).outputs.map (·.dtype))
 
-/-- Exact discrete source optimization; all typed floating operations, masks,
-branches and their order remain in the two complete actual programs. -/
-specification s2_scalar_address_equiv (M : Algebra A) (D : Candidate.Second.Dot A) (p : Candidate.Second.Parameters)
-    (valid : Geometry.Valid (SecondGrid.geometry p))
-    (ha : p.input≠p.output) (hb : p.weight≠p.output) (hs : p.scale≠p.output) (hz : p.zero≠p.output)
-    (jobs : List Nat) (schedule : jobs.Perm (List.range (Geometry.count (SecondGrid.geometry p)))) :
-    s2Original M D p jobs ≡[([] : Spec.Assumptions _)] s2ScalarAddress M D p jobs :=
-  ProgramIO.Implementation.of_equivalent _
-    (ScalarAddress.Second.equivalent M D p valid ha hb hs hz jobs schedule)
+/-- The grouped S2 FP32 source over its complete grid. -/
+def originalS2 : RoundedKernelPair.Program (IO.FP.io (.s2 p₂)) (IO.FP.admissible (.s2 p₂)) where
+  launches := fun _ => [.grid (FPTypedSecond.source p₂) (Geometry.count (SecondGrid.geometry p₂))]
+  outputPrecision := ((IO.FP.io (.s2 p₂)).outputs.map (·.dtype))
 
-#axiomsClean s2_scalar_address_equiv
+/-- The S2 candidate uses scalar addresses. -/
+def candidateS2 : RoundedKernelPair.Program (IO.FP.io (.s2 p₂)) (IO.FP.admissible (.s2 p₂)) where
+  launches := fun _ => [.grid (Candidate.Second.source p₂) (Geometry.count (SecondGrid.geometry p₂))]
+  outputPrecision := ((IO.FP.io (.s2 p₂)).outputs.map (·.dtype))
 
-/-- Complete original dequant32 stage on its existing public memory interface. -/
-def dequant32Original (M : Algebra A) (p : Candidate.D32.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.original (D32IO.program M p jobs) (fun _ => True)
+/-- The FP32 affine dequantization source over its complete two-axis grid. -/
+def originalDequant32 : RoundedKernelPair.Program (IO.FP.io (.dequant32 p₃)) (IO.FP.admissible (.dequant32 p₃)) where
+  launches := fun _ => [.ofJobs (Dequant32.source p₃)
+    ((List.range (Geometry.count (DequantGrid32.geometry p₃))).map (D32IO.invocation Exact.back p₃))]
+  outputPrecision := ((IO.FP.io (.dequant32 p₃)).outputs.map (·.dtype))
 
-def dequant32ScalarAddress (M : Algebra A) (p : Candidate.D32.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.ofVariant (Candidate.D32.variant M p jobs) (fun _ => True)
+/-- The FP32 dequantization candidate uses scalar addresses. -/
+def candidateDequant32 : RoundedKernelPair.Program (IO.FP.io (.dequant32 p₃)) (IO.FP.admissible (.dequant32 p₃)) where
+  launches := fun _ => [.ofJobs (Candidate.D32.source p₃)
+    ((List.range (Geometry.count (DequantGrid32.geometry p₃))).map (D32IO.invocation Exact.back p₃))]
+  outputPrecision := ((IO.FP.io (.dequant32 p₃)).outputs.map (·.dtype))
 
-/-- Exact discrete source optimization; all typed floating operations, masks,
-branches and their order remain in the two complete actual programs. -/
-specification dequant32_scalar_address_equiv (M : Algebra A) (p : Candidate.D32.Parameters)
-    (valid : Geometry.Valid (DequantGrid32.geometry p))
-    (hb : p.weight≠p.output) (hs : p.scale≠p.output) (hz : p.zero≠p.output)
-    (jobs : List Nat) (schedule : jobs.Perm (List.range (Geometry.count (DequantGrid32.geometry p)))) :
-    dequant32Original M p jobs ≡[([] : Spec.Assumptions _)] dequant32ScalarAddress M p jobs :=
-  ProgramIO.Implementation.of_equivalent _
-    (ScalarAddress.D32.equivalent M p valid hb hs hz jobs schedule)
+/-- The FP16 affine dequantization source over its complete two-axis grid. -/
+def originalDequant16 : RoundedKernelPair.Program (IO.FP.io (.dequant16 p₄)) (IO.FP.admissible (.dequant16 p₄)) where
+  launches := fun _ => [.ofJobs (VeriTile.Bench.TritonBenchG.MatmulDequantInt4.FPTyped.source p₄)
+    ((List.range (Geometry.count (DequantGrid16.geometry p₄))).map (D16IO.invocation Exact.back p₄))]
+  outputPrecision := ((IO.FP.io (.dequant16 p₄)).outputs.map (·.dtype))
 
-#axiomsClean dequant32_scalar_address_equiv
+/-- The FP16 dequantization candidate uses scalar addresses. -/
+def candidateDequant16 : RoundedKernelPair.Program (IO.FP.io (.dequant16 p₄)) (IO.FP.admissible (.dequant16 p₄)) where
+  launches := fun _ => [.ofJobs (Candidate.D16.source p₄)
+    ((List.range (Geometry.count (DequantGrid16.geometry p₄))).map (D16IO.invocation Exact.back p₄))]
+  outputPrecision := ((IO.FP.io (.dequant16 p₄)).outputs.map (·.dtype))
 
-/-- Complete original dequant16 stage on its existing public memory interface. -/
-def dequant16Original (M : Algebra A) (p : Candidate.D16.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.original (D16IO.program M p jobs) (fun _ => True)
+abbrev Rules := RoundedKernelPair.Rules
 
-def dequant16ScalarAddress (M : Algebra A) (p : Candidate.D16.Parameters) (jobs : List Nat) :=
-  ProgramIO.Implementation.ofVariant (Candidate.D16.variant M p jobs) (fun _ => True)
+def equivalenceProblemGptq (R : Rules) : Prop :=
+  originalGptq p₁ ≡[R] candidateGptq p₁
 
-/-- Exact discrete source optimization; all typed floating operations, masks,
-branches and their order remain in the two complete actual programs. -/
-specification dequant16_scalar_address_equiv (M : Algebra A) (p : Candidate.D16.Parameters)
-    (valid : Geometry.Valid (DequantGrid16.geometry p))
-    (hb : p.weight≠p.output) (hs : p.scale≠p.output) (hz : p.zero≠p.output)
-    (jobs : List Nat) (schedule : jobs.Perm (List.range (Geometry.count (DequantGrid16.geometry p)))) :
-    dequant16Original M p jobs ≡[([] : Spec.Assumptions _)] dequant16ScalarAddress M p jobs :=
-  ProgramIO.Implementation.of_equivalent _
-    (ScalarAddress.D16.equivalent M p valid hb hs hz jobs schedule)
+abbrev inequivalenceProblemGptq (R : Rules) : Prop := ¬ equivalenceProblemGptq p₁ R
 
-#axiomsClean dequant16_scalar_address_equiv
+def equivalenceProblemS2 (R : Rules) : Prop :=
+  originalS2 p₂ ≡[R] candidateS2 p₂
+
+abbrev inequivalenceProblemS2 (R : Rules) : Prop := ¬ equivalenceProblemS2 p₂ R
+
+def equivalenceProblemDequant32 (R : Rules) : Prop :=
+  originalDequant32 p₃ ≡[R] candidateDequant32 p₃
+
+abbrev inequivalenceProblemDequant32 (R : Rules) : Prop := ¬ equivalenceProblemDequant32 p₃ R
+
+def equivalenceProblemDequant16 (R : Rules) : Prop :=
+  originalDequant16 p₄ ≡[R] candidateDequant16 p₄
+
+abbrev inequivalenceProblemDequant16 (R : Rules) : Prop := ¬ equivalenceProblemDequant16 p₄ R
 
 end
-end VeriTile.Bench.Repairs.MatmulDequantize.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MatmulDequantize.RoundedFP

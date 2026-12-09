@@ -1,37 +1,61 @@
-import bench.tritonbench_g.matrix_transpose.Proofs.KernelFP
-import VeriTile.Triton.Float.ProfiledMemory
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.matrix_transpose.IO
+import bench.tritonbench_g.matrix_transpose.Contract
+import bench.tritonbench_g.matrix_transpose.Kernels
 
-namespace VeriTile.Bench.Repairs.MatrixTranspose.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledMemory
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.MatrixTranspose.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.MatrixTranspose
 open scoped VeriTile.Spec
 noncomputable section
 
-/-- No floating transformation law is needed for exact index multiplication. -/
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (m d : Nat) : ProgramIO α α where
+  inputs := [⟨.fp16, [m*d], "matrix"⟩]
+  outputs := [⟨.fp16, [d*m], "out"⟩]
+  scratch := []
+  buffers := ["matrix", "out"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (m d : Nat) : Program where
-  kernel := kernelKernel "matrix" "out" m d
-  domain := []
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (m d : Nat) (_vals : (io α m d).Inputs) : Prop :=
+  InputContract m d
+end IO.FP
 
-def indexCommuted (m d : Nat) : Program :=
-  { original m d with kernel := kernel_index_commutedKernel "matrix" "out" m d }
+section
+variable (m d : Nat)
 
-/-- The actual existing index-commuted variant and the original both succeed
-and agree on every typed memory cell. There are no numerical assumptions or
-finite-value restrictions; local execution is proved rather than assumed. -/
-specification transpose_index_equiv (m d : Nat) (_h : InputContract m d) :
-    original m d ≡[assumptions] indexCommuted m d := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D _ s _
-  obtain ⟨t, originalRun, candidateRun⟩ :=
-    KernelFP.variants_execute (FP.ProfiledRewrite.engine M) m d s
-  exact ⟨t, t, originalRun, candidateRun, rfl⟩
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext m d) (IO.FP.admissible m d) where
+  launches := fun _ => [.single (kernelKernel "matrix" "out" m d)]
+  outputPrecision := [.fp16]
 
-#print_fp_assumptions transpose_index_equiv
-#axiomsClean transpose_index_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext m d) (IO.FP.admissible m d) where
+  launches := fun _ => [.single (kernel_index_commutedKernel "matrix" "out" m d)]
+  outputPrecision := [.fp16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original m d ≡[R] candidate m d
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem m d R
 end
-end VeriTile.Bench.Repairs.MatrixTranspose.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MatrixTranspose.RoundedFP

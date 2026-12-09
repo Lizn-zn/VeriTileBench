@@ -107,7 +107,7 @@ def module_name(path):
         raise ValueError('unsupported module name: ' + name)
     return name
 
-def imports(text):
+def imports(text, *, allow_duplicates=False):
     """Actual project import syntax; comments, strings and quotations are blanked.
 
     Multiline imports are supported until the next command. Unknown import
@@ -129,9 +129,9 @@ def imports(text):
             if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', token) is None:
                 raise ValueError('unsupported import syntax: ' + token)
             result.append(token)
-    if len(result) != len(set(result)):
+    if not allow_duplicates and len(result) != len(set(result)):
         raise ValueError('duplicate imports')
-    return sorted(result)
+    return sorted(set(result))
 
 def declarations(path):
     return {d['name']: {**d, 'statement_sha256': sha(split_statement(d['text'])[0].encode())}

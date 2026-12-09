@@ -48,8 +48,8 @@ def candidate : ComputeKernel :=
     v = tl.load($(x_ptr) + r[:, None] * $(2048) + k[None, :], dtype=tl.bfloat16)
     v = v.to(tl.float32)
     mean = tl.sum(v, axis=1, keep_dims=true) / $(256)
-    delta = v - mean
-    m2 = tl.sum(delta * delta, axis=1, keep_dims=true)
+    dv = v - mean
+    m2 = tl.sum(dv * dv, axis=1, keep_dims=true)
     count = $(256)
     for chunk in range($(1), $(8)) {
       v = tl.load($(x_ptr) + r[:, None] * $(2048) + chunk * $(256) + k[None, :], dtype=tl.bfloat16)

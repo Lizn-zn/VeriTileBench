@@ -27,7 +27,7 @@ class AuditGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Freeze all negative sources before sharing one independent judge.
-        cls.runner_sources = tempfile.TemporaryDirectory(prefix='_audit-regression-', dir=ROOT/'bench/tritonbench_g')
+        cls.runner_sources = tempfile.TemporaryDirectory(prefix='_audit_regression_', dir=ROOT/'bench/tritonbench_g')
         cls.runner_judge = tempfile.TemporaryDirectory(prefix='audit-regression-judge-')
         cls.runner_cases = []
         headline = ['specification\n  missedHeadline : False := injected',

@@ -1,36 +1,34 @@
 import bench.examples.StableLogSumExp.Proofs.UnconditionalModel
 
-/-! A scalar countermodel for dropping the conditional log fallbacks. The
-current kernel pair remains in Kernels.lean; no retired kernel is executable
-here. These results refute an unguarded scalar rewrite, not the repaired pair. -/
+/-! Scalar formula obtained by dropping the log fallbacks. Its operand guards
+use their FP32 meanings. The concrete singleton execution and the numerical
+model certificate are separate obligations. -/
 namespace VeriTile.Bench.Examples.StableLogSumExpUnconditional
 open VeriTile Triton FP.Structural FP.Guarded
 open StableLogSumExpFPContract
 
-/-- A scalar rewrite would have to hold in every model of its selected atoms
-and at the admitted singleton input and intermediate operands. -/
-def scalarGoal (assumptions : Spec.Assumptions FP.GuardedFragment) : Prop :=
-  ∀ (M : Algebra Model.Number) (D : Domain Model.Number),
-    Models assumptions M D →
-    (requirements "x" 1 FP.Equational.seededSchedules).Holds M D Model.initial →
-    StableLogSumExpFPExecution.stableValue
-      (SoftmaxStableFPContract.engine M FP.Equational.seededSchedules)
-      (fun _ : Fin 1 => Model.one) =
-    StableLogSumExpFPExecution.directValue
-      (SoftmaxStableFPContract.engine M FP.Equational.seededSchedules)
-      (fun _ : Fin 1 => Model.one)
+/-- Both exponential rule tables include scalar ADD-ASSOC. The singleton
+execution uses an exact FP32 backend, which violates this rule on finite words. -/
+theorem witness_excludes_exponential (R : FP.Exponential.Rules) :
+    ¬ Models R.assumptions Model.algebra strictDomain := by
+  intro hM
+  let big := FP.Value.ofBits .fp32 0x4b800000
+  have hb : strictDomain .finite big := by
+    change big.toRat?.isSome = Bool.true
+    decide +kernel
+  have hu : strictDomain .finite Model.one := by
+    change Model.one.toRat?.isSome = Bool.true
+    decide +kernel
+  have assoc := FP.ScalarArithmetic.add_assoc R.arithmetic Model.algebra strictDomain
+    (FP.Exponential.arithmetic_models R _ _ hM) Model.initial big Model.one Model.one hb hu hu
+  have different : FP.add .ieeeValue (FP.add .ieeeValue big Model.one) Model.one ≠
+      FP.add .ieeeValue big (FP.add .ieeeValue Model.one Model.one) := by decide +kernel
+  exact different assoc
 
-theorem unconditional_disproved (R : FP.Exponential.Rules) : ¬ scalarGoal R.assumptions := by
-  intro h
-  exact Model.scalar_outputs_different
-    (h Model.algebra Model.domain (Model.exponential_models R) Model.domain_holds)
+theorem witness_excludes_logsumexp (R : FP.LogSumExp.Rules) :
+    ¬ Models R.assumptions Model.algebra strictDomain :=
+  fun h => witness_excludes_exponential R.exponential (FP.LogSumExp.exponential_models R _ _ h)
 
-theorem unconditional_disproved_with_log_rules (R : FP.LogSumExp.Rules) :
-    ¬ scalarGoal R.assumptions := by
-  intro h
-  exact Model.scalar_outputs_different
-    (h Model.algebra Model.domain (Model.models R) Model.domain_holds)
-
-#axiomsClean unconditional_disproved
-#axiomsClean unconditional_disproved_with_log_rules
+#axiomsClean witness_excludes_exponential
+#axiomsClean witness_excludes_logsumexp
 end VeriTile.Bench.Examples.StableLogSumExpUnconditional

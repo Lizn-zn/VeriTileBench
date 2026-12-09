@@ -1,26 +1,56 @@
-import bench.tritonbench_g.destindex_copy_kv1.Proofs.ReaderFP
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.destindex_copy_kv1.Proofs.Rewrite
-import VeriTile.Meta.Specification
+import bench.tritonbench_g.destindex_copy_kv1.IO
 
-namespace VeriTile.Bench.Repairs.DestindexCopyKv1.FPEquiv
-open VeriTile.Triton FP.Structural FP.ProfiledMemory
+/-! Public rounded-real FP equivalence for the destination-index KV copy and its
+index-commuted candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.DestindexCopyKv1.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (p : Layout) : Program := ⟨kernel p, []⟩
-def indexCommuted (p : Layout) : Program := ⟨indexCommutedKernel p, []⟩
-def assumptions : VeriTile.Spec.Assumptions FP.GuardedFragment := []
+/-- Every program of the complete copy grid. -/
+def jobs (c : Config) : List (Invocation Ext) :=
+  (List.range c.count).map (CopyIO.invocation Exact.back c)
 
-/-- The existing source-row integer product rewrite preserves successful
-execution and every typed memory cell, without any floating numerical law. -/
-specification index_commuted_equiv (p : Layout) :
-    original p ≡[assumptions] indexCommuted p :=
-  ReaderProof.index_commuted_equiv p
+namespace IO.FP
+/-- The FP32 payload rows and signed destinations, and the scattered output rows. -/
+def io (c : Config) : ProgramIO Ext Ext :=
+  windows (CopyIO.copyIO Exact.back c [])
 
+/-- Destinations are nonnegative and distinct. -/
+def admissible (c : Config) (xs : (io c).Inputs) : Prop :=
+  CopyIO.Admissible c xs
+end IO.FP
 
-#print_fp_assumptions index_commuted_equiv
-#axiomsClean index_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (c : Config)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io c) (IO.FP.admissible c) where
+  launches := fun _ => [.ofJobs (kernel (layout c)) (jobs c)]
+  outputPrecision := ((IO.FP.io c).outputs.map (·.dtype))
+
+/-- The candidate commutes the signed integer index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io c) (IO.FP.admissible c) where
+  launches := fun _ => [.ofJobs (indexCommutedKernel (layout c)) (jobs c)]
+  outputPrecision := ((IO.FP.io c).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original c ≡[R] candidate c
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem c R
+
 end
-end VeriTile.Bench.Repairs.DestindexCopyKv1.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.DestindexCopyKv1.RoundedFP

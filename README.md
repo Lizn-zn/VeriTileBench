@@ -25,8 +25,9 @@ lake build bench.tritonbench_g.matrix_transpose.RealCorrect bench.tritonbench_g.
 
 PRs and main pushes run source/tool checks, then build and independently replay
 changed cases and affected proof dependencies. Daily and full manual audits replay
-every retained TritonBench-G/example module and regression. The 334 pending
-challenge interfaces have a separate workflow and retain their pending status.
+every retained TritonBench-G/example module and regression. The two imported
+collections have a separate interface workflow. Their checked-in Lean FP
+results and comparator receipts are listed in the [pair inventory](validation/lean-fp-pairs/README.md).
 See the [CI checks and local commands](documents/bench/ci.md),
 [source acceptance guide](documents/bench/current_source_acceptance.md)
 and [validation records](validation). Pending proof or backend obligations retain

@@ -11,7 +11,7 @@ class FPEquationalTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         result = subprocess.run(
-            ["lake", "build", "bench.examples.RowWiseSum.FPEquiv",
+            ["lake", "build", "bench.examples.RowWiseSum.Proofs.LegacyFPEquiv",
              "bench.examples.RowWiseSum.RealCorrect"], cwd=ROOT,
             text=True, capture_output=True, timeout=300)
         if result.returncode:
@@ -60,7 +60,7 @@ run_cmd do
     def test_same_original_source_and_symbolic_dimensions_including_zero(self):
         self.lean('''
 import bench.examples.RowWiseSum.RealCorrect
-import bench.examples.RowWiseSum.FPEquiv
+import bench.examples.RowWiseSum.Proofs.LegacyFPEquiv
 open VeriTile Triton
 open VeriTile.Bench.Examples
 open scoped VeriTile.Spec

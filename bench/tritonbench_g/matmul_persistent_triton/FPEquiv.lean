@@ -1,32 +1,64 @@
-import bench.tritonbench_g.matmul_persistent_triton.Proofs.PairIO
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.matmul_persistent_triton.IO
 
-namespace VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for the persistent matrix product and its
+reordered candidate over the complete persistent grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.Repairs.MatmulPersistentTriton
 open scoped VeriTile.Spec
 noncomputable section
-variable {α : Type} [Inhabited α]
+set_option autoImplicit false
 
-abbrev original (P : Source.Arithmetic α α) (p : Core.Parameters) (sms : 0<p.problem.SMS) :=
-  ProgramIO.Implementation.original (PublicData.io P p) (fun _ => True)
-abbrev reordered (P : Source.Arithmetic α α) (p : Core.Parameters) (sms : 0<p.problem.SMS) :=
-  ProgramIO.Implementation.ofVariant (PairIO.variant P p) (fun _ => True)
+namespace IO.FP
+/-- The strided `A` and `B` matrices and the strided output `C`, all in the
+source-selected FP16 or FP8 storage. -/
+def io (p : Core.Parameters) : ProgramIO Ext Ext :=
+  { inputs := PublicData.inputs p
+    outputs := PublicData.outputs p
+    scratch := []
+    buffers := ["A", "B", "C"]
+    read := fun i _ => PublicData.read p i
+    inputMask := fun _ _ _ => True
+    write := fun i _ => PublicData.write p i
+    outputMask := fun _ _ _ => True
+    scratchWrite := fun i => Fin.elim0 i
+    scratchMask := fun i => Fin.elim0 i
+    schedule := fun _ => []
+    encode := id
+    observe := fun _ _ => id }
 
-/-- The selected nested-loop scalar-cast original and its related row-index
-candidate execute every actual persistent PID and assigned tile safely and
-successfully under the original IO input binding and bounds, with equal complete
-typed output cells and both exterior frames. Both FP16 and E4M3 storage
-profiles retain their FP32 live accumulator, ordered dots and output conversion.
-The rewrite is exact signed integer multiplication; floating primitives are
-unchanged and require no strict or experimental numerical rewrite rule. -/
-specification source_pair_equiv (P : Source.Arithmetic α α) (p : Core.Parameters)
-    (sms : 0<p.problem.SMS) : original P p sms ≡[[]] reordered P p sms := by
-  exact ProgramIO.Implementation.of_equivalent (PairIO.variant P p)
-    (PairIO.equivalent P p sms)
+/-- The existing launch condition: at least one streaming multiprocessor. -/
+def admissible (p : Core.Parameters) (_xs : (io p).Inputs) : Prop :=
+  0 < p.problem.SMS
+end IO.FP
 
-#print_fp_assumptions source_pair_equiv
-#axiomsClean source_pair_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (p : Core.Parameters)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.grid (Core.source p) p.problem.grid]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+/-- The candidate reorders the scalar casts of the persistent tile loop. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.grid (Pair.candidate p) p.problem.grid]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p ≡[R] candidate p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p R
+
 end
-end VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.MatmulPersistentTritonScalarCast.RoundedFP

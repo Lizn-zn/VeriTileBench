@@ -5,16 +5,16 @@ open AttentionFwdTriton1.Whole001
 abbrev staticTensorLimit : Nat := 1048576
 
 /-- The source passes BD=D after its original power-of-two dimension check. -/
-def tileCheck (D : Nat) : Bool := decide (D*D≤staticTensorLimit)
+def tileCheck (D : Nat) : Bool := decide (D*D ≤ staticTensorLimit)
 
 /-- The new check is reached only after the original empty return. -/
 def liveTileCheck (c : Shape) : Bool :=
   if c.T=0 ∨ c.heads=0 then Bool.true else tileCheck c.D
 
-theorem tileCheck_iff (D : Nat) : tileCheck D=Bool.true ↔ D*D≤staticTensorLimit := by
+theorem tileCheck_iff (D : Nat) : tileCheck D=Bool.true ↔ D*D ≤ staticTensorLimit := by
   simp [tileCheck]
 theorem liveTileCheck_iff (c : Shape) :
-    liveTileCheck c=Bool.true ↔ (¬Host.Empty c → c.D*c.D≤staticTensorLimit) := by
+    liveTileCheck c=Bool.true ↔ (¬Host.Empty c → c.D*c.D ≤ staticTensorLimit) := by
   unfold liveTileCheck Host.Empty
   by_cases h : c.T=0 ∨ c.heads=0 <;> simp [h,tileCheck]
 theorem empty_unchanged (c : Shape) (h : Host.Empty c) : liveTileCheck c=Bool.true := by

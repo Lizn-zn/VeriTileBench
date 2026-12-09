@@ -1,44 +1,57 @@
-import bench.tritonbench_g.adam_update_triton.Proofs.WholePair
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.adam_update_triton.IO
 
-/-! Actual original/candidate equivalence for the existing momentum-addition
-commutation. Both full source schedules execute with runtime FP32 arguments.
-The view fixes the source-selected contracted native graph; the experiment
-rule set is empty. This is a model-specific structural result on all words. -/
-namespace VeriTile.Bench.Repairs.AdamUpdateTriton.FPEquiv
-open VeriTile.Triton FP.Structural
-open VeriTile.Spec
+/-! Public rounded-real FP equivalence for the Lion update and its commuted
+momentum addition. Both sides launch the actual source over the complete grid
+with the four runtime FP32 scalars. The earlier model-specific specification is
+preserved in Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.AdamUpdateTriton.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.AdamUpdateTriton
+open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- The original complete quoted source, in the actual full-grid schedule. -/
-def original (native : NativeWords.Instructions) (params : Scalars Native.Word)
-    (total n B : Nat) (pids : List Nat) :=
-  ProgramIO.Implementation.original
-    (WholePair.programIO .original native params total n B pids) (fun _ => True)
+namespace IO.FP
+/-- The complete `P`, `G` and `M` arrays of `n` elements; `P` and `M` are
+updated in place. -/
+def io (n : Nat) : ProgramIO Ext Ext :=
+  { Interface.memory Ext n n 0 with
+    schedule := fun _ => []
+    encode := id
+    observe := fun _ _ => id }
 
-/-- The existing candidate changes `diff*beta2+grad` to `grad+diff*beta2`.
-Its four runtime scalar arguments, mask, stores, grid and native ports agree. -/
-def candidate (native : NativeWords.Instructions) (params : Scalars Native.Word)
-    (total n B : Nat) (pids : List Nat) :=
-  ProgramIO.Implementation.ofVariant
-    (io := WholePair.programIO .original native params total n B pids)
-    { schedule := (WholePair.programIO .commuted native params total n B pids).schedule
-      observe := (WholePair.programIO .commuted native params total n B pids).observe }
-    (fun _ => True)
+/-- No discrete input condition beyond the shapes. -/
+def admissible (n : Nat) (_vals : (io n).Inputs) : Prop := True
+end IO.FP
 
-/-- Both complete programs are safe and terminate, every active typed P/M cell
-has the same native word, and each complete exterior memory frame is retained.
-Every FP32 bit pattern and every permutation of the complete grid is admitted. -/
-specification lion_kernel_equiv (native : NativeWords.Instructions)
-    (params : Scalars Native.Word) (total n B : Nat) (positive : 0 < B)
-    (pids : List Nat) (complete : pids.Perm (List.range ((n+B-1)/B))) :
-    original native params total n B pids ≡[[]] candidate native params total n B pids := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact ProgramIO.EquivalentOn.of_implementsOn
-    (WholePair.implements .original native params total n B positive pids complete)
-    (WholePair.implements .commuted native params total n B positive pids complete)
+/-- The four runtime FP32 scalars, bound before the source body. -/
+def arguments (params : Scalars Ext) : List (RegisterBinding Ext) :=
+  [⟨"lr", .real, [], fun _ => params.lr⟩, ⟨"wd", .real, [], fun _ => params.wd⟩,
+   ⟨"beta1", .real, [], fun _ => params.beta1⟩, ⟨"beta2", .real, [], fun _ => params.beta2⟩]
 
-#axiomsClean lion_kernel_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (params : Scalars Ext) (total n B : Nat)
+
+def original : RoundedKernelPair.Program (IO.FP.io n) (IO.FP.admissible n) where
+  launches := fun _ => [.grid (source total n B) ((n + B - 1) / B) (arguments params)]
+  outputPrecision := [.real, .real]
+
+/-- The candidate computes `grad + diff*beta2` in place of `diff*beta2 + grad`. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io n) (IO.FP.admissible n) where
+  launches := fun _ => [.grid (commutedSource total n B) ((n + B - 1) / B) (arguments params)]
+  outputPrecision := [.real, .real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original params total n B ≡[R] candidate params total n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem params total n B R
 end
-end VeriTile.Bench.Repairs.AdamUpdateTriton.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.AdamUpdateTriton.RoundedFP

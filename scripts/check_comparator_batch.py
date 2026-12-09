@@ -6,7 +6,7 @@ original imported environment, supplemented by every original-module theorem.
 Lazy equation theorems can change module attribution under combined imports.
 """
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import threading
 import hashlib
 import json
@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from check_comparator import ROOT, build_inventory, prepare, prepare_target, replay_target
-from audit_process import DEFAULT_TIMEOUT, positive_seconds, progress, run_logged, service_unit
+from audit_process import DEFAULT_TIMEOUT, AuditTimeout, positive_seconds, progress, run_logged, service_unit
 from comparator_common import comparator_command, write_config
 from scripts.bench.audit_source import lean_code_mask
 
@@ -185,14 +185,15 @@ def selected_files(root, files):
 
 
 def require_sources(state, judge, files, task=None):
-    selected_files(ROOT, files)
+    root = Path(state['root'])
+    selected_files(root, files)
     selected_files(judge, files)
-    if task is not None and (task_files(ROOT, task, allow_individual=True) != files or
+    if task is not None and (task_files(root, task, allow_individual=True) != files or
                              task_files(judge, task, allow_individual=True) != files):
         raise ValueError('Task membership changed during batch audit')
     hashes = json.loads((Path(state['logs']) / 'inputs.json').read_text())
     for name, expected in hashes.items():
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
             raise ValueError('Source changed during batch audit: ' + name)
     judge_inputs = Path(state['judge_inputs'])
     if hashlib.sha256(judge_inputs.read_bytes()).hexdigest() != state['judge_inputs_sha256']:
@@ -204,30 +205,101 @@ def require_sources(state, judge, files, task=None):
         raise ValueError('Comparator binary changed during batch audit')
 
 
+IMPORT = re.compile(r'(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.«»]+)\s*(?:--.*)?')
+CORE_PREFIXES = {'Init', 'Std', 'Lean', 'Lake'}
+
+
+def header_imports(text):
+    """Modules named by the file header: imports may only follow comments,
+    `module` and `prelude`, so scanning stops at the first other line and never
+    reads `import` out of a docstring or comment."""
+    found, depth = [], 0
+    for line in text.splitlines():
+        line = line.strip()
+        while line:
+            if depth:
+                close, open_ = line.find('-/'), line.find('/-')
+                if close < 0 and open_ < 0:
+                    line = ''
+                elif open_ >= 0 and (close < 0 or open_ < close):
+                    depth, line = depth + 1, line[open_+2:].strip()
+                else:
+                    depth, line = depth - 1, line[close+2:].strip()
+            elif line.startswith('/-'):
+                depth, line = 1, line[2:].strip()
+            else:
+                break
+        if depth or not line or line.startswith('--') or line in ('module', 'prelude'):
+            continue
+        match = IMPORT.fullmatch(line)
+        if not match:
+            break
+        found.append(match.group(1))
+    return found
+
+
+def prebuild_imports(judge, targets, timeout=DEFAULT_TIMEOUT, heartbeat=30, chunk=200):
+    """Build the audited files' imports in one Lake process before the parallel audits.
+
+    Concurrent `lake build` runs in one workspace race on shared .olean files
+    ("no such file or directory" while another run rewrites it). Each audit then
+    only compiles its own inventory module. A failure or timeout here is not
+    decisive: Lake keeps what it finished, and the per-file builds rerun and
+    report the precise error for their own file."""
+    sources = [judge / Path(*target['module'].split('.')).with_suffix('.lean') for target in targets]
+    modules = sorted({name for source in sources if source.is_file()
+                      for name in header_imports(source.read_text())
+                      if name.split('.')[0] not in CORE_PREFIXES})
+    logs = Path(targets[0]['logs']).parent
+    for start in range(0, len(modules), chunk):
+        try:
+            result, _ = run_logged(['lake', 'build', *modules[start:start+chunk]], cwd=judge,
+                                   log=logs / f'prebuild-{start // chunk}.log', source='audit-selection',
+                                   stage='audit-prebuild', timeout=timeout, heartbeat=heartbeat)
+            returncode = result.returncode
+        except AuditTimeout:
+            returncode = 'timeout'
+        progress('prebuild', source='audit-selection', stage='audit-prebuild',
+                 completed=min(start+chunk, len(modules)), total=len(modules),
+                 returncode=returncode)
+
+
 def build_inventories(judge, targets, batch_size=2, timeout=DEFAULT_TIMEOUT, heartbeat=30):
     """Bound parallel audit compilers; each file owns its trace and deadline."""
     if batch_size < 1:
         raise ValueError('Audit batch size must be positive')
-    inventories = []
+    if batch_size > 1 and len(targets) > 1:
+        # One Lake process now does the dependency work the parallel builds
+        # would have shared, so it gets their combined budget, not one file's.
+        waves = -(-len(targets) // batch_size)
+        prebuild_imports(judge, targets, timeout * waves, heartbeat)
+    # Keep `batch_size` compilers busy: a finished file immediately starts the
+    # next one rather than waiting for the slowest member of a fixed wave.
+    found = {}
     cancel = threading.Event()
+    pending = iter(enumerate(targets))
     with ThreadPoolExecutor(max_workers=batch_size) as workers:
-        for start in range(0, len(targets), batch_size):
-            wave = targets[start:start+batch_size]
-            futures = {workers.submit(build_inventory, judge, target, timeout, heartbeat, cancel): i
-                       for i, target in enumerate(wave)}
-            found = {}
-            try:
-                for future in as_completed(futures):
-                    found[futures[future]] = future.result()
-            except BaseException:
-                cancel.set()
-                for future in futures:
-                    future.cancel()
-                raise
-            inventories.extend(found[i] for i in range(len(wave)))
-            progress('wave-complete', source='audit-selection', stage='audit-compile',
-                     completed=start+len(wave), total=len(targets))
-    return inventories
+        running = {}
+        def start_next():
+            for i, target in pending:
+                running[workers.submit(build_inventory, judge, target, timeout, heartbeat, cancel)] = i
+                return
+        for _ in range(batch_size):
+            start_next()
+        try:
+            while running:
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in done:
+                    found[running.pop(future)] = future.result()
+                    progress('file-complete', source='audit-selection', stage='audit-compile',
+                             completed=len(found), total=len(targets))
+                    start_next()
+        except BaseException:
+            cancel.set()
+            for future in running:
+                future.cancel()
+            raise
+    return [found[i] for i in range(len(targets))]
 
 
 def validate_audit(target, inventory):
@@ -241,7 +313,8 @@ def validate_audit(target, inventory):
 def replay_batch(state, judge, files, targets, inventories, *, task=None,
                  timeout=DEFAULT_TIMEOUT, heartbeat=30):
     start = time.monotonic()
-    label = task or files[0].split('/')[2]
+    parts = Path(files[0]).parts
+    label = task or (parts[2] if len(parts) > 2 else Path(files[0]).stem)
     logs = Path(tempfile.mkdtemp(prefix='Batch_' + label + '-', dir=state['logs']))
     reference = {file: [canonical_name(name, target['module'], file[:-5].replace('/', '.'))
                         for name in inventory['theorems']]
@@ -315,19 +388,20 @@ def replay_groups(files, batch_size):
 
 def check_files(workspace, files, *, task=None, audit_batch_size=2, batch_size=32,
                 file_timeout=DEFAULT_TIMEOUT, batch_timeout=DEFAULT_TIMEOUT,
-                heartbeat=30, results=None):
+                heartbeat=30, results=None, project_root=None):
     file_timeout, batch_timeout = positive_seconds(file_timeout), positive_seconds(batch_timeout)
     heartbeat = positive_seconds(heartbeat)
     if audit_batch_size < 1 or batch_size < 1:
         raise ValueError('Audit and replay batch sizes must be positive')
     start = time.monotonic()
-    files = selected_files(ROOT, files)
+    root = (project_root or ROOT).resolve()
+    files = selected_files(root, files)
     progress('selection', source=task or 'explicit-files', stage='snapshot', modules=len(files))
-    state = prepare(workspace)
+    state = prepare(workspace, root)
     judge = workspace / 'project'
     require_sources(state, judge, files, task)
     snapshot_done = time.monotonic()
-    targets = [prepare_target(state, judge, ROOT / file, trust=True, all_axioms=True) for file in files]
+    targets = [prepare_target(state, judge, root / file, trust=True, all_axioms=True) for file in files]
     inventories = build_inventories(judge, targets, audit_batch_size, file_timeout, heartbeat)
     for target, inventory in zip(targets, inventories, strict=True):
         validate_audit(target, inventory)
@@ -339,7 +413,7 @@ def check_files(workspace, files, *, task=None, audit_batch_size=2, batch_size=3
     for file in files:
         target, inventory = lookup[file]
         if (any(not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', part) for part in file[:-5].split('/')) or
-                re.search(r'^\s*module\s*$', lean_code_mask((ROOT / file).read_text()), re.M) or
+                re.search(r'^\s*module\s*$', lean_code_mask((root / file).read_text()), re.M) or
                 any('._hyg' in name for name in inventory['theorems'])):
             individual.append(file)
             progress('individual-required', source=file, stage='selection',
@@ -409,6 +483,8 @@ def main():
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument('--task')
     selection.add_argument('--files-from', type=Path)
+    parser.add_argument('--project-root', type=Path, default=ROOT,
+                        help='Lean checkout containing the selected sources (default: this checkout)')
     parser.add_argument('--workspace', type=Path)
     parser.add_argument('--results', type=Path)
     parser.add_argument('--audit-batch-size', type=int, default=2)
@@ -417,9 +493,10 @@ def main():
     parser.add_argument('--batch-timeout', type=positive_seconds, default=DEFAULT_TIMEOUT)
     parser.add_argument('--heartbeat', type=positive_seconds, default=30)
     args = parser.parse_args()
-    files = (task_files(ROOT, args.task, allow_individual=True) if args.task else
+    root = args.project_root.resolve()
+    files = (task_files(root, args.task, allow_individual=True) if args.task else
              args.files_from.read_text().splitlines())
-    options = dict(task=args.task, audit_batch_size=args.audit_batch_size,
+    options = dict(task=args.task, project_root=root, audit_batch_size=args.audit_batch_size,
                    batch_size=len(files) if args.task else args.batch_size,
                    file_timeout=args.file_timeout, batch_timeout=args.batch_timeout,
                    heartbeat=args.heartbeat, results=args.results)

@@ -1,29 +1,65 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.matmul_tma.Proofs.IOPair
 
-namespace VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2
-open VeriTile.Triton FP.Structural FPValue Host StaticChecked.Native
+/-! Public rounded-real FP equivalence for the single-block TMA matrix product and
+its direct-output candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open FPValue
+open Host
 open scoped VeriTile.Spec
 noncomputable section
-namespace FPEquiv
-local instance : Inhabited Word := ⟨FP.Value.zero .fp32⟩
+set_option autoImplicit false
 
-def original (rest : Algebra Word) (I : Instructions) (profile : Profile) (h : Shape) (f : Flags) :=
-  ProgramIO.Implementation.original (IOPair.io rest I profile h f) (fun _ => True)
-def candidate (rest : Algebra Word) (I : Instructions) (profile : Profile) (h : Shape) (f : Flags) :=
-  ProgramIO.Implementation.ofVariant (IOPair.variant rest I profile h f) (fun _ => True)
+namespace IO.FP
+/-- The FP16 `A` and `B` blocks and the output block in the selected FP16 or FP32
+precision. -/
+def io (h : Shape) (f : Flags) : ProgramIO Ext Ext :=
+  { inputs := PublicIO.inputChannels (params h f)
+    outputs := PublicIO.outputChannels (params h f) f.half
+    scratch := []
+    buffers := [(params h f).a, (params h f).b, (params h f).c]
+    read := PublicIO.read (params h f)
+    inputMask := fun _ _ _ => True
+    write := PublicIO.write (params h f) f.half
+    outputMask := fun _ _ _ => True
+    scratchWrite := fun k => k.elim0
+    scratchMask := fun k => k.elim0
+    schedule := fun _ => []
+    encode := id
+    observe := fun _ _ => id }
 
-/-- Inline the original optional FP16 conversion into the selected store.
-The FP32 branch has no explicit source conversion to remove. Every fixed-K16
-dot instruction, both transpose flags, all input words, active typed outputs,
-safe successful executions and both exterior memory frames are retained. -/
-specification kernel_equivalent (rest : Algebra Word) (I : Instructions)
-    (profile : Profile) (h : Shape) (f : Flags) :
-    original rest I profile h f ≡[[]] candidate rest I profile h f := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact IOPair.equivalent rest I profile h f
+/-- No discrete input condition beyond the shapes. -/
+def admissible (h : Shape) (f : Flags) (_xs : (io h f).Inputs) : Prop :=
+  True
+end IO.FP
 
-#print_fp_assumptions kernel_equivalent
-#axiomsClean kernel_equivalent
-end FPEquiv
+section
+variable (h : Shape) (f : Flags)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io h f) (IO.FP.admissible h f) where
+  launches := fun _ => [.at (source (params h f) f.half) 0]
+  outputPrecision := ((IO.FP.io h f).outputs.map (·.dtype))
+
+/-- The candidate stores the output directly, without the explicit conversion. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io h f) (IO.FP.admissible h f) where
+  launches := fun _ => [.at (kernelDirectOutput h f) 0]
+  outputPrecision := ((IO.FP.io h f).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original h f ≡[R] candidate h f
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem h f R
+
 end
-end VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2
+
+end
+end VeriTile.Bench.TritonBenchG.MatmulTma.StaticCheckedV2.RoundedFP

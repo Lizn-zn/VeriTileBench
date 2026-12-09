@@ -1,47 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.LogExp.IO
-import bench.examples.LogExp.Contract
-import VeriTile.Triton.Source
 import bench.examples.LogExp.Kernels
-import bench.examples.LogExp.Proofs.FP
-import VeriTile.Triton.Float.LogExp
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
 
-/-! FP equivalence of the sources in Kernels.lean.
-The IO contracts and required numerical domains are stated below; detailed
-execution and scalar derivations are in Proofs/FP.lean. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.LogExp.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Examples.LogExp
+open scoped VeriTile.Spec
 noncomputable section
 
-namespace VeriTile.Bench.Examples.LogExp.FPEquiv
-open Triton FP FP.Structural FP.Guarded FP.LogExp
-open scoped VeriTile.Spec
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩]
+  outputs := [⟨.real, [B], "y"⟩]
+  scratch := []
+  buffers := ["x", "y"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-set_option maxHeartbeats 1600000
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (B : Nat) (_vals : (io α B).Inputs) : Prop :=
+  True
+end IO.FP
 
-/-- The original kernel's input/output windows, domain and fp32 profile. -/
-def originalIO (xReg yReg : RegionName) (B : Nat) : FP.PrefixKernel₁ where
-  io := typedIO xReg yReg B
-  domain := domain xReg B
-  defaultPrecision := some .fp32
+section
+variable (B : Nat)
 
-/-- Same interface and domain; the implementation is `optimizedKernel`. -/
-def optimizedIO (xReg yReg : RegionName) (B : Nat) : FP.PrefixKernel₁ :=
-  { originalIO xReg yReg B with
-    io := (originalIO xReg yReg B).io.withKernel (log_exp_guardedKernel xReg yReg B) }
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (log_expKernel "x" "y" B)]
+  outputPrecision := [.real]
 
-/-- Under the admitted guarded relation, both kernels succeed, write equivalent
-fp32 outputs and preserve all other memory. Dimensions remain symbolic. -/
-specification log_exp_equiv (R : Rules)
-    (xReg yReg : RegionName) (blockSize : Nat) :
-    originalIO xReg yReg blockSize ≡[R] optimizedIO xReg yReg blockSize := by
-  apply Spec.FloatingPoint.ofNumerical (lhs := originalIO xReg yReg blockSize)
-    (rhs := optimizedIO xReg yReg blockSize) (structural := fun _ _ => False) rfl rfl
-  exact Execution.equivalent R xReg yReg blockSize
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (log_exp_guardedKernel "x" "y" B)]
+  outputPrecision := [.real]
 
-#print_fp_assumptions log_exp_equiv
+abbrev Rules := RoundedKernelPair.Rules
 
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def equivalenceProblem (R : Rules) : Prop := original B ≡[R] candidate B
 
-end VeriTile.Bench.Examples.LogExp.FPEquiv
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem B R
+end
+
+end
+end VeriTile.Bench.Examples.LogExp.RoundedFP

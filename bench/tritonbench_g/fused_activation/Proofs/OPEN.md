@@ -20,3 +20,7 @@
 ## 实际迁移发现的公开 frame 冲突
 
 `PublicFrameObstruction.lean` 的 `public_frame_obstruction` 给出 `M=N=B=1`、`W=1`、关闭 activation、`input=x=0`、`bias=1` 的合法标准界输入及 `Exact`（整张规则表准入）执行见证。公开 IO 把 `input` 声明为输出，而两个源码都 store 到 `x`；该原版执行把 `x[0]` 写成 1，因此违反公开 `Frame`。旧版完整 kernel 执行证明可复用，但不足以满足这个公开 IO。此处保留 OPEN，不改变任一公开声明，也不把 frame 冲突冒充观察输出不等的反例。`#axiomsClean public_frame_obstruction` 检查辅助结论。
+
+## 真实 rounded 执行的同序迁移
+
+`RoundedSameOrder.lean` 的 `matching_step` 已复用 Legacy 的 actual source execution/memory 公式，直接在自变量为任意舍入及计划的真实 rounded 后端证明 FP32 外层加法交换（包含 Ext 的特殊值），不需要旧 finite guard。任意同序完整 CTA 执行返回相同整块 memory；`no_strong_refutation` 用原版排序构造合法候选排序，从而排除要求对所有候选 serialization 都观察不同的强反证。两者均作公理审计。这不推出每个序列均满足公开 frame，也不证明不同排序等价。原有合法整表 frame 冲突仍成立，需维护者确认公开输出 region；本题保留 OPEN。候选未提供 GPU 加速计时。

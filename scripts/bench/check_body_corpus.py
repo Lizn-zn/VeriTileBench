@@ -213,8 +213,6 @@ def task_directories(root: Path) -> list[tuple[str, Path]]:
         raise ValueError("missing bench directory")
     result = []
     for collection in sorted(bench.iterdir()):
-        if collection.name == "support":
-            continue
         if not collection.is_dir() or collection.name.startswith((".", "_")):
             continue
         # bench/support holds shared proof modules for the collections, not tasks.

@@ -140,7 +140,7 @@ class AuditWaveTests(unittest.TestCase):
         self.assertEqual(run.call_count, 5)
         self.assertTrue(all(call.args[2:4] == (12, 1) for call in run.call_args_list))
 
-    def test_shared_imports_are_built_once_before_parallel_waves(self):
+    def test_shared_imports_are_built_once_before_parallel_audits(self):
         source = self.root / 'VeriTileComparator'
         source.mkdir()
         (source / 'Case0.lean').write_text('import Lean\nimport bench.x.A\n-- import bench.x.Hidden\n')
@@ -166,7 +166,7 @@ class AuditWaveTests(unittest.TestCase):
         self.assertEqual(sum(kind == 'prebuild' for kind, _ in order), 1)
         self.assertEqual([kind for kind, _ in order[1:]], ['file'] * 5)
 
-    def test_a_prebuild_timeout_leaves_the_waves_to_report(self):
+    def test_a_prebuild_timeout_leaves_the_files_to_report(self):
         source = self.root / 'VeriTileComparator'
         source.mkdir()
         (source / 'Case0.lean').write_text('import bench.x.A\n')
@@ -177,11 +177,38 @@ class AuditWaveTests(unittest.TestCase):
             build_inventories(self.root, self.targets, 2)
         self.assertEqual(run.call_count, 5)
 
-    def test_a_failed_file_stops_future_waves(self):
+    def test_a_failed_file_stops_later_files(self):
         with patch('check_comparator_batch.build_inventory', side_effect=ValueError('failed file')) as run:
             with self.assertRaisesRegex(ValueError, 'failed file'):
                 build_inventories(self.root, self.targets, 2)
         self.assertLessEqual(run.call_count, 2)
+
+    def test_a_slow_file_does_not_hold_back_the_next_files(self):
+        import threading
+        later_started = threading.Event()
+
+        def inventory(judge, target, timeout, heartbeat, cancel):
+            if target['module'].endswith('Case0'):
+                self.assertTrue(later_started.wait(5), 'Case2 waited for the slow Case0')
+            elif target['module'].endswith('Case2'):
+                later_started.set()
+            return json.loads(target['metadata'].read_text())
+        with patch('check_comparator_batch.build_inventory', side_effect=inventory):
+            rows = build_inventories(self.root, self.targets, 2)
+        self.assertEqual([r['theorems'] for r in rows], [[f'theorem{i}'] for i in range(5)])
+
+    def test_only_library_sources_outside_lean_modules_are_audited_compiled(self):
+        from check_comparator import compiled_module
+        (self.root / 'lakefile.toml').write_text(
+            '[[lean_lib]]\nname = "Bench"\nglobs = ["bench.tritonbench_g.+"]\n'
+            '[[lean_lib]]\nname = "One"\nglobs = ["tests.lean.One"]\n')
+        self.assertEqual(compiled_module(self.root, 'bench/tritonbench_g/a/B.lean', 'import Lean\n'),
+                         'bench.tritonbench_g.a.B')
+        self.assertEqual(compiled_module(self.root, 'tests/lean/One.lean', ''), 'tests.lean.One')
+        self.assertIsNone(compiled_module(self.root, 'tests/lean/Two.lean', ''))
+        self.assertIsNone(compiled_module(self.root, 'bench/tritonbench_g.lean', ''))
+        self.assertIsNone(compiled_module(self.root, 'bench/tritonbench_g/a/C.lean',
+                                          'module\n\npublic import Init\n'))
 
     def test_invalid_batch_size_is_rejected(self):
         for size in (0, -1):

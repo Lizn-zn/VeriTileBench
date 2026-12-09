@@ -6,7 +6,7 @@ original imported environment, supplemented by every original-module theorem.
 Lazy equation theorems can change module attribution under combined imports.
 """
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import threading
 import hashlib
 import json
@@ -239,10 +239,10 @@ def header_imports(text):
 
 
 def prebuild_imports(judge, targets, timeout=DEFAULT_TIMEOUT, heartbeat=30, chunk=200):
-    """Build the audited files' imports in one Lake process before the parallel waves.
+    """Build the audited files' imports in one Lake process before the parallel audits.
 
     Concurrent `lake build` runs in one workspace race on shared .olean files
-    ("no such file or directory" while another run rewrites it). Each wave then
+    ("no such file or directory" while another run rewrites it). Each audit then
     only compiles its own inventory module. A failure or timeout here is not
     decisive: Lake keeps what it finished, and the per-file builds rerun and
     report the precise error for their own file."""
@@ -269,30 +269,37 @@ def build_inventories(judge, targets, batch_size=2, timeout=DEFAULT_TIMEOUT, hea
     if batch_size < 1:
         raise ValueError('Audit batch size must be positive')
     if batch_size > 1 and len(targets) > 1:
-        # One Lake process now does the dependency work the waves would have
-        # shared, so it gets their combined budget rather than one file's.
+        # One Lake process now does the dependency work the parallel builds
+        # would have shared, so it gets their combined budget, not one file's.
         waves = -(-len(targets) // batch_size)
         prebuild_imports(judge, targets, timeout * waves, heartbeat)
-    inventories = []
+    # Keep `batch_size` compilers busy: a finished file immediately starts the
+    # next one rather than waiting for the slowest member of a fixed wave.
+    found = {}
     cancel = threading.Event()
+    pending = iter(enumerate(targets))
     with ThreadPoolExecutor(max_workers=batch_size) as workers:
-        for start in range(0, len(targets), batch_size):
-            wave = targets[start:start+batch_size]
-            futures = {workers.submit(build_inventory, judge, target, timeout, heartbeat, cancel): i
-                       for i, target in enumerate(wave)}
-            found = {}
-            try:
-                for future in as_completed(futures):
-                    found[futures[future]] = future.result()
-            except BaseException:
-                cancel.set()
-                for future in futures:
-                    future.cancel()
-                raise
-            inventories.extend(found[i] for i in range(len(wave)))
-            progress('wave-complete', source='audit-selection', stage='audit-compile',
-                     completed=start+len(wave), total=len(targets))
-    return inventories
+        running = {}
+        def start_next():
+            for i, target in pending:
+                running[workers.submit(build_inventory, judge, target, timeout, heartbeat, cancel)] = i
+                return
+        for _ in range(batch_size):
+            start_next()
+        try:
+            while running:
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in done:
+                    found[running.pop(future)] = future.result()
+                    progress('file-complete', source='audit-selection', stage='audit-compile',
+                             completed=len(found), total=len(targets))
+                    start_next()
+        except BaseException:
+            cancel.set()
+            for future in running:
+                future.cancel()
+            raise
+    return [found[i] for i in range(len(targets))]
 
 
 def validate_audit(target, inventory):

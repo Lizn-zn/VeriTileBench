@@ -23,6 +23,7 @@ if __package__ in (None, ""):
     from pathlib import Path as _Path
     _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 
+import json
 import sys
 from pathlib import Path
 import re
@@ -144,6 +145,28 @@ def add_import(text, module):
     return '\n'.join(lines) + '\n'
 
 
+def spec_sources(text, manifest=MANIFEST):
+    """Bench and regression modules in a source's real import closure.
+
+    Audit against the real imported source closure, including repaired tasks
+    and thin reader/IO forwarding modules. The frozen judge tree supplies these
+    files during replay; no historical catalog selects a different kernel on
+    the proof's behalf.
+    """
+    root = manifest.parent.parent
+    seen = set()
+    def visit(source):
+        for module in imported_modules(source):
+            if not module.startswith(('bench.', 'tests.lean.')) or module in seen:
+                continue
+            seen.add(module)
+            path = root.joinpath(*module.split('.')).with_suffix('.lean')
+            if path.is_file():
+                visit(path.read_text())
+    visit(text)
+    return sorted(seen)
+
+
 def prepare_source(text, rel, manifest=MANIFEST):
     if re.search(r'^\s*module\s*$', lean_code_mask(text), re.M):
         return add_import(text, 'Lean') + CORE_MODULE_AUDIT
@@ -163,27 +186,121 @@ def prepare_source(text, rel, manifest=MANIFEST):
     if rel in NEGATIVE_SPEC_FIXTURES:
         footer.append('#eval IO.println "Spec audit: negative-test fixture; guarded checks executed in source"')
     else:
-        # Audit against the real imported source closure, including repaired
-        # tasks and thin reader/IO forwarding modules. The frozen judge tree
-        # supplies these files during replay; no historical catalog selects a
-        # different kernel on the proof's behalf.
-        root = manifest.parent.parent
-        seen = set()
-        def visit(source):
-            for module in imported_modules(source):
-                if not module.startswith(('bench.', 'tests.lean.')) or module in seen:
-                    continue
-                seen.add(module)
-                path = root.joinpath(*module.split('.')).with_suffix('.lean')
-                if path.is_file():
-                    visit(path.read_text())
-        visit(text)
+        seen = spec_sources(text, manifest)
         if seen:
-            footer.append(f"#auditModuleSpecs from [{', '.join(sorted(seen))}]")
+            footer.append(f"#auditModuleSpecs from [{', '.join(seen)}]")
         else:
             footer.append("#auditModuleSpecs")
 
     return "\n".join(new_lines + footer) + "\n"
+
+
+# The same gates as `#auditModuleAxioms` and `#auditModuleSpecs`, applied to an
+# already compiled module instead of a re-elaborated copy of its source. Those
+# commands select "this file" as the declarations of no imported module; here
+# the audited file is imported, so they select the declarations of exactly that
+# module. Kernels may still come from the source's own import closure.
+IMPORTED_MODULE_AUDIT = r"""
+open Lean Elab Command VeriTile.Meta in
+run_cmd do
+  let env ← getEnv
+  let target : Name := __TARGET__
+  let sources : Array Name := __SOURCES__
+  let some targetIdx := env.getModuleIdx? target
+    | throwError "Audit target is not imported: {target}"
+  let mut sourceIdxs : Array ModuleIdx := #[]
+  for source in sources do
+    let some idx := env.getModuleIdx? source
+      | throwError "Spec audit kernel module is not imported: {source}"
+    sourceIdxs := sourceIdxs.push idx
+  -- Each module's own constant table is exactly what `getModuleIdxFor?`
+  -- attributes to it; reading those tables avoids scanning all of Mathlib.
+  let moduleConstants := fun (idx : ModuleIdx) => env.header.moduleData[idx.toNat]!.constNames
+  let inTarget := fun (name : Name) => env.getModuleIdxFor? name == some targetIdx
+  let suffixes := #["_compute_correct", "_correct", "_output_summary_general", "_output_summary"]
+  let mut headlines : Array Name := #[]
+  for name in moduleConstants targetIdx do
+    let some info := env.find? name | throwError "Missing module constant: {name}"
+    let userName := ((privateToUserName? name).getD name).eraseMacroScopes
+    let .thmInfo _ := info | continue
+    if headlineAttr.hasTag env name || suffixes.any (fun suffix => userName.getString!.endsWith suffix) then
+      headlines := headlines.push name
+  headlines := headlines.qsort (·.toString < ·.toString)
+  for name in headlines do auditAxioms name
+  let shown := headlines.map fun name => (privateToUserName? name).getD name
+  logInfo m!"Axiom audit: headlines={headlines.size}\nheadlines: {shown}"
+__SPEC_AUDIT__"""
+
+IMPORTED_SPEC_AUDIT = r"""  let mut kernels : Array Name := #[]
+  let mut specs : Array Name := #[]
+  let mut denotations : Array Name := #[]
+  for idx in sourceIdxs.push targetIdx do
+   for name in moduleConstants idx do
+    let some info := env.find? name | throwError "Missing module constant: {name}"
+    let userName := ((privateToUserName? name).getD name).eraseMacroScopes
+    let owned := idx == targetIdx
+    unless info.isDefinition do continue
+    let isKernel ← liftTermElabM do
+      Meta.forallTelescopeReducing info.type fun _ result => do
+        return result.isConstOf `VeriTile.Triton.ComputeKernel
+    if isKernel then kernels := kernels.push name
+    -- Imported source modules contribute kernels only. The specifications
+    -- being audited must still belong to the audited module.
+    unless owned do continue
+    let isDenotation := kernelDenotationAttr.hasTag env name
+    if isDenotation then denotations := denotations.push name
+    if standaloneSpecAttr.hasTag env name &&
+        (independentSpecAttr.hasTag env name || isDenotation) then
+      throwError "Standalone reference cannot also be a kernel specification or denotation: {name}"
+    if independentSpecAttr.hasTag env name || standaloneSpecAttr.hasTag env name ||
+        (!isDenotation && userName.getString!.endsWith "Spec") then
+      specs := specs.push name
+  kernels := kernels.qsort (·.toString < ·.toString)
+  specs := specs.qsort (·.toString < ·.toString)
+  denotations := denotations.qsort (·.toString < ·.toString)
+  if specs.any (fun spec => !standaloneSpecAttr.hasTag env spec) && kernels.isEmpty then
+    throwError "Spec audit found {specs.size} specifications but no ComputeKernel declarations"
+  for spec in specs do
+    let closure := projValueClosure env #[spec] {}
+    let mut hit := kernels.filter (closure.contains ·)
+    if standaloneSpecAttr.hasTag env spec then
+      for name in closure.toList do
+        if let some info := env.find? name then
+          let isKernel ← liftTermElabM do
+            Meta.forallTelescopeReducing info.type fun _ result => do
+              return result.isConstOf `VeriTile.Triton.ComputeKernel
+          if isKernel && !hit.contains name then hit := hit.push name
+    unless hit.isEmpty do
+      throwError "{spec}: SELF-REFERENTIAL — definition transitively uses kernel(s) {hit}"
+  let display := fun (names : Array Name) =>
+    (names.map fun name => (privateToUserName? name).getD name).qsort (·.toString < ·.toString)
+  logInfo m!"Spec audit: kernels={kernels.size}, independentSpecs={specs.size}, denotations={denotations.size}\nkernels: {display kernels}\nindependent specs: {display specs}\ndenotations: {display denotations}"
+"""
+
+
+def lean_names(names):
+    return '#[' + ', '.join(f'{json.dumps(name)}.toName' for name in names) + ']'
+
+
+def prepare_import_audit(text, rel, module, manifest=MANIFEST):
+    """Audit the compiled `module` (the source at `rel`) by importing it.
+
+    `text` is that module's source, read only for its import closure. Lean's
+    `module` files expose no proof bodies to importers; callers keep those on
+    the re-elaborated source path of `prepare_source`.
+    """
+    lines = ['import Lean', 'import VeriTile.Meta.StatementAudit', 'import ' + module, '',
+             '-- ==== external trust audit of the compiled module ====']
+    if rel in NEGATIVE_SPEC_FIXTURES:
+        spec = '  logInfo "Spec audit: negative-test fixture; guarded checks executed in source"\n'
+        sources = []
+    else:
+        spec = IMPORTED_SPEC_AUDIT
+        sources = spec_sources(text, manifest)
+    lines.append(IMPORTED_MODULE_AUDIT.replace('__TARGET__', json.dumps(module) + '.toName')
+                 .replace('__SOURCES__', lean_names(sources)).replace('__SPEC_AUDIT__', spec))
+    lines += [f'#axiomsClean {name}' for name in dict.fromkeys(manifest_names_for(rel, manifest))]
+    return '\n'.join(lines) + '\n'
 
 
 def main():

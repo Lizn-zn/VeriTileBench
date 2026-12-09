@@ -15,13 +15,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 from comparator_common import AXIOMS, comparator_command, require_tools, snapshot_project, write_config
 from audit_process import DEFAULT_TIMEOUT, positive_seconds, run_logged, service_unit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.bench.audit_trust_prep import add_import, prepare_source
+from scripts.bench.audit_trust_prep import add_import, prepare_import_audit, prepare_source
 from scripts.bench.audit_source import lean_code_mask
 
 # Alias actual Lean names instead of trying to parse private, quoted, or
@@ -36,12 +37,19 @@ run_cmd do
   let kernelEnv := env.toKernelEnv
   let selected : Array Name := __SELECTED__
   let mut names : Array Name := #[]
-  if selected.isEmpty then
+  -- Theorems of the audited module: the current file for a re-elaborated
+  -- source, or exactly the imported module for a compiled one.
+  let owner : Option Name := __OWNER__
+  if !selected.isEmpty then
+    names := selected
+  else if let some module := owner then
+    let some idx := env.getModuleIdx? module | throwError "Audited module is not imported: {module}"
+    for name in env.header.moduleData[idx.toNat]!.constNames do
+      if let some (.thmInfo _) := kernelEnv.find? name then names := names.push name
+  else
     for (name, info) in kernelEnv.constants.toList do
       if (env.getModuleIdxFor? name).isSome then continue
       if let .thmInfo _ := info then names := names.push name
-  else
-    names := selected
   names := names.qsort (·.toString < ·.toString)
 __AXIOM_AUDIT__
   let mut aliases : Array String := #[]
@@ -145,6 +153,23 @@ def library_targets(manifest):
     return sorted(modules), sorted(set(names))
 
 
+def compiled_module(judge, relative, text):
+    """The Lake module compiled from `relative`, when an audit may import it.
+
+    Lean `module` files hide proof bodies from importers, and sources outside
+    every library glob have no compiled module; both keep re-elaborating.
+    """
+    if re.search(r'^\s*module\s*$', lean_code_mask(text), re.M):
+        return None
+    module = relative[:-len('.lean')].replace('/', '.')
+    config = tomllib.loads((judge / 'lakefile.toml').read_text())
+    for library in config.get('lean_lib', []):
+        for glob in library.get('globs', []):
+            if glob.endswith('.+') and module.startswith(glob[:-1]) or glob == module:
+                return module
+    return None
+
+
 def prepare_target(state, judge, source=None, trust=False, library=False, all_axioms=False):
     """Write one audited inventory module without claiming proof acceptance."""
     logs = Path(state['logs'])
@@ -152,13 +177,20 @@ def prepare_target(state, judge, source=None, trust=False, library=False, all_ax
         modules, selected = library_targets(judge / 'scripts/kernel-manifest.tsv')
         text = ''.join(f'import {module}\n' for module in modules)
         label, tag = 'proven library manifest', 'Library'
+        owner = None
     else:
         relative = source.resolve().relative_to(Path(state['root'])).as_posix()
         original = judge / relative
         if source.suffix != '.lean' or not original.is_file():
             raise ValueError(f'Not a snapshotted Lean source: {relative}')
         text = original.read_text()
-        if trust:
+        owner = compiled_module(judge, relative, text)
+        if owner:
+            # Lake has already compiled and traced this module; audit that
+            # result instead of elaborating a second copy of the source.
+            text = (prepare_import_audit(text, relative, owner, judge / 'scripts/kernel-manifest.tsv')
+                    if trust else f'import Lean\nimport {owner}\n')
+        elif trust:
             text = prepare_source(text, relative, judge / 'scripts/kernel-manifest.tsv')
         selected = []
         label = relative
@@ -170,7 +202,8 @@ def prepare_target(state, judge, source=None, trust=False, library=False, all_ax
     metadata = metadata_dir / 'targets.json'
     selection = '#[' + ', '.join(f'{json.dumps(n)}.toName' for n in selected) + ']'
     footer = INVENTORY.replace('__SELECTED__', selection).replace(
-        '__REPORT__', json.dumps(str(metadata)))
+        '__REPORT__', json.dumps(str(metadata))).replace(
+        '__OWNER__', f'some {json.dumps(owner)}.toName' if owner else 'none')
     standalone = bool(re.search(r'^\s*module\s*$', lean_code_mask(text), re.M))
     audit = ALL_THEOREM_AXIOMS.replace('__ALLOWED__', '#[' + ', '.join(
         json.dumps(name) + '.toName' for name in AXIOMS) + ']') if all_axioms and not standalone else ''
@@ -179,7 +212,8 @@ def prepare_target(state, judge, source=None, trust=False, library=False, all_ax
     (judge / 'VeriTileComparator' / (tag + '.lean')).write_text(program)
     (job_logs / 'Source.lean').write_text(program)
     return {'module': module, 'logs': job_logs, 'metadata': metadata,
-            'source': label, 'tag': tag, 'all_axioms': all_axioms, 'requires_individual': standalone}
+            'source': label, 'tag': tag, 'all_axioms': all_axioms, 'requires_individual': standalone,
+            'compiled_module': owner}
 
 
 def build_inventory(judge, target, timeout=DEFAULT_TIMEOUT, heartbeat=30, cancel=None):

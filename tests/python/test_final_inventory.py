@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts' / 'bench'))
 from scripts.bench.final_inventory import BENCH_SECTIONS, ci_targets, coverage, local, modules, read, selected_tasks
-from scripts.bench.audit_trust_prep import prepare_source
+from scripts.bench.audit_trust_prep import prepare_import_audit, prepare_source
 
 
 class FinalReviewTests(unittest.TestCase):
@@ -123,6 +123,33 @@ class FinalReviewTests(unittest.TestCase):
                       '  bench.tritonbench_g.fixture.Kernels\n', audited)
         self.assertIn('#auditModuleSpecs from [bench.tritonbench_g.fixture.Kernels]', audited)
         self.assertNotIn('from [bench.fake', audited)
+
+    def test_compiled_module_audit_imports_the_module_and_its_kernel_sources(self):
+        helper = self.root / 'bench/tritonbench_g/fixture/IO.lean'
+        helper.parent.mkdir(parents=True, exist_ok=True)
+        helper.write_text('import bench.tritonbench_g.fixture.Kernels\n')
+        manifest = self.root / 'scripts/kernel-manifest.tsv'
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text('id\tfile\tname\tkind\tstatus\n'
+                            '1\tbench/tritonbench_g/fixture/Correct.lean\tFixture.headline\tx\tproven\n')
+        audited = prepare_import_audit('import bench.tritonbench_g.fixture.IO\ndef expectedSpec := 42\n',
+                                       'bench/tritonbench_g/fixture/Correct.lean',
+                                       'bench.tritonbench_g.fixture.Correct', manifest)
+        self.assertTrue(audited.startswith('import Lean\nimport VeriTile.Meta.StatementAudit\n'
+                                           'import bench.tritonbench_g.fixture.Correct\n'))
+        self.assertIn('let target : Name := "bench.tritonbench_g.fixture.Correct".toName', audited)
+        self.assertIn('#["bench.tritonbench_g.fixture.IO".toName, '
+                      '"bench.tritonbench_g.fixture.Kernels".toName]', audited)
+        self.assertIn('Axiom audit: headlines=', audited)
+        self.assertIn('Spec audit: kernels=', audited)
+        self.assertTrue(audited.rstrip().endswith('#axiomsClean Fixture.headline'))
+        self.assertNotIn('expectedSpec', audited)
+
+    def test_compiled_negative_fixture_keeps_its_guarded_spec_checks(self):
+        audited = prepare_import_audit('import Lean\n', 'tests/lean/StatementAudit.lean',
+                                       'tests.lean.StatementAudit', self.root / 'scripts/absent.tsv')
+        self.assertIn('Spec audit: negative-test fixture', audited)
+        self.assertNotIn('SELF-REFERENTIAL', audited)
 
     def test_moved_regression_imports_keep_their_transitive_source_audit(self):
         directory = self.root / 'tests/lean'

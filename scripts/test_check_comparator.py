@@ -87,7 +87,16 @@ else:
             'syntax "alias" ident : command\n'
             'def fixtureExternal : Bool → Nat | true => 1 | false => 0\n'
             'elab "#auditModuleAxioms" : command => logInfo "Axiom audit: fixture"\n'
-            'elab "#auditModuleSpecs" : command => logInfo "Spec audit: fixture"\n')
+            'elab "#auditModuleSpecs" : command => logInfo "Spec audit: fixture"\n'
+            # Names read by the audit of an already compiled module.
+            'namespace VeriTile.Meta\n'
+            'initialize headlineAttr : TagAttribute ← registerTagAttribute `kernel_headline "fixture"\n'
+            'initialize independentSpecAttr : TagAttribute ← registerTagAttribute `kernel_spec "fixture"\n'
+            'initialize standaloneSpecAttr : TagAttribute ← registerTagAttribute `standalone_spec "fixture"\n'
+            'initialize kernelDenotationAttr : TagAttribute ← registerTagAttribute `kernel_denotation "fixture"\n'
+            'def auditAxioms (name : Name) : CommandElabM Unit := logInfo m!"{name}: fixture axioms"\n'
+            'def projValueClosure (_ : Environment) (_ : Array Name) (seen : NameSet) : NameSet := seen\n'
+            'end VeriTile.Meta\n')
         (root / 'bench/tritonbench_g/fixture/Fixture.lean').write_text(source)
         shutil.copyfile(ROOT / 'lean-toolchain', root / 'lean-toolchain')
         (root / 'lakefile.toml').write_text(

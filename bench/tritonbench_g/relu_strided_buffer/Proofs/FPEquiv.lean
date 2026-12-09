@@ -1,5 +1,6 @@
-import bench.tritonbench_g.relu_strided_buffer.FPEquiv
-import bench.tritonbench_g.relu_strided_buffer.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.relu_strided_buffer.Proofs.RoundedConditional
+import bench.tritonbench_g.relu_strided_buffer.Proofs.RoundedOrderGap
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The public problem is still OPEN. See OPEN.md: the conditional proof
+and the actual order-dependence witness do not constitute an unconditional
+specification or a strong refutation. -/

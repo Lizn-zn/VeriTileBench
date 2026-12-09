@@ -1,6 +1,7 @@
 import bench.tritonbench_g.geglu_tanh_triton.Kernels
 import bench.tritonbench_g.geglu_tanh_triton.Proofs.RawKernel
 import VeriTile.Triton.Float.ProfiledMemory
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.GegluTanhTriton.RawNative
 open VeriTile.Triton FP.Structural FP.ProfiledMemory
@@ -20,13 +21,14 @@ All FP primitives, including FMA/tanh graph interpretation, are unchanged.
 No finite-word restriction or numerical transformation law is needed. -/
 theorem geglu_index_commuted_equiv (backward : Bool) (count : Nat) :
     original backward count ≡[assumptions] indexCommuted backward count := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · cases backward <;> rfl
-  intro α _ M D _ s _
-  let result := Tile.execution (FP.ProfiledRewrite.engine M) backward 128 count s
-  exact ⟨result.val,result.val,result.property,
-    (Rewrite.execution_eq (FP.ProfiledRewrite.engine M) backward 128 count s).symm.trans result.property,rfl⟩
+  inline_lets =>
+    apply VeriTile.Spec.FloatingPoint.ofNumerical
+    · rfl
+    · cases backward <;> rfl
+    intro α _ M D _ s _
+    let result := Tile.execution (FP.ProfiledRewrite.engine M) backward 128 count s
+    exact ⟨result.val,result.val,result.property,
+      (Rewrite.execution_eq (FP.ProfiledRewrite.engine M) backward 128 count s).symm.trans result.property,rfl⟩
 
 
 #print_fp_assumptions geglu_index_commuted_equiv

@@ -1,5 +1,8 @@
 import bench.tritonbench_g.attention_llama.Proofs.Mathematical_RealKernel
 import VeriTile.Triton.Memory.Locality
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-! A decoded view of the raw K/V input memory and its masked-load bridge.
 Only active byte lanes need a finite E5M2 interpretation. Other memory cells
@@ -67,11 +70,7 @@ private theorem decode_zero : (Float8E5Bits.ofInt 0).decodeRat = some 0 := by
   norm_num [Float8E5Bits.decodeRat, Float8E5Bits.ofInt, Float8E5Bits.exponent,
     Float8E5Bits.fraction, Float8E5Bits.sign]
 
-private theorem eval_decode (bytes : Op .int shape) (s : BlockState) :
-    @evalOp .real shape (.decodeFloat8E5 .real bytes) s =
-      (evalOp bytes s).bind (Float8E5Bits.decodeTile .real) := by
-  rw [evalOp.eq_def]
-  rfl
+private alias eval_decode := VeriTile.Bench.Lemmas.TritonDSL.evalOp_decodeFloat8E5
 
 /-- The source's masked byte load, decoded after the load, gives the same
 real tile as a masked real load from the decoded input view. Finite-byte and

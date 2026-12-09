@@ -69,12 +69,9 @@ private theorem fold_memory {α ι : Type} (l : List ι) (r : RegionName)
       funext r' o
       simp [hi]
 
-private theorem cast_add_literal (a b : Nat) :
-    (a : Int) + (OfNat.ofNat b : Int) = ((a + b : Nat) : Int) := by rfl
-private theorem cast_mul_literal (a b : Nat) :
-    (a : Int) * (OfNat.ofNat b : Int) = ((a * b : Nat) : Int) := by rfl
-private theorem cast_literal_mul (a b : Nat) :
-    (OfNat.ofNat a : Int) * (b : Int) = ((a * b : Nat) : Int) := by rfl
+private alias cast_add_literal := VeriTile.Bench.Lemmas.IntCast.natCast_add_ofNat
+private alias cast_mul_literal := VeriTile.Bench.Lemmas.IntCast.natCast_mul_ofNat
+private alias cast_literal_mul := VeriTile.Bench.Lemmas.IntCast.ofNat_mul_natCast
 
 theorem backward_memory {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters) (s : State α) :
     (backward M p s).val.mem=(written M p s).mem := by

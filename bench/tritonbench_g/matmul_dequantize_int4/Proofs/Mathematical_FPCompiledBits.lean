@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.Mathematical_FPCompiledComplete
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.Mathematical_FPHalfFMA
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.MatmulDequantizeInt4.FPCompiled
 open VeriTile.Triton FP.Structural FPTyped
 open Int4Matmul.FPSoftware (Word)
@@ -101,21 +102,22 @@ theorem correctness_memory {α : Type} [Inhabited α] (M : Algebra α) (D : DotA
     (p : Parameters) (initial : State α) :
     ∃ final, FP.Structural.exec (backend M D) (source p) initial = some final ∧
       final.mem = (written M D p initial).mem := by
-  let start := preludeExecution M D p initial
-  obtain ⟨mid, hm, hi⟩ := loopExecution M D p initial start.val 0 (by omega)
-    (preludeInvariant M D p initial)
-  let finish := epilogueExecution M D p initial mid hi
-  refine ⟨finish.val, ?_, epilogueMemory M D p initial mid hi⟩
-  change run (backend M D) (source p).surfaceBody initial = some finish.val
-  rw [source_decomposition, run_append, run_append, start.property]
-  have hsingle (s : State α) (hn : s.regs .nat [] "num_pid_k" = some (fun _ => steps p)) :
-      run (backend M D) [.forRangeDyn "k" (.constNat 0) (.ref .nat [] "num_pid_k") (.constNat 1) (body p)] s =
-        FP.Structural.range (backend M D) "k" 0 (steps p) 1 (body p) s := by
-    simp [run, step, evalOp_unfold, hn]
-  simp only [Option.bind_some]
-  rw [hsingle start.val (preludeInvariant M D p initial).numk, hm]
-  simp only [Option.bind_some]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution M D p initial
+    obtain ⟨mid, hm, hi⟩ := loopExecution M D p initial start.val 0 (by omega)
+      (preludeInvariant M D p initial)
+    let finish := epilogueExecution M D p initial mid hi
+    refine ⟨finish.val, ?_, epilogueMemory M D p initial mid hi⟩
+    change run (backend M D) (source p).surfaceBody initial = some finish.val
+    rw [source_decomposition, run_append, run_append, start.property]
+    have hsingle (s : State α) (hn : s.regs .nat [] "num_pid_k" = some (fun _ => steps p)) :
+        run (backend M D) [.forRangeDyn "k" (.constNat 0) (.ref .nat [] "num_pid_k") (.constNat 1) (body p)] s =
+          FP.Structural.range (backend M D) "k" 0 (steps p) 1 (body p) s := by
+      simp [run, step, evalOp_unfold, hn]
+    simp only [Option.bind_some]
+    rw [hsingle start.val (preludeInvariant M D p initial).numk, hm]
+    simp only [Option.bind_some]
+    exact finish.property
 
 theorem planned_memory_correctness (plan : FMAPlan) (rest : Algebra Word)
     (p : Parameters) (s : State Word) :

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.context_attn_llama.Proofs.Contract
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ContextAttnLlama.Checked
 open VeriTile.Triton
@@ -32,14 +36,7 @@ theorem bound3 (rows heads dims extent row head dim : Nat)
     VeriTile.Bench.Repairs.ContextAttnNopad.Checked.bounded (view3 rows heads dims)
     ⟨rfl,rfl,rfl⟩ extent space row head dim hr hh hd
 
-theorem unique3 (rows heads dims row row' head head' dim dim' : Nat)
-    (hr : row < rows) (hr' : row' < rows) (hh : head < heads) (hh' : head' < heads)
-    (hd : dim < dims) (hd' : dim' < dims)
-    (eq : row*(heads*dims)+head*dims+dim=row'*(heads*dims)+head'*dims+dim') :
-    row=row' ∧ head=head' ∧ dim=dim' :=
-  VeriTile.Bench.Repairs.ContextAttnNopad.Checked.injective (view3 rows heads dims)
-    ⟨rfl,rfl,rfl⟩ row row' head head' dim dim' hr hr' hh hh' hd hd'
-      (by simpa [view3,VeriTile.Bench.TritonBenchG.ContextAttnNopad.Host.Tensor3.offset] using eq)
+alias unique3 := VeriTile.Bench.Lemmas.IndexBounds.row_major3_injective
 
 theorem valid (c : Call) (d : Dimensions) (A : FlatAlloc) (s : BlockState)
     (start sequence prompt request pages : Nat → Int)

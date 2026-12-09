@@ -1,5 +1,6 @@
 import bench.tritonbench_g.flash_attn.Proofs.IOValues
 import bench.tritonbench_g.flash_attn.Proofs.GridValues
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FlashAttnScalarABIChecked.PublicIO
 open VeriTile Triton FP.Structural FlashAttn FlashAttn.ActualSource
@@ -13,23 +14,24 @@ variable (M : Algebra B) (dot : Dot B) (encode : A → B) (x : Layout) (scale : 
 theorem output_writes (port : Fin (outputs x).length) (i : TileIndex (outputs x)[port].shape) :
     Writes (parameters x) (programs (parameters x)) (outputs x)[port].buf
       ((memory A x).write port xs i) := by
-  fin_cases port
-  · let job : Program := (i.2.2.1.val/128,i.1.val*x.shape.heads+i.2.1.val)
-    let lane : TileIndex [128,x.shape.dim] :=
-      (⟨i.2.2.1.val%128,Nat.mod_lt _ (by decide)⟩,i.2.2.2.1,())
-    have hr : job.1*128+lane.1.val=i.2.2.1.val := by dsimp [job,lane];omega
-    have hd := flatten_decode x.shape.heads i.1.val i.2.1.val i.2.1.isLt
-    refine ⟨job,output_program_present x _ _ _ ⟨i.1.isLt,i.2.1.isLt,i.2.2.1.isLt⟩,
-      Or.inl ⟨rfl,lane,?_,?_⟩⟩
-    · simpa only [parameters,hr] using i.2.2.1.isLt
-    · simp [memory,outputs,parameters,job,hr,lane,hd.1,hd.2,FlashAttn.address]
-  · let job : Program := (i.2.2.1.val/128,i.1.val*x.shape.heads+i.2.1.val)
-    let lane : TileIndex [128] := (⟨i.2.2.1.val%128,Nat.mod_lt _ (by decide)⟩,())
-    have hr : job.1*128+lane.1.val=i.2.2.1.val := by dsimp [job,lane];omega
-    refine ⟨job,output_program_present x _ _ _ ⟨i.1.isLt,i.2.1.isLt,i.2.2.1.isLt⟩,
-      Or.inr ⟨rfl,lane,?_,?_⟩⟩
-    · simpa only [parameters,hr] using i.2.2.1.isLt
-    · simp [memory,outputs,parameters,job,hr,lane,FlashAttn.lAddress]
+  inline_lets =>
+    fin_cases port
+    · let job : Program := (i.2.2.1.val/128,i.1.val*x.shape.heads+i.2.1.val)
+      let lane : TileIndex [128,x.shape.dim] :=
+        (⟨i.2.2.1.val%128,Nat.mod_lt _ (by decide)⟩,i.2.2.2.1,())
+      have hr : job.1*128+lane.1.val=i.2.2.1.val := by dsimp [job,lane];omega
+      have hd := flatten_decode x.shape.heads i.1.val i.2.1.val i.2.1.isLt
+      refine ⟨job,output_program_present x _ _ _ ⟨i.1.isLt,i.2.1.isLt,i.2.2.1.isLt⟩,
+        Or.inl ⟨rfl,lane,?_,?_⟩⟩
+      · simpa only [parameters,hr] using i.2.2.1.isLt
+      · simp [memory,outputs,parameters,job,hr,lane,hd.1,hd.2,FlashAttn.address]
+    · let job : Program := (i.2.2.1.val/128,i.1.val*x.shape.heads+i.2.1.val)
+      let lane : TileIndex [128] := (⟨i.2.2.1.val%128,Nat.mod_lt _ (by decide)⟩,())
+      have hr : job.1*128+lane.1.val=i.2.2.1.val := by dsimp [job,lane];omega
+      refine ⟨job,output_program_present x _ _ _ ⟨i.1.isLt,i.2.1.isLt,i.2.2.1.isLt⟩,
+        Or.inr ⟨rfl,lane,?_,?_⟩⟩
+      · simpa only [parameters,hr] using i.2.2.1.isLt
+      · simp [memory,outputs,parameters,job,hr,lane,FlashAttn.lAddress]
 
 theorem writes_window (r : RegionName) (off : Nat)
     (h : Writes (parameters x) (programs (parameters x)) r off) :

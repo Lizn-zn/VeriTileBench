@@ -17,7 +17,8 @@ def original : ComputeKernel :=
     r = tl.arange($(16))
     j = tl.arange($(2048))
     x = tl.load($(x_ptr) + r[:, None] * $(2048) + j[None, :], dtype=tl.bfloat16)
-    y = silu(x)
+    xf = x.to(tl.float32)
+    y = xf * tl.sigmoid(xf)
     tl.store($(out_ptr) + r[:, None] * $(2048) + j[None, :], y.to(tl.bfloat16))
   }
 
@@ -28,8 +29,9 @@ def candidate : ComputeKernel :=
     r = tl.arange($(16))
     j = tl.arange($(2048))
     x = tl.load($(x_ptr) + r[:, None] * $(2048) + j[None, :], dtype=tl.bfloat16)
-    sigmoid = tl.sigmoid(x)
-    y = x * sigmoid
+    xf = x.to(tl.float32)
+    sigmoid = tl.sigmoid(xf)
+    y = xf * sigmoid
     tl.store($(out_ptr) + r[:, None] * $(2048) + j[None, :], y.to(tl.bfloat16))
   }
 

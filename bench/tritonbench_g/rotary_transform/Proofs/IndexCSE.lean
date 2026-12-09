@@ -143,16 +143,7 @@ theorem interleaved_safe (M : Algebra α) (s : Shape) (bounds : RegionName → N
   conv_lhs => rw [← List.take_append_drop 2 (TypedExecution.interleavedBody s)]
   simp only [Safety.traceSafeList_append,interleaved_prefix_run M s u rk,interleaved_prefix_safe]
 
-theorem old_tail_code (s : Shape) : (TypedExecution.continuation s).drop (TypedExecution.indicesCount s) =
-    [.ifThenElse (.boolNot (.constBool s.interleaved))
-      (TypedExecution.splitBody s) (TypedExecution.interleavedBody s)] := by
-        cases ht : s.offsetTensor <;>
-          simp only [candidate,continuation,interleaved,split,TypedExecution.continuation,
-      TypedExecution.interleavedBody,TypedExecution.splitBody,TypedExecution.kernel,
-      KernelSource.source,KernelSource.source64_64,KernelSource.shared,KernelSource.shared64_64,
-      TypedExecution.indicesCount,TypedExecution.guard,TypedExecution.guardOf,
-      ht,Bool.false_eq_true,if_false,if_true]
-        all_goals rfl
+alias old_tail_code := VeriTile.Bench.Repairs.RotaryTransformTileChecked.TypedExecution.continuation_tail_code
 
 theorem new_tail_code (s : Shape) : (continuation s).drop (TypedExecution.indicesCount s) =
     [.ifThenElse (.boolNot (.constBool s.interleaved)) (split s) (interleaved s)] := by

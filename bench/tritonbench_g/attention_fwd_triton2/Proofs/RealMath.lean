@@ -1,5 +1,9 @@
 import VeriTile.Triton.Math.Attention
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.Repairs.AttentionFwdTriton2.Whole001.RealMath
 open VeriTile.Triton
 noncomputable section
@@ -81,16 +85,7 @@ theorem blocked_eq_expected (N : Nat) (q k v : Nat → Nat → ℝ) (qs ks : Nat
   rw [online_closed_form,flatten_blocks]
   simp [expected,inputs,List.map_map,Function.comp_def]
 
-theorem pad_head (f : Nat → ℝ) :
-    (Finset.range 128).sum (fun d => if d<96 then f d else 0)=(Finset.range 96).sum f := by
-  have hr : 128=96+32 := rfl
-  rw [hr,Finset.sum_range_add]
-  have hfirst : (∑ d∈Finset.range 96, if d<96 then f d else 0)=∑ d∈Finset.range 96, f d := by
-    apply Finset.sum_congr rfl
-    intro d hd
-    simp [Finset.mem_range.mp hd]
-  have hlast : (∑ d∈Finset.range 32, if 96+d<96 then f (96+d) else 0)=0 := by simp
-  simpa [hfirst,hlast]
+alias pad_head := VeriTile.Bench.Lemmas.Numerics.sum_range128_pad96
 
 #specNonCircular expected avoiding [online,osBlockStep]
 #axiomsClean blocked_eq_expected

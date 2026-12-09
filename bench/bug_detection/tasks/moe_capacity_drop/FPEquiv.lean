@@ -1,49 +1,32 @@
-import bench.bug_detection.tasks.moe_capacity_drop.Contract
+import bench.bug_detection.RoundedKernelPair
+import bench.bug_detection.tasks.moe_capacity_drop.IO
 
 namespace VeriTile.Bench.BugDetection.moe_capacity_drop
-open VeriTile Triton
-noncomputable section
-set_option maxRecDepth 10000
-set_option maxHeartbeats 2000000
-open FP.Structural
+open VeriTile Triton FP.Structural
 open scoped VeriTile.Spec
+noncomputable section
 
-abbrev Rules := Spec.Assumptions FP.GuardedFragment
-
-/-- Primitive numerical models are explicit. No whole-program callback runs. -/
-def original {α : Type} (M : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) :
-    ProgramIO.GuardedProgram (IO.FP.io α) (fun vals => IO.FP.admissible vals ∧ Allowed vals) D where
-  jobs := [{ kernel := Kernels.original, backend := M, pids := fun _ => 0 }]
+/-- Both launches use the task's public IO and input contract, read in the
+rounded-real model: values are extended reals and every primitive is its exact
+real function followed by one rounding. -/
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext) IO.FP.admissible where
+  launches := fun _ => [.single Kernels.original]
   outputPrecision := [.bf16]
 
-def candidate {α : Type} (M : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) :
-    ProgramIO.GuardedProgram (IO.FP.io α) (fun vals => IO.FP.admissible vals ∧ Allowed vals) D where
-  jobs := [{ kernel := Kernels.candidate, backend := M, pids := fun _ => 0 }]
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext) IO.FP.admissible where
+  launches := fun _ => [.single Kernels.candidate]
   outputPrecision := [.bf16]
 
-/-- Unsolved equivalence under the displayed input/rule domains.
-Choose primitive models bound to the stated backends before solving this goal. -/
-def equivalenceProblem {α : Type} [Inhabited α] (M N : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) (R : Rules) : Prop :=
-  original M Allowed D ≡[R] candidate N Allowed D
+/-- The eleven scalar fp32 rules and fused multiply-add contraction. -/
+abbrev Rules := RoundedKernelPair.Rules
 
-def inequivalenceProblem {α : Type} [Inhabited α] (M N : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) (R : Rules) : Prop :=
-  ¬ equivalenceProblem M N Allowed D R
+/-- Named goal used by the task catalog. By `RoundedKernelPair.equiv_iff` it
+says: under every rounding that admits the rule table, on every admissible
+input within the standard bound, both kernels run safely and store the same
+outputs. -/
+def equivalenceProblem (R : Rules) : Prop := original ≡[R] candidate
 
-/-- An exact output/interface mismatch is separate from refuting ≡[R]. -/
-def counterexampleProblem {α : Type} [Inhabited α] (M N : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) : Prop :=
-  ∃ vals, IO.FP.admissible vals ∧ Allowed vals ∧ ∃ bounds initial left right,
-    (IO.FP.io α).InBounds bounds vals ∧
-    (IO.FP.io α).InputCells vals initial ∧
-    ScheduleSafe bounds [{ kernel := Kernels.original, backend := M, pids := fun _ => 0 }] initial ∧
-    ScheduleSafe bounds [{ kernel := Kernels.candidate, backend := N, pids := fun _ => 0 }] initial ∧
-    runSchedule [{ kernel := Kernels.original, backend := M, pids := fun _ => 0 }] initial = some left ∧
-    runSchedule [{ kernel := Kernels.candidate, backend := N, pids := fun _ => 0 }] initial = some right ∧
-    ∃ offset < 16*2048, left.mem "out" offset ≠ right.mem "out" offset
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem R
 
 end
 end VeriTile.Bench.BugDetection.moe_capacity_drop

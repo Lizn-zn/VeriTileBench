@@ -1,4 +1,5 @@
 import bench.tritonbench_g.bgmv_shrink_kernel.Proofs.IOTrace
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BgmvShrinkKernelPhysical.IOImplements
 open VeriTile.Triton FP.Structural FPValues
@@ -44,29 +45,30 @@ theorem implements (f : (kernelIO).Inputs → (kernelIO).Outputs)
       ofFloat h.outputType (observe (FPValues.target M P h orders (IOValues.data h indices scale vals) b n)) =
         f vals 0 (b,n,PUnit.unit)) :
     (kernelIO).ImplementsOnCells (IO.domain h indices) f := by
-  intro vals domain base binding initial output
-  let run := CanonicalTrace.run M P h orders (IOValues.data h indices scale vals)
-  let finalValues := results M P h indices scale orders observe run
-  refine ⟨IOGeometry.schedule_complete M P h indices scale orders observe vals,
-    IOPrograms.programs M P h indices scale orders observe vals domain base binding,
-    IOLocality.locality M P h indices scale orders observe vals domain base binding,
-    IOLocality.coverage M P h indices scale orders observe vals domain base binding,
-    finalValues,realizes_run M P h indices scale orders observe vals domain base binding initial output run,?_,
-    (kernelIO).toMemoryIO.patchOutputs_frame vals finalValues base⟩
-  intro o j _
-  have ho : o=0 := Fin.eq_zero o
-  subst o
-  obtain ⟨b,n,u⟩ := j
-  cases u
-  have cell := (kernelIO).toMemoryIO.patchOutputs_read vals
-    (IOGeometry.output_unique M P h indices scale orders observe vals) finalValues base
-      ⟨0,(b,n,PUnit.unit)⟩ trivial
-  change ((kernelIO).patchOutputs vals finalValues base).mem "Y" (outputOffset h b.val n.val) =
-    Cell.mk h.outputType.toTileDType (ofFloat h.outputType
-      (FPValues.target M P h orders (IOValues.data h indices scale vals) b n)) at cell
-  change mapCell observe (((kernelIO).patchOutputs vals finalValues base).mem "Y" (outputOffset h b.val n.val)) =
-    Cell.mk h.outputType.toTileDType (f vals 0 (b,n,PUnit.unit))
-  rw [cell,map_float,formula]
+  inline_lets =>
+    intro vals domain base binding initial output
+    let run := CanonicalTrace.run M P h orders (IOValues.data h indices scale vals)
+    let finalValues := results M P h indices scale orders observe run
+    refine ⟨IOGeometry.schedule_complete M P h indices scale orders observe vals,
+      IOPrograms.programs M P h indices scale orders observe vals domain base binding,
+      IOLocality.locality M P h indices scale orders observe vals domain base binding,
+      IOLocality.coverage M P h indices scale orders observe vals domain base binding,
+      finalValues,realizes_run M P h indices scale orders observe vals domain base binding initial output run,?_,
+      (kernelIO).toMemoryIO.patchOutputs_frame vals finalValues base⟩
+    intro o j _
+    have ho : o=0 := Fin.eq_zero o
+    subst o
+    obtain ⟨b,n,u⟩ := j
+    cases u
+    have cell := (kernelIO).toMemoryIO.patchOutputs_read vals
+      (IOGeometry.output_unique M P h indices scale orders observe vals) finalValues base
+        ⟨0,(b,n,PUnit.unit)⟩ trivial
+    change ((kernelIO).patchOutputs vals finalValues base).mem "Y" (outputOffset h b.val n.val) =
+      Cell.mk h.outputType.toTileDType (ofFloat h.outputType
+        (FPValues.target M P h orders (IOValues.data h indices scale vals) b n)) at cell
+    change mapCell observe (((kernelIO).patchOutputs vals finalValues base).mem "Y" (outputOffset h b.val n.val)) =
+      Cell.mk h.outputType.toTileDType (f vals 0 (b,n,PUnit.unit))
+    rw [cell,map_float,formula]
 
 #axiomsClean realizes_run
 #axiomsClean implements

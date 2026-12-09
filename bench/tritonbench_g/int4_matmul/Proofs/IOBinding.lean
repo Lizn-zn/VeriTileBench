@@ -68,7 +68,7 @@ theorem initial_zero (x : Raw.Arguments) (t : Tile) (o : Ops α) (rest : Algebra
     (initial : (IO.programIO x t o rest lanes).RawOutputs)
     (output : (IO.programIO x t o rest lanes).OutputCells v initial base)
     (j : TileIndex [x.shape.m,x.shape.n]) : initial ⟨0,j⟩=.value o.zero := by
-  have cap := rowMajor_bound x.shape.m x.shape.n j.1.val j.2.1.val j.1.isLt j.2.1.isLt
+  have cap := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := x.shape.m) (m := x.shape.n) (a := j.1.val) (b := j.2.1.val) j.1.isLt j.2.1.isLt
   have h := bound 4 (⟨j.1.val*x.shape.n+j.2.1.val,cap⟩,()) (by trivial)
   have out := output ⟨0,j⟩ (by trivial)
   change base.mem "out" (j.1.val*x.shape.n+j.2.1.val)=Cell.mk .real

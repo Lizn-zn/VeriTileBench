@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_leakyrelu_fp8.Proofs.SourceSafety
 import bench.tritonbench_g.matmul_leakyrelu_fp8.IO
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.SourceSafety
 open VeriTile.Triton FP.Structural
@@ -57,62 +58,63 @@ already proved Context/HasAcc successors. Both activation branches are kept. -/
 theorem kernel_safe (M : Algebra α) (D : DotAcc α) (p : Problem) (b : Buffers)
     (bounds : RegionName → Nat) (W : Windows p b bounds) (s : State α)
     (ht : s.pids 0<p.tiles) : TraceSafe (backend M D) bounds (source p b) s := by
-  have hm : 0<p.M := by
-    by_contra h
-    have eq : p.M=0 := by omega
-    simp [Problem.tiles,Problem.rows,eq,
-      VeriTile.Bench.TritonBenchG.MatmulPersistentTriton.RealMath.blocks] at ht
-  have hn : 0<p.N := by
-    by_contra h
-    have eq : p.N=0 := by omega
-    simp [Problem.tiles,Problem.columns,eq,
-      VeriTile.Bench.TritonBenchG.MatmulPersistentTriton.RealMath.blocks] at ht
-  let start := preludeExecution M D p b s
-  have ctx := preludeContext M D p b s
-  let P := fun (_ : Nat) t => Context p s t ∧ ∃ acc, HasAcc acc t
-  have one : ∀ k, k<trips p → ∀ t, P k t → ∃ u,
-      run (backend M D) (body p b) (t.setReg "k" .int [] (fun _ => (k : Int)))=some u ∧ P (k+1) u := by
-    intro k _ t ⟨hc,acc,ha⟩
-    let next := bodyExecution M D p b s t k acc hc ha
-    have h := bodyContext M D p b s t k acc hc ha
-    exact ⟨next.val,next.property,h.1,_,h.2⟩
-  have safe : ∀ k, k<trips p → ∀ t, P k t →
-      Safety.traceSafeList (backend M D) bounds (body p b)
-        (t.setReg "k" .int [] (fun _ => (k : Int))) := by
-    intro k _ t ⟨hc,acc,ha⟩
-    apply body_safe M D p b s t k acc hc ha bounds
-    · intro i hi
-      rw [aOffset_eq p b s k i ht]
-      have hk : k*64+i.2.1.val<p.K := by omega
-      simp only [clamp,if_pos hk]
-      exact W.inputA _ (Nat.mod_lt _ hm) _ hk
-    · intro i hi
-      rw [bOffset_eq p b s k i ht]
-      have hk : k*64+i.1.val<p.K := by omega
-      simp only [clamp,if_pos hk]
-      exact W.inputB _ hk _ (Nat.mod_lt _ hn)
-  have hs := range_safe (backend M D) bounds "k" (body p b) (trips p) P one safe
-    start.val 0 (by omega) ⟨ctx.1,_,ctx.2⟩
-  obtain ⟨u,hu,hc,ha⟩ := loopExecution M D p b s start.val ctx.1 ctx.2
-  have kt : start.val.regs .int [] "k_tiles"=some (fun _ => (trips p : Int)) := ctx.1.kt
-  have ran : run (backend M D)
-      [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val=some u := by
-    simpa [run,step,evalOp_unfold,kt] using hu
-  have loopSafe : Safety.traceSafeList (backend M D) bounds
-      [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val := by
-    apply Safety.traceSafeList_cons_intro
-    · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,kt] using hs
-    · intro t _;exact Safety.traceSafeList_nil _ _ _
-  unfold TraceSafe
-  rw [source_decomposition]
-  apply append_safe _ _ _ _ _ _
-    (append_safe _ _ _ _ _ _ (prelude_safe M D p b bounds s) start.property loopSafe)
-    (by rw [run_append,start.property];exact ran)
-  apply epilogue_safe M D p b s u _ hc ha bounds
-  intro i hi
-  rw [cOffset_eq p b s i ht hi]
-  have hh := (active_eq p s i ht).mp hi
-  exact W.output _ hh.1 _ hh.2
+  inline_lets =>
+    have hm : 0<p.M := by
+      by_contra h
+      have eq : p.M=0 := by omega
+      simp [Problem.tiles,Problem.rows,eq,
+        VeriTile.Bench.TritonBenchG.MatmulPersistentTriton.RealMath.blocks] at ht
+    have hn : 0<p.N := by
+      by_contra h
+      have eq : p.N=0 := by omega
+      simp [Problem.tiles,Problem.columns,eq,
+        VeriTile.Bench.TritonBenchG.MatmulPersistentTriton.RealMath.blocks] at ht
+    let start := preludeExecution M D p b s
+    have ctx := preludeContext M D p b s
+    let P := fun (_ : Nat) t => Context p s t ∧ ∃ acc, HasAcc acc t
+    have one : ∀ k, k<trips p → ∀ t, P k t → ∃ u,
+        run (backend M D) (body p b) (t.setReg "k" .int [] (fun _ => (k : Int)))=some u ∧ P (k+1) u := by
+      intro k _ t ⟨hc,acc,ha⟩
+      let next := bodyExecution M D p b s t k acc hc ha
+      have h := bodyContext M D p b s t k acc hc ha
+      exact ⟨next.val,next.property,h.1,_,h.2⟩
+    have safe : ∀ k, k<trips p → ∀ t, P k t →
+        Safety.traceSafeList (backend M D) bounds (body p b)
+          (t.setReg "k" .int [] (fun _ => (k : Int))) := by
+      intro k _ t ⟨hc,acc,ha⟩
+      apply body_safe M D p b s t k acc hc ha bounds
+      · intro i hi
+        rw [aOffset_eq p b s k i ht]
+        have hk : k*64+i.2.1.val<p.K := by omega
+        simp only [clamp,if_pos hk]
+        exact W.inputA _ (Nat.mod_lt _ hm) _ hk
+      · intro i hi
+        rw [bOffset_eq p b s k i ht]
+        have hk : k*64+i.1.val<p.K := by omega
+        simp only [clamp,if_pos hk]
+        exact W.inputB _ hk _ (Nat.mod_lt _ hn)
+    have hs := range_safe (backend M D) bounds "k" (body p b) (trips p) P one safe
+      start.val 0 (by omega) ⟨ctx.1,_,ctx.2⟩
+    obtain ⟨u,hu,hc,ha⟩ := loopExecution M D p b s start.val ctx.1 ctx.2
+    have kt : start.val.regs .int [] "k_tiles"=some (fun _ => (trips p : Int)) := ctx.1.kt
+    have ran : run (backend M D)
+        [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val=some u := by
+      simpa [run,step,evalOp_unfold,kt] using hu
+    have loopSafe : Safety.traceSafeList (backend M D) bounds
+        [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val := by
+      apply Safety.traceSafeList_cons_intro
+      · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,kt] using hs
+      · intro t _;exact Safety.traceSafeList_nil _ _ _
+    unfold TraceSafe
+    rw [source_decomposition]
+    apply append_safe _ _ _ _ _ _
+      (append_safe _ _ _ _ _ _ (prelude_safe M D p b bounds s) start.property loopSafe)
+      (by rw [run_append,start.property];exact ran)
+    apply epilogue_safe M D p b s u _ hc ha bounds
+    intro i hi
+    rw [cOffset_eq p b s i ht hi]
+    have hh := (active_eq p s i ht).mp hi
+    exact W.output _ hh.1 _ hh.2
 
 #axiomsClean kernel_safe
 end

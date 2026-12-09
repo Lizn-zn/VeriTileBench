@@ -72,6 +72,6 @@ structure CompilerBinding (_p : Parameters) (_storage : TensorStorage _p)
 #specNonCircular LocalRouting avoiding [Native.Graph.eval,VeriTile.Triton.FP.Structural.exec]
 #specNonCircular CompilerBinding avoiding [Native.Graph.eval,invoke,runPrograms,VeriTile.Triton.FP.Structural.exec]
 
-theorem saved_resource_fit : (131076:Nat)≤163840 := by decide
+alias saved_resource_fit := VeriTile.Bench.Lemmas.Numerics.shared_memory_fit_131076
 #specNonCircular SavedCompilerBinding avoiding [invoke,runPrograms,VeriTile.Triton.FP.Structural.exec]
 end VeriTile.Bench.Repairs.AttnFwdCausal.Whole

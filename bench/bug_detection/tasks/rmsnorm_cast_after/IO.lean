@@ -1,7 +1,7 @@
 import bench.bug_detection.tasks.rmsnorm_cast_after.Kernels
 import VeriTile.Triton.Memory.LogicalScheduledKernelIO
 import VeriTile.Triton.Float.Erasure
-import VeriTile.Triton.Float.GuardedProgramIO
+import VeriTile.Triton.Float.ProgramIO
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 

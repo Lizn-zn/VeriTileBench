@@ -4,12 +4,17 @@ defaultTargets = ["TritonBenchGFinal"]
 [[require]]
 name = "veritile"
 git = "https://github.com/VeriInfra-Lab/VeriTile.git"
-rev = "7577e5edd6892a3ec424ad165eed994f74d50109"
+rev = "2aa5cfa27f69911f5d2b3120333fa01f8d00902a"
 subDir = "library"
+
+[[lean_lib]]
+name = "BenchmarkProofSupport"
+globs = ["bench.support.FP.+"]
 
 [[lean_lib]]
 name = "BugDetection"
 globs = ["bench.bug_detection.+"]
+weakLeanArgs = ["--tstack=65536"]
 
 [[lean_lib]]
 name = "PretrainKernels"

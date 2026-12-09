@@ -8,12 +8,9 @@ set_option maxHeartbeats 40000000
 set_option maxRecDepth 64000
 set_option linter.unusedSimpArgs false
 
-private theorem cast_add_literal (a b : Nat) :
-    (a : Int) + (OfNat.ofNat b : Int) = ((a + b : Nat) : Int) := by rfl
-private theorem cast_mul_literal (a b : Nat) :
-    (a : Int) * (OfNat.ofNat b : Int) = ((a * b : Nat) : Int) := by rfl
-private theorem cast_literal_mul (a b : Nat) :
-    (OfNat.ofNat a : Int) * (b : Int) = ((a * b : Nat) : Int) := by rfl
+private alias cast_add_literal := VeriTile.Bench.Lemmas.IntCast.natCast_add_ofNat
+private alias cast_mul_literal := VeriTile.Bench.Lemmas.IntCast.natCast_mul_ofNat
+private alias cast_literal_mul := VeriTile.Bench.Lemmas.IntCast.ofNat_mul_natCast
 
 private theorem fold_regs {α ι : Type} (xs : List ι)
     (active : ι → Prop) [DecidablePred active] (r : RegionName)

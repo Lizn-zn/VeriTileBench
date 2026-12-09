@@ -1,40 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.Welford.IO
-import bench.examples.Welford.Contract
-import bench.examples.Welford.Proofs.FP
-import VeriTile.Triton.Float.CountConversionLaws
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
+import bench.examples.Welford.Kernels
 
-/- Original online versus two-pass Welford, using strictly certified scalar
-and bounded count rules together with admitted scalar relaxations.
-The count bound is the integer conversion theorem's domain. Empty Welford
-rows divide by zero and are outside this FP contract. -/
-namespace VeriTile.Bench.Examples.WelfordFPEquiv
-open VeriTile Triton FP.Structural FP.CountConversion
-open _root_.VeriTile.Triton.FP.Equational (ReductionPlan)
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.Welford.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Examples.Welford.Kernels
 open scoped VeriTile.Spec
+noncomputable section
 
-def online (x mean variance : RegionName) (N stride : Nat) (empty : ReductionPlan 0) :
-    FP.Kernel₁ₓ₂ where
-  io := onlineIO x mean variance N stride
-  profile := FP.fp32
-  domain := requirements x N stride empty
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (N stride : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [N], "x"⟩]
+  outputs := [⟨.bf16, [1], "mean"⟩, ⟨.bf16, [1], "variance"⟩]
+  scratch := []
+  buffers := ["x", "mean", "variance"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def twopass (x mean variance : RegionName) (N stride : Nat) (empty : ReductionPlan 0) :
-    FP.Kernel₁ₓ₂ :=
-  { online x mean variance N stride empty with io := twopassIO x mean variance N stride }
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (N stride : Nat) (_vals : (io α N stride).Inputs) : Prop :=
+  0 < N
+end IO.FP
 
-specification welford_equiv (N stride : Nat) (hN : 0 < N) (hBound : N ≤ limit)
-    (empty : ReductionPlan 0) (R : Rules) :
-    online "x" "mean" "variance" N stride empty ≡[R]
-      twopass "x" "mean" "variance" N stride empty := by
-  apply Spec.FloatingPoint.ofNumerical
-    (lhs := online "x" "mean" "variance" N stride empty)
-    (rhs := twopass "x" "mean" "variance" N stride empty)
-    (structural := fun _ _ => False) rfl rfl
-  exact WelfordFPContract.equivalent N stride hN hBound empty R
+section
+variable (N stride : Nat)
 
-#print_fp_assumptions welford_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
-end VeriTile.Bench.Examples.WelfordFPEquiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext N stride) (IO.FP.admissible N stride) where
+  launches := fun _ => [.single (twopassWelfordKernel "x" "mean" "variance" N stride)]
+  outputPrecision := [.bf16, .bf16]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext N stride) (IO.FP.admissible N stride) where
+  launches := fun _ => [.single (onlineWelfordKernel "x" "mean" "variance" N stride)]
+  outputPrecision := [.bf16, .bf16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original N stride ≡[R] candidate N stride
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem N stride R
+end
+
+end
+end VeriTile.Bench.Examples.Welford.RoundedFP

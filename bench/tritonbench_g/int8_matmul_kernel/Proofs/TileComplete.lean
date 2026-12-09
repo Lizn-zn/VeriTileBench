@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int8_matmul_kernel.Proofs.TileInvariant
 import bench.tritonbench_g.int8_matmul_kernel.Proofs.TileConfig
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.Int8MatmulKernelModularChecked.TileModel
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.Int8MatmulKernel.Whole001 (Byte)
@@ -46,13 +47,14 @@ theorem outerStep (cast : Word32 → Byte) (M : Algebra Word32) (p : Parameters)
     (h : OuterInvariant cast p initial f current) :
     ∃ final, run (backend cast M) (outerBody p) (current.setReg "i" .nat [] (fun _ => f)) = some final ∧
       OuterInvariant cast p initial (f+1) final := by
-  let start := outerPreludeExecution cast M p initial current f h
-  obtain ⟨final, he, hf⟩ := innerLoop cast M p initial start.val f 0 hf (by omega) defined
-    (outerPreludeInvariant cast M p initial current f h)
-  refine ⟨final, ?_, innerFinishesOuter cast p initial final f hf⟩
-  rw [outer_decomposition, run_append, start.property]
-  simpa [run, step, evalOp_unfold, stepsExpr, Parameters.steps, numeric, bop,
-    Broadcast.leftIndex, Broadcast.rightIndex, integralFloorDiv] using he
+  inline_lets =>
+    let start := outerPreludeExecution cast M p initial current f h
+    obtain ⟨final, he, hf⟩ := innerLoop cast M p initial start.val f 0 hf (by omega) defined
+      (outerPreludeInvariant cast M p initial current f h)
+    refine ⟨final, ?_, innerFinishesOuter cast p initial final f hf⟩
+    rw [outer_decomposition, run_append, start.property]
+    simpa [run, step, evalOp_unfold, stepsExpr, Parameters.steps, numeric, bop,
+      Broadcast.leftIndex, Broadcast.rightIndex, integralFloorDiv] using he
 
 theorem outerLoop (cast : Word32 → Byte) (M : Algebra Word32) (p : Parameters)
     (initial current : State Word32) (f : Nat) (hf : f ≤ 4) (defined : InputDefined p initial)
@@ -113,23 +115,24 @@ theorem correctness (cast : Word32 → Byte) (M : Algebra Word32) (p : Parameter
     (hw : ∀ i j, active p initial i → active p initial j →
       outputOffset p initial i = outputOffset p initial j → i = j) :
     ∃ final, FP.Structural.exec (backend cast M) (source p) initial = some final ∧ Post cast p initial final := by
-  let start := preludeExecution cast M p initial
-  obtain ⟨mid, hm, hi⟩ := outerLoop cast M p initial start.val 0 (by omega) defined (preludeInvariant cast M p initial)
-  let finish := epilogueExecution cast M p initial mid hi
-  refine ⟨finish.val, ?_, ?_, ?_⟩
-  · change run (backend cast M) (source p).surfaceBody initial = some finish.val
-    rw [source_decomposition]
-    rw [run_append, run_append, start.property]
-    have hs (s : State Word32) : run (backend cast M) [.forLoop "i" 4 (outerBody p)] s =
-        FP.Structural.range (backend cast M) "i" 0 4 1 (outerBody p) s := by simp [run, step, evalOp_unfold,loop_eq_range_one]
-    simp only [Option.bind_some, hs, hm]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    exact masked_readback_active _ _ _ _ _ i hi hw
-  · intro r o hframe
-    rw [epilogueMemory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
+  inline_lets =>
+    let start := preludeExecution cast M p initial
+    obtain ⟨mid, hm, hi⟩ := outerLoop cast M p initial start.val 0 (by omega) defined (preludeInvariant cast M p initial)
+    let finish := epilogueExecution cast M p initial mid hi
+    refine ⟨finish.val, ?_, ?_, ?_⟩
+    · change run (backend cast M) (source p).surfaceBody initial = some finish.val
+      rw [source_decomposition]
+      rw [run_append, run_append, start.property]
+      have hs (s : State Word32) : run (backend cast M) [.forLoop "i" 4 (outerBody p)] s =
+          FP.Structural.range (backend cast M) "i" 0 4 1 (outerBody p) s := by simp [run, step, evalOp_unfold,loop_eq_range_one]
+      simp only [Option.bind_some, hs, hm]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      exact masked_readback_active _ _ _ _ _ i hi hw
+    · intro r o hframe
+      rw [epilogueMemory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (hframe.imp id (fun h i _ => h i)) _
 
 #axiomsClean innerLoop
 #axiomsClean innerFinishesOuter

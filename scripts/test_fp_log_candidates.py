@@ -15,7 +15,7 @@ class LogCandidateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         result = subprocess.run(['lake', 'build', 'VeriTile.Triton.Float.LogExp',
-                                 'bench.examples.LogExp.FPEquiv'], cwd=ROOT,
+                                 'bench.examples.LogExp.Proofs.LegacyFPEquiv'], cwd=ROOT,
                                 text=True, capture_output=True, timeout=300)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)

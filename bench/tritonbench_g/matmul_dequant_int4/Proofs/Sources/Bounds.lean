@@ -1,4 +1,9 @@
 import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Kernels
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.Repairs.MatmulDequantInt4
 set_option maxHeartbeats 4000000
 
@@ -14,15 +19,12 @@ theorem ceil_positive (a b : Nat) (ha : 0<a) (hb : 0<b) : 0<ceil a b := by
   have he : ceil a b=0 := by omega
   rw [he,Nat.zero_mul] at h
   omega
-theorem div_coordinate (a b c : Nat) (hb : 0<b) (hc : c<b) : (a*b+c)/b=a := by
-  apply Nat.div_eq_of_lt_le <;> nlinarith
+alias div_coordinate := VeriTile.Bench.Lemmas.IndexBounds.mul_add_div_eq
 theorem ceil_of_dvd (a b : Nat) (hb : 0<b) (h : b∣a) : ceil a b=a/b := by
   obtain ⟨q,rfl⟩ := h
   unfold ceil
   have hh : b*q+b-1=q*b+(b-1) := by rw [Nat.mul_comm b q];omega
   rw [hh,div_coordinate q b (b-1) hb (by omega),Nat.mul_div_cancel_left q hb]
-theorem rowMajor_bound (rows columns r c : Nat) (hr : r<rows) (hc : c<columns) :
-    r*columns+c<rows*columns := by nlinarith
 theorem address_injective (columns : Nat) (a b : Work)
     (ha : a.col<columns) (hb : b.col<columns)
     (h : a.row*columns+a.col=b.row*columns+b.col) : a=b := by
@@ -41,8 +43,8 @@ theorem active_addresses (s : Shape) (hs : s.Valid) (r c k : Nat)
   have hk8 : k/8<s.k/8 := (Nat.div_lt_iff_lt_mul (by decide : 0<8)).mpr (by simpa [Nat.div_mul_cancel hs.k8] using hk)
   have hkg : k/s.group<s.k/s.group := (Nat.div_lt_iff_lt_mul hs.gpos).mpr (by simpa [Nat.div_mul_cancel hs.groups] using hk)
   have hn8 : c/8<s.n/8 := (Nat.div_lt_iff_lt_mul (by decide : 0<8)).mpr (by simpa [Nat.div_mul_cancel hs.n8] using hc)
-  exact ⟨rowMajor_bound _ _ _ _ hr hk,rowMajor_bound _ _ _ _ hk8 hc,
-    rowMajor_bound _ _ _ _ hkg hc,rowMajor_bound _ _ _ _ hkg hn8,rowMajor_bound _ _ _ _ hr hc⟩
+  exact ⟨VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk8 hc,
+    VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hkg hc,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hkg hn8,VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hc⟩
 
 /-- These are the original unmasked fused kernel's stated K/N/group conditions.
 They apply to its raw ABI; the s1 host never calls this kernel. -/
@@ -59,7 +61,7 @@ theorem fused_k_bound (s : Shape) (t : Tile) (ng : Bool) (h : FusedDomain s t ng
     block*t.bk+lane<s.k := by
   have hK : blocksK s t=s.k/t.bk := ceil_of_dvd _ _ h.tile.bkpos h.fullK
   have he : s.k/t.bk*t.bk=s.k := Nat.div_mul_cancel h.fullK
-  have bound := rowMajor_bound (s.k/t.bk) t.bk block lane (hK ▸ hb) hl
+  have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := (s.k/t.bk)) (m := t.bk) (a := block) (b := lane) (hK ▸ hb) hl
   simpa [he] using bound
 
 theorem grouped_k_identity (group bk block lane : Nat) (hg : 0<group) (hb : 0<bk)
@@ -144,10 +146,7 @@ theorem formed_addresses (s : Shape) (d : IndexDomain s) (r c k : Nat)
   · omega
   constructor <;> omega
 
-theorem signed32_exact (n : Nat) (h : n<2^31) : (BitVec.ofNat 32 n).toInt=(n:Int) := by
-  rw [BitVec.toInt_eq_toNat_of_lt]
-  · simp;omega
-  · simp [Nat.mod_eq_of_lt (show n<2^32 by omega)];omega
+alias signed32_exact := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 theorem byte_offset_bound (n width byte : Nat) (h : n<2^31) (hw : width≤4) (hb : byte<width) :
     width*n+byte<2^63 := by nlinarith
 

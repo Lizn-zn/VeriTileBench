@@ -1,5 +1,6 @@
 import bench.tritonbench_g.quantize_global.Proofs.Source
 import bench.tritonbench_g.quantize_global.Proofs.Indices
+import bench.support.FP.KernelReplay
 namespace QuantizeGlobalRepair
 open VeriTile.Triton FP.Structural QuantizeIntegerStage
 noncomputable section
@@ -51,41 +52,42 @@ theorem program_result [Inhabited α] (rest : Algebra α) (a : Scalar α)
     (inputs : Inputs p xs m s) :
     ∃ t, executeProgram rest a p v s = some t ∧
       t.mem = patch p (fun i => scalar a (xs i) m) v.indices s.mem := by
-  obtain ⟨t, ht, hm⟩ := source_run rest a (atProgram s v) p.X p.Maximum p.Out p.n v.base v.config.block
-  refine ⟨t,ht,hm.trans ?_⟩
-  funext r i
-  by_cases h : r = p.Out ∧ i < p.n ∧ i ∈ v.indices
-  · obtain ⟨hr,hi,hmem⟩ := h
-    obtain ⟨lane,hl,he⟩ := List.mem_map.mp hmem
-    have hb : lane < v.config.block := List.mem_range.mp hl
-    let j : TileIndex [v.config.block] := (⟨lane,hb⟩,PUnit.unit)
-    have ho : offset (atProgram s v) v.base v.config.block j = i := by rw [offset_program]; exact he
-    have readback := State.masked_scatter_readback p.Out
-      (offset (atProgram s v) v.base v.config.block)
-      (fun k => Cell.mk .int (word a (atProgram s v) p.X p.Maximum v.base v.config.block k).toInt)
-      (fun k => offset (atProgram s v) v.base v.config.block k < p.n)
-      (atProgram s v) j (by simpa [ho] using hi)
-      (offset_injective (atProgram s v) v.base v.config.block)
-    change (written a (atProgram s v) p.X p.Maximum p.Out p.n v.base v.config.block).mem _ _ = _ at readback
-    rw [ho] at readback
-    subst r
-    rw [readback]
-    simp only [word,ho]
-    simp [patch,hi,hmem,atProgram,inputs.1 i hi,inputs.2]
-  · have frame := State.masked_scatter_frame p.Out
-      (offset (atProgram s v) v.base v.config.block)
-      (fun k => Cell.mk .int (word a (atProgram s v) p.X p.Maximum v.base v.config.block k).toInt)
-      (fun k => offset (atProgram s v) v.base v.config.block k < p.n)
-      (TileShape.allIndices [v.config.block]) r i ?_ (atProgram s v)
-    · simpa [written,patch,h,atProgram] using frame
-    · by_cases hr : r = p.Out
-      · right
-        intro j _ hj he
-        apply h
-        refine ⟨hr,by simpa [he] using hj,?_⟩
-        apply List.mem_map.mpr
-        exact ⟨j.1.val,List.mem_range.mpr j.1.isLt,(offset_program s v j).symm.trans he.symm⟩
-      · exact Or.inl hr
+  inline_lets =>
+    obtain ⟨t, ht, hm⟩ := source_run rest a (atProgram s v) p.X p.Maximum p.Out p.n v.base v.config.block
+    refine ⟨t,ht,hm.trans ?_⟩
+    funext r i
+    by_cases h : r = p.Out ∧ i < p.n ∧ i ∈ v.indices
+    · obtain ⟨hr,hi,hmem⟩ := h
+      obtain ⟨lane,hl,he⟩ := List.mem_map.mp hmem
+      have hb : lane < v.config.block := List.mem_range.mp hl
+      let j : TileIndex [v.config.block] := (⟨lane,hb⟩,PUnit.unit)
+      have ho : offset (atProgram s v) v.base v.config.block j = i := by rw [offset_program]; exact he
+      have readback := State.masked_scatter_readback p.Out
+        (offset (atProgram s v) v.base v.config.block)
+        (fun k => Cell.mk .int (word a (atProgram s v) p.X p.Maximum v.base v.config.block k).toInt)
+        (fun k => offset (atProgram s v) v.base v.config.block k < p.n)
+        (atProgram s v) j (by simpa [ho] using hi)
+        (offset_injective (atProgram s v) v.base v.config.block)
+      change (written a (atProgram s v) p.X p.Maximum p.Out p.n v.base v.config.block).mem _ _ = _ at readback
+      rw [ho] at readback
+      subst r
+      rw [readback]
+      simp only [word,ho]
+      simp [patch,hi,hmem,atProgram,inputs.1 i hi,inputs.2]
+    · have frame := State.masked_scatter_frame p.Out
+        (offset (atProgram s v) v.base v.config.block)
+        (fun k => Cell.mk .int (word a (atProgram s v) p.X p.Maximum v.base v.config.block k).toInt)
+        (fun k => offset (atProgram s v) v.base v.config.block k < p.n)
+        (TileShape.allIndices [v.config.block]) r i ?_ (atProgram s v)
+      · simpa [written,patch,h,atProgram] using frame
+      · by_cases hr : r = p.Out
+        · right
+          intro j _ hj he
+          apply h
+          refine ⟨hr,by simpa [he] using hj,?_⟩
+          apply List.mem_map.mpr
+          exact ⟨j.1.val,List.mem_range.mpr j.1.isLt,(offset_program s v j).symm.trans he.symm⟩
+        · exact Or.inl hr
 
 theorem patch_inputs [Inhabited α] (p : Parameters) (values : Nat → BitVec 8)
     (xs : Nat → α) (m : α) (s t : State α) (indices : List Nat)

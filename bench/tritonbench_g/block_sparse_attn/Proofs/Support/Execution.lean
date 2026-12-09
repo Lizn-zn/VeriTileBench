@@ -1,5 +1,6 @@
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.Loop
 import bench.tritonbench_g.block_sparse_attn.Proofs.Support.Output
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BlockSparseAttn.KernelOnly
 open VeriTile.Triton FP.Structural
@@ -27,20 +28,21 @@ theorem complete {α : Type} [Inhabited α] (a : Arithmetic α) (native : Bool)
     (p : Parameters) (initial : State (Replicas α)) (integers : Int32Memory initial) :
     ∃ final, execution a native p initial=some final ∧
       final.mem=outputMemory p initial (output a native p initial) := by
-  let start := prefixExecution a.model p (bindScale (broadcast (a.argument p.scale)) initial) integers
-  have hi : Runtime a p initial (accumulation a native p initial 0) start.val :=
-    initialRuntime a p initial integers
-  obtain ⟨mid,hm,hmi⟩ := outerLoopExecution a native p initial start.val 0 (by omega) hi integers
-  let finish := epilogueExecution a p initial mid
-    (accumulation a native p initial (visitCount p initial)) hmi
-  have loopRun : run a.model
-      [.forRangeInt "col_idx_idx" (.ref .int [] "start_l")
-        (.ref .int [] "end_l") (.constNat 1) (loopBody native p)] start.val=some mid := by
-    simpa [run,FP.Structural.step,evalOp_unfold,hi.first,hi.last] using hm
-  refine ⟨finish.val,?_,epilogueMemory a p initial mid _ hmi⟩
-  unfold execution
-  rw [execution_partition,run_append,run_append,start.property]
-  simp only [Option.bind_some,loopRun,finish.property]
+  inline_lets =>
+    let start := prefixExecution a.model p (bindScale (broadcast (a.argument p.scale)) initial) integers
+    have hi : Runtime a p initial (accumulation a native p initial 0) start.val :=
+      initialRuntime a p initial integers
+    obtain ⟨mid,hm,hmi⟩ := outerLoopExecution a native p initial start.val 0 (by omega) hi integers
+    let finish := epilogueExecution a p initial mid
+      (accumulation a native p initial (visitCount p initial)) hmi
+    have loopRun : run a.model
+        [.forRangeInt "col_idx_idx" (.ref .int [] "start_l")
+          (.ref .int [] "end_l") (.constNat 1) (loopBody native p)] start.val=some mid := by
+      simpa [run,FP.Structural.step,evalOp_unfold,hi.first,hi.last] using hm
+    refine ⟨finish.val,?_,epilogueMemory a p initial mid _ hmi⟩
+    unfold execution
+    rw [execution_partition,run_append,run_append,start.property]
+    simp only [Option.bind_some,loopRun,finish.property]
 
 #axiomsClean execution_partition
 #axiomsClean complete

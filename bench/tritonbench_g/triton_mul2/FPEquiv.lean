@@ -1,56 +1,112 @@
+import bench.bug_detection.RoundedStrictBridge
+import bench.tritonbench_g.triton_mul2.IO
 import bench.tritonbench_g.triton_mul2.Kernels
-import bench.tritonbench_g.triton_mul2.Proofs.FPFacts
-import VeriTile.Triton.Float.ProfiledMemory
-import VeriTile.Meta.StatementAudit
 
-/-! Equivalence of the actual FP32 kernels, for both output modes. The only
-numerical transformation is strict FP32 multiplication commutation on active loaded operands. -/
-namespace VeriTile.Bench.Repairs.TritonMul2.FPEquiv
-open VeriTile.Triton FP.ProfiledMemory
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
+
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Repairs.TritonMul2.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.TritonMul2
 open scoped VeriTile.Spec
 noncomputable section
-abbrev Rules := FP.ScalarArithmetic.Rules
 
-/-- Finiteness belongs to the observed rewrite site, not Python admission.
-Inactive lanes may contain arbitrary, including nonfinite, load values. -/
-abbrev multiplicationSite := Rewrite.multiplicationSite
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (X O : RegionName) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], X⟩]
+  outputs := [⟨.real, [B], O⟩]
+  scratch := []
+  buffers := [X, O]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (X O : RegionName) (n B : Nat) : Program where
-  kernel := mul2_kernel X O n B
-  domain := [multiplicationSite X O n B]
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (X O : RegionName) (n B : Nat) (_vals : (io α X O n B).Inputs) : Prop :=
+  True
+end IO.FP
 
-def commuted (X O : RegionName) (n B : Nat) : Program :=
-  { original X O n B with kernel := mul2_commuted_kernel X O n B }
+section
+variable (X O : RegionName) (n B : Nat)
 
-/-- Both complete sources succeed and agree on every typed memory cell.
-The proof supports equal input/output regions, not just fresh output. -/
-specification mul2_commuted_equiv (X O : RegionName) (n B : Nat) :
-    original X O n B ≡[([] : Spec.Assumptions FP.GuardedFragment)] commuted X O n B := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D hM s hd
-  exact ⟨(Rewrite.originalExecution M X O n B s).val,
-    (Rewrite.commutedExecution M X O n B s).val,
-    (Rewrite.originalExecution M X O n B s).property,
-    (Rewrite.commutedExecution M X O n B s).property,
-    Rewrite.commuted_memory M D hM X O n B s (hd _ (by simp [original]))⟩
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext X O n B) (IO.FP.admissible X O n B) where
+  launches := fun _ => [.single (mul2_kernel X O n B)]
+  outputPrecision := [.real]
 
-def inplaceOriginal (X : RegionName) (n B : Nat) : Program :=
-  { original X X n B with kernel := mul2_inplace_kernel X n B }
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext X O n B) (IO.FP.admissible X O n B) where
+  launches := fun _ => [.single (mul2_commuted_kernel X O n B)]
+  outputPrecision := [.real]
 
-def inplaceCommuted (X : RegionName) (n B : Nat) : Program :=
-  { original X X n B with kernel := mul2_inplace_commuted_kernel X n B }
+abbrev Rules := RoundedKernelPair.Rules
 
-specification mul2_inplace_commuted_equiv (X : RegionName) (n B : Nat) :
-    inplaceOriginal X n B ≡[([] : Spec.Assumptions FP.GuardedFragment)] inplaceCommuted X n B :=
-  mul2_commuted_equiv X X n B
+def equivalenceProblem (R : Rules) : Prop := original X O n B ≡[R] candidate X O n B
 
-#print_fp_assumptions mul2_commuted_equiv
-#print_fp_assumptions mul2_inplace_commuted_equiv
-#axiomsClean mul2_commuted_equiv
-#axiomsClean mul2_inplace_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem X O n B R
 end
-end VeriTile.Bench.Repairs.TritonMul2.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.TritonMul2.RoundedFP
+
+namespace VeriTile.Bench.Repairs.TritonMul2.RoundedFP.Inplace
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.Repairs.TritonMul2
+open scoped VeriTile.Spec
+noncomputable section
+
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (X : RegionName) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], X⟩]
+  outputs := [⟨.real, [B], X⟩]
+  scratch := []
+  buffers := [X]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
+
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (X : RegionName) (n B : Nat) (_vals : (io α X n B).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (X : RegionName) (n B : Nat)
+
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext X n B) (IO.FP.admissible X n B) where
+  launches := fun _ => [.single (mul2_inplace_kernel X n B)]
+  outputPrecision := [.real]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext X n B) (IO.FP.admissible X n B) where
+  launches := fun _ => [.single (mul2_inplace_commuted_kernel X n B)]
+  outputPrecision := [.real]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original X n B ≡[R] candidate X n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem X n B R
+end
+
+end
+end VeriTile.Bench.Repairs.TritonMul2.RoundedFP.Inplace

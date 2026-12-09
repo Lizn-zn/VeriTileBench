@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.ProducerGeometry
 import VeriTile.Triton.Launch.Composition
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.InterGrid
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
@@ -78,31 +79,32 @@ theorem readback (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ 
     (h : Fin c.heads) (t : Fin c.T) (j : Fin c.BT) (hlower : j.val/16<t.val%c.BT/16) :
     (result c scale s hu).readMem "attention" (h.val*c.T*c.BT+t.val*c.BT+j.val)=
       Logical.contraction c.T c.K (inputs s) scale h.val t.val (t.val/c.BT*c.BT+j.val) := by
-  let q := owner c h t j
-  let i := lane c t j
-  have hen := owner_enabled c h t j hlower
-  have hi := owner_active c h t j
-  have hw : (frames c scale s hu q).writes ("attention",outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val) :=
-    ⟨rfl,hen,i,hi,rfl⟩
-  have hm := Kernel.mergeFrames_mem_written (disjoint c scale s hu) q _ _ hw
-  have hv := (perProgram c scale s hu q).choose_spec.2.1 hen i hi
-  change (frames c scale s hu q).final.readMem _ _ = _ at hv
-  have hc : columnStart (layout c) (launchIndex c q)+i.2.1.val=t.val/c.BT*c.BT+j.val := by
-    unfold columnStart
-    rw [Nat.add_assoc]
-    change t.val/c.BT*c.BT+_= _
-    exact congrArg (fun x => t.val/c.BT*c.BT+x) (owner_column c h t j)
-  have hr : (result c scale s hu).readMem "attention"
-      (outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val)=
-      Logical.contraction c.T c.K (inputs s) scale (launchIndex c q).head
-        (rowStart (layout c) (launchIndex c q)+i.1.val) (columnStart (layout c) (launchIndex c q)+i.2.1.val) := by
-    unfold result BlockState.readMem
-    rw [hm]
-    exact hv
-  rw [hc] at hr
-  dsimp only [q,i] at hr
-  rw [owner_address,owner_row] at hr
-  simpa only [owner_launch] using hr
+  inline_lets =>
+    let q := owner c h t j
+    let i := lane c t j
+    have hen := owner_enabled c h t j hlower
+    have hi := owner_active c h t j
+    have hw : (frames c scale s hu q).writes ("attention",outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val) :=
+      ⟨rfl,hen,i,hi,rfl⟩
+    have hm := Kernel.mergeFrames_mem_written (disjoint c scale s hu) q _ _ hw
+    have hv := (perProgram c scale s hu q).choose_spec.2.1 hen i hi
+    change (frames c scale s hu q).final.readMem _ _ = _ at hv
+    have hc : columnStart (layout c) (launchIndex c q)+i.2.1.val=t.val/c.BT*c.BT+j.val := by
+      unfold columnStart
+      rw [Nat.add_assoc]
+      change t.val/c.BT*c.BT+_= _
+      exact congrArg (fun x => t.val/c.BT*c.BT+x) (owner_column c h t j)
+    have hr : (result c scale s hu).readMem "attention"
+        (outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val)=
+        Logical.contraction c.T c.K (inputs s) scale (launchIndex c q).head
+          (rowStart (layout c) (launchIndex c q)+i.1.val) (columnStart (layout c) (launchIndex c q)+i.2.1.val) := by
+      unfold result BlockState.readMem
+      rw [hm]
+      exact hv
+    rw [hc] at hr
+    dsimp only [q,i] at hr
+    rw [owner_address,owner_row] at hr
+    simpa only [owner_launch] using hr
 
 theorem unwritten (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ _ => 0)
     (r : RegionName) (off : Nat)

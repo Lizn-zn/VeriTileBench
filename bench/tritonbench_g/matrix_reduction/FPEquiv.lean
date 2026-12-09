@@ -1,28 +1,53 @@
-import bench.tritonbench_g.matrix_reduction.Proofs.ProgramPair
-import VeriTile.Triton.Float.ProgramEquivalenceSyntax
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
+import bench.tritonbench_g.matrix_reduction.IO
 
-namespace VeriTile.Bench.TritonBenchG.MatrixReduction.FPEquiv
-open VeriTile.Triton FP.Structural TypedSource FPCorrect
+/-! Public rounded-real FP equivalence for the row-maximum reduction and its
+affine-address candidate, in FP16 or FP32 storage.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.TritonBenchG.MatrixReduction.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open TypedSource
+open FPCorrect
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original {α : Type} [Inhabited α] (A : Algebra α) (storage : Storage) (M N : Nat) :=
-  ProgramIO.Implementation.original (matrixReductionNativeIO A storage M N) (fun _ => True)
-def affineAddress {α : Type} [Inhabited α] (A : Algebra α) (storage : Storage) (M N : Nat) :=
-  ProgramIO.Implementation.ofVariant (matrixReductionCandidate A storage M N) (fun _ => True)
+namespace IO.FP
+/-- The `M × N` input matrix and the `M` row maxima in the selected storage. -/
+def io (storage : Storage) (M N : Nat) : ProgramIO Ext Ext :=
+  windows (matrixReductionNativeIO Exact.back storage M N)
 
-/-- The full-tile affine-address candidate preserves the exact native row
-maximum graph of both original FP16/FP32 storage profiles, for every input word.
-Both programs are safe, succeed, and preserve the complete exterior frame. -/
-specification matrix_reduction_pair {α : Type} [Inhabited α] (A : Algebra α)
-    (storage : Storage) (M N : Nat) (hN : 0 < N) :
-    original A storage M N ≡[[]] affineAddress A storage M N :=
-  ProgramIO.Implementation.of_equivalent (matrixReductionCandidate A storage M N)
-    (ProgramPair.equivalent A storage M N hN)
+/-- The existing condition: nonempty rows. -/
+def admissible (storage : Storage) (M N : Nat) (_xs : (io storage M N).Inputs) : Prop :=
+  0 < N
+end IO.FP
 
-#print_fp_assumptions matrix_reduction_pair
-#axiomsClean matrix_reduction_pair
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (storage : Storage) (M N : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io storage M N) (IO.FP.admissible storage M N) where
+  launches := fun _ => [.grid (TypedSource.kernel storage "x" "out" N 1 1 M N) 1]
+  outputPrecision := ((IO.FP.io storage M N).outputs.map (·.dtype))
+
+/-- The candidate loads with direct affine addresses. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io storage M N) (IO.FP.admissible storage M N) where
+  launches := fun _ => [.grid (TypedSource.candidateKernel storage "x" "out" N 1 1 M N) 1]
+  outputPrecision := ((IO.FP.io storage M N).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original storage M N ≡[R] candidate storage M N
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem storage M N R
+
 end
-end VeriTile.Bench.TritonBenchG.MatrixReduction.FPEquiv
+
+end
+end VeriTile.Bench.TritonBenchG.MatrixReduction.RoundedFP

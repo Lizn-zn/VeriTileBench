@@ -1,6 +1,7 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.CandidateUnscaled
 import bench.tritonbench_g.int_scaled_matmul.Proofs.SourcePreservation
 import VeriTile.Triton.Float.ProgramEquivalence
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul
 open VeriTile.Triton FP.Structural Revision001
@@ -90,19 +91,20 @@ theorem executionMemory (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Wor
     (cover : p.inner≤p.steps*p.blockInner) (initial : State Word) :
     ∃ final, FP.Structural.exec (backend rest cfg u) (Kernels.scaledSharedIndices p) initial = some final ∧
       final.mem = (TotalScaled.written cfg u p initial).mem := by
-  let start := preludeExecution rest cfg u p initial
-  obtain ⟨mid, hm, hi, indices⟩ := loop rest cfg u p heven cover initial start.val 0 (by omega)
-    (preludeInvariant rest cfg u p initial) (prelude_indices rest cfg u p initial)
-  let finish := finish rest cfg u p initial mid hi indices
-  refine ⟨finish.val, ?_, finish_memory rest cfg u p initial mid hi indices⟩
-  change run (backend rest cfg u) (Kernels.scaledSharedIndices p).surfaceBody initial = some finish.val
-  rw [show (Kernels.scaledSharedIndices p).surfaceBody = prelude p ++ [statement p] ++ epilogue p from decomposition p,
-    run_append, run_append, start.property]
-  have hsingle (s : State Word) :
-      run (backend rest cfg u) [statement p] s =
-        FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (mirror p 0) 0 p.blockInner (body p) s := by simpa [run] using ScaledWord.statement_step (backend rest cfg u) p s
-  simp only [Option.bind_some, hsingle, hm]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution rest cfg u p initial
+    obtain ⟨mid, hm, hi, indices⟩ := loop rest cfg u p heven cover initial start.val 0 (by omega)
+      (preludeInvariant rest cfg u p initial) (prelude_indices rest cfg u p initial)
+    let finish := finish rest cfg u p initial mid hi indices
+    refine ⟨finish.val, ?_, finish_memory rest cfg u p initial mid hi indices⟩
+    change run (backend rest cfg u) (Kernels.scaledSharedIndices p).surfaceBody initial = some finish.val
+    rw [show (Kernels.scaledSharedIndices p).surfaceBody = prelude p ++ [statement p] ++ epilogue p from decomposition p,
+      run_append, run_append, start.property]
+    have hsingle (s : State Word) :
+        run (backend rest cfg u) [statement p] s =
+          FP.Structural.rangeInt (backend rest cfg u) "__rev_k" (mirror p 0) 0 p.blockInner (body p) s := by simpa [run] using ScaledWord.statement_step (backend rest cfg u) p s
+    simp only [Option.bind_some, hsingle, hm]
+    exact finish.property
 
 theorem correctness (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (p : Parameters) (heven : p.even=Bool.true → p.inner=p.steps*p.blockInner)
@@ -166,26 +168,27 @@ theorem safe (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (hs : ∀ i : CIndex p,active p initial i → outputRow p initial i*p.scaleRowStride<bounds p.scale)
     (ho : ∀ i : CIndex p,active p initial i → outputOffset p initial i<bounds p.output) :
     TraceSafe (backend rest cfg u) bounds (Kernels.scaledSharedIndices p) initial := by
-  let start := preludeExecution rest cfg u p initial
-  have startInv := preludeInvariant rest cfg u p initial
-  obtain ⟨mid,executed,midInv,indices⟩ := loop rest cfg u p heven cover initial start.val 0 (by omega) startInv
-    (prelude_indices rest cfg u p initial)
-  change Safety.traceSafeList (backend rest cfg u) bounds (Kernels.scaledSharedIndices p).surfaceBody initial
-  rw [decomposition]
-  rw [Safety.traceSafeList_append]
-  refine ⟨?_,?_⟩
-  · rw [Safety.traceSafeList_append]
-    refine ⟨ScaledSafety.prelude_safe rest cfg u p bounds initial,?_⟩
-    intro s hs
-    rw [start.property] at hs
-    cases hs
-    rw [singleton_safe,ScaledWord.statement_safety]
-    exact ScaledSafety.loop_safe rest cfg u p cover bounds initial start.val 0 (by omega) startInv ha hb
-  · intro final hf
-    rw [run_append,start.property] at hf
-    simp [Option.bind_some,run,ScaledWord.statement_step,executed] at hf
-    cases hf
-    exact epilogue_safe rest cfg u p bounds initial mid midInv indices hs ho
+  inline_lets =>
+    let start := preludeExecution rest cfg u p initial
+    have startInv := preludeInvariant rest cfg u p initial
+    obtain ⟨mid,executed,midInv,indices⟩ := loop rest cfg u p heven cover initial start.val 0 (by omega) startInv
+      (prelude_indices rest cfg u p initial)
+    change Safety.traceSafeList (backend rest cfg u) bounds (Kernels.scaledSharedIndices p).surfaceBody initial
+    rw [decomposition]
+    rw [Safety.traceSafeList_append]
+    refine ⟨?_,?_⟩
+    · rw [Safety.traceSafeList_append]
+      refine ⟨ScaledSafety.prelude_safe rest cfg u p bounds initial,?_⟩
+      intro s hs
+      rw [start.property] at hs
+      cases hs
+      rw [singleton_safe,ScaledWord.statement_safety]
+      exact ScaledSafety.loop_safe rest cfg u p cover bounds initial start.val 0 (by omega) startInv ha hb
+    · intro final hf
+      rw [run_append,start.property] at hf
+      simp [Option.bind_some,run,ScaledWord.statement_step,executed] at hf
+      cases hf
+      exact epilogue_safe rest cfg u p bounds initial mid midInv indices hs ho
 
 def one (rest : Algebra Word) (cfg : FP.Config) (u : Nat → Word → Int)
     (p : Parameters) (pid : Nat) (s : State Word) :=

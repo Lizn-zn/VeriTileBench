@@ -22,10 +22,7 @@ def aMask (BN BCS K : Nat) : Op .bool [BCS, BN] :=
     (.lt .int .scalarR (.expandDim ⟨1, by simp⟩ (.ref .int [BCS] "offs_cs")) (remaining BCS))
     (.lt .int .scalarR (.expandDim ⟨0, by simp⟩ (.ref .int [BN] "offs_n")) (.castNatToInt (.constNat K)))
 
-private theorem nat_lt_signed_sub (x c b : Nat) (length : Int) :
-    (x : Int) < length - (c : Int) * b ↔ x < length.toNat - c*b := by
-  rw [← Int.natCast_mul]
-  omega
+private alias nat_lt_signed_sub := VeriTile.Bench.TritonBenchG.BmmChunkBwd.IntegerIndices.nat_lt_signed_sub
 
 def doutLoad (BM BCS chunk : Nat) : Op .real [BM, BCS] :=
   .load .real (.ptr (.ref .ptr [BM, BCS] "dout_ptrs"))

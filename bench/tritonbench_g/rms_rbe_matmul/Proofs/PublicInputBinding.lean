@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rms_rbe_matmul.Proofs.PublicGraphCongruence
 import bench.tritonbench_g.rms_rbe_matmul.Proofs.PublicInputBounds
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsRbeMatmulLaunchGuard.PublicIO
 open VeriTile.Bench.Repairs.RmsRbeMatmul
@@ -47,39 +48,40 @@ theorem values_frame (a : Operations α) (fp8 : Bool) (B : Nat) (p : Parameters)
     ∃ final, runSchedule ((io a fp8 B p).schedule xs) state=some final ∧
       (io a fp8 B p).OutputBinding xs (formula a fp8 B p xs) final ∧
       (io a fp8 B p).Frame xs state final := by
-  obtain ⟨final,ran,effect⟩ := KernelGrid.complete_reads a fp8 B p state
-    (fun q member cur _ => program_bytes a fp8 B p xs admitted state binding q member cur)
-  refine ⟨final,?_,?_,?_⟩
-  · change runSchedule ((KernelGrid.programs B p).map (invocation a fp8 p)) state=some final
-    rw [schedule_run]
-    exact ran
-  · intro o j active
-    fin_cases o
-    let x := coordinate B p j
-    have out := effect.output (KernelGrid.owner p x) (KernelGrid.owner_mem p x)
-      (KernelGrid.lane x) (KernelGrid.owner_active p x)
-    rw [KernelGrid.owner_offset] at out
-    unfold KernelGrid.result at out
-    have graph := graph_output_congr a fp8 B p _ _ (finite_binding a fp8 B p xs state binding)
-      (KernelGrid.tile p (KernelGrid.owner p x)) x.1.isLt (by have := x.2.1.isLt; omega)
-      (by have := x.2.2.isLt; omega)
-    rw [graph] at out
-    change mapCell id (final.mem "OUT" (KernelGrid.flat p x))=
-      Cell.mk (outputDType fp8).toTileDType (ofFloat (outputDType fp8)
-        (KernelGraph.output a fp8 p (logical fp8 B p xs)
-          (KernelGrid.tile p (KernelGrid.owner p x)) (KernelGrid.lane x)))
-    rw [out]
-    cases fp8 <;> rfl
-  · intro r off outside
-    apply effect.frame r off
-    by_cases different : r≠"OUT"
-    · exact Or.inl different
-    · right
-      intro q member i active
-      obtain ⟨x,rfl,rfl⟩ := KernelGrid.covers p q member i active
-      rw [KernelGrid.owner_offset]
-      have h := outside.1 (0 : Fin 1) (x.1,x.2.1,x.2.2,PUnit.unit) trivial
-      exact h.resolve_left different
+  inline_lets =>
+    obtain ⟨final,ran,effect⟩ := KernelGrid.complete_reads a fp8 B p state
+      (fun q member cur _ => program_bytes a fp8 B p xs admitted state binding q member cur)
+    refine ⟨final,?_,?_,?_⟩
+    · change runSchedule ((KernelGrid.programs B p).map (invocation a fp8 p)) state=some final
+      rw [schedule_run]
+      exact ran
+    · intro o j active
+      fin_cases o
+      let x := coordinate B p j
+      have out := effect.output (KernelGrid.owner p x) (KernelGrid.owner_mem p x)
+        (KernelGrid.lane x) (KernelGrid.owner_active p x)
+      rw [KernelGrid.owner_offset] at out
+      unfold KernelGrid.result at out
+      have graph := graph_output_congr a fp8 B p _ _ (finite_binding a fp8 B p xs state binding)
+        (KernelGrid.tile p (KernelGrid.owner p x)) x.1.isLt (by have := x.2.1.isLt; omega)
+        (by have := x.2.2.isLt; omega)
+      rw [graph] at out
+      change mapCell id (final.mem "OUT" (KernelGrid.flat p x))=
+        Cell.mk (outputDType fp8).toTileDType (ofFloat (outputDType fp8)
+          (KernelGraph.output a fp8 p (logical fp8 B p xs)
+            (KernelGrid.tile p (KernelGrid.owner p x)) (KernelGrid.lane x)))
+      rw [out]
+      cases fp8 <;> rfl
+    · intro r off outside
+      apply effect.frame r off
+      by_cases different : r≠"OUT"
+      · exact Or.inl different
+      · right
+        intro q member i active
+        obtain ⟨x,rfl,rfl⟩ := KernelGrid.covers p q member i active
+        rw [KernelGrid.owner_offset]
+        have h := outside.1 (0 : Fin 1) (x.1,x.2.1,x.2.2,PUnit.unit) trivial
+        exact h.resolve_left different
 
 #axiomsClean finite_binding
 #axiomsClean values_frame

@@ -2,6 +2,11 @@ import VeriTile.Triton.Float.Structural
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Sources.Mathematical_RealFlat
 import VeriTile.Triton.Launch
 import bench.tritonbench_g.chunk_gla_simple.Proofs.Geometry
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Host tensor/layout binding. The output is fresh, contiguous and FP32. The
 history stride is V because the two middle history axes are packed into NT*K.
@@ -78,9 +83,7 @@ def Allocated (c : Shape) (A : FlatAlloc) : Prop :=
   A.Disjoint ∧ (∀ r, r ∉ A.regions → A.extent r = 0) ∧
     ∀ r, capacity c r ≤ A.extent r
 
-theorem pair_lt {a b n m : Nat} (ha : a < n) (hb : b < m) : a*m+b < n*m := by
-  have h := Nat.mul_le_mul_right m (Nat.succ_le_of_lt ha)
-  nlinarith
+alias pair_lt := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt
 
 theorem triple_lt {a b d n m k : Nat} (ha : a < n) (hb : b < m) (hd : d < k) :
     a*(m*k)+b*k+d < n*m*k := by
@@ -120,13 +123,7 @@ theorem bounds (c : Shape) (idx : GridIndex (grid c)) (A : FlatAlloc)
     · intro i j h
       exact lt_of_lt_of_le (by simpa [layout,regions,Nat.mul_one] using triple_lt hh h.1 h.2) ocap
 
-theorem pair_injective {a b x y m : Nat} (hx : x < m) (hy : y < m)
-    (he : a*m+x = b*m+y) : a = b ∧ x = y := by
-  have hxy := congrArg (fun z => z % m) he
-  simp [Nat.add_mod,Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hy] at hxy
-  subst y
-  have hab : a*m = b*m := Nat.add_right_cancel he
-  exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) hab,rfl⟩
+alias pair_injective := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective
 
 /-- Equal active output addresses identify both the program and the lane. -/
 theorem address_injective (c : Shape) (l m : Launch)

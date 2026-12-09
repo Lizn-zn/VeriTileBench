@@ -1,4 +1,8 @@
 import VeriTile.Triton.Math.Attention
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! The normalized accumulator used by attention_llama, including masked
 partial blocks. The independent target is an exponential weighted sum over
@@ -69,11 +73,7 @@ theorem scaled_moment (score value : Nat → ℝ) (keys : Finset Nat) (m r : ℝ
   intro k _
   ring
 
-theorem shift_cancel (a b : ℝ) :
-    Real.exp (-a) * Real.exp (a - b) = Real.exp (-b) := by
-  rw [← Real.exp_add]
-  congr 1
-  ring
+alias shift_cancel := VeriTile.Bench.Lemmas.Numerics.exp_neg_mul_exp_sub
 
 theorem step_consistent (score value : Nat → ℝ) (seen keys : Finset Nat)
     (m : ℝ) (state : State) (hd : Disjoint seen keys)

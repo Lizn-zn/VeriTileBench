@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.RawRecurrence
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.SourceExecution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbeScalarDomain
 open VeriTile.Triton FP.Structural
@@ -25,50 +26,51 @@ theorem sourceTile_reference {α : Type} [Inhabited α] (a : Arithmetic α) (z :
     (hn : programCol p s*64+lane.val<p.N) :
     sourceTileValues a fp8 p s epsilon theta (row,lane,PUnit.unit)=
       rawTile a fp8 p s epsilon theta (row,lane,PUnit.unit) := by
-  let moments := (valuesAt a fp8 p s ((p.K+63)/64)).moments
-  let accumulator := (valuesAt a fp8 p s ((p.K+63)/64)).accumulator
-  let normed := normalized a p epsilon moments accumulator
-  let project := referenceProjection a.toScalar (parameters p epsilon theta)
-    (rawRow a fp8 p s (s.pids 0) (programRow p s*16+row.val))
-    (fun _ _ => a.plan) a.reduction
-  have hnrm : ∀ (n : Fin 64),programCol p s*64+n.val<p.N →
-      normed (row,n,PUnit.unit)=project (programCol p s*64+n.val) := by
-    intro n hn
-    simpa only [Nat.mod_eq_of_lt hm,Nat.mod_eq_of_lt hn] using
-      normalized_reference a z fp8 p s epsilon theta row n
-  change epilogueValues a p epsilon theta (programRow p s) (programCol p s)
-    moments accumulator (row,lane,PUnit.unit)=_
-  cases hr : p.rotary with
-  | «false» =>
-    simpa only [epilogueValues,rawTile,rawValue,referenceValue,hr,if_false] using hnrm lane hn
-  | «true» =>
-    let pair : Fin 32 := ⟨lane.val/2,by have := lane.isLt; omega⟩
-    have he : programCol p s*64+(evenLane pair).val<p.N := by
-      simp only [evenLane,pair]
-      omega
-    have ho : programCol p s*64+(oddLane pair).val<p.N := by
-      simp only [oddLane,pair]
-      omega
-    have epair : programCol p s*64+(evenLane pair).val=
-        (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2 := by
-      simp only [evenLane,pair]
-      omega
-    have opair : programCol p s*64+(oddLane pair).val=
-        (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2+1 := by
-      simp only [oddLane,pair]
-      omega
-    have parity : (programCol p s*64+lane.val)%2=lane.val%2 := by omega
-    simp only [epilogueValues,hr,if_true]
-    change (if lane.val%2=0 then
-      (rotatedPair a p theta (programRow p s) (programCol p s) normed row pair).1 else
-      (rotatedPair a p theta (programRow p s) (programCol p s) normed row pair).2)=_
-    simp only [rotatedPair,hnrm (evenLane pair) he,hnrm (oddLane pair) ho,
-      epair,opair,rawTile,rawValue,referenceValue,hr,if_true,parameters,
-      pairAngle,pairColumn,parity]
-    have phasePair : programCol p s*64+2*pair.val=
-        (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2 := epair
-    simp only [phasePair,parity]
-    rfl
+  inline_lets =>
+    let moments := (valuesAt a fp8 p s ((p.K+63)/64)).moments
+    let accumulator := (valuesAt a fp8 p s ((p.K+63)/64)).accumulator
+    let normed := normalized a p epsilon moments accumulator
+    let project := referenceProjection a.toScalar (parameters p epsilon theta)
+      (rawRow a fp8 p s (s.pids 0) (programRow p s*16+row.val))
+      (fun _ _ => a.plan) a.reduction
+    have hnrm : ∀ (n : Fin 64),programCol p s*64+n.val<p.N →
+        normed (row,n,PUnit.unit)=project (programCol p s*64+n.val) := by
+      intro n hn
+      simpa only [Nat.mod_eq_of_lt hm,Nat.mod_eq_of_lt hn] using
+        normalized_reference a z fp8 p s epsilon theta row n
+    change epilogueValues a p epsilon theta (programRow p s) (programCol p s)
+      moments accumulator (row,lane,PUnit.unit)=_
+    cases hr : p.rotary with
+    | «false» =>
+      simpa only [epilogueValues,rawTile,rawValue,referenceValue,hr,if_false] using hnrm lane hn
+    | «true» =>
+      let pair : Fin 32 := ⟨lane.val/2,by have := lane.isLt; omega⟩
+      have he : programCol p s*64+(evenLane pair).val<p.N := by
+        simp only [evenLane,pair]
+        omega
+      have ho : programCol p s*64+(oddLane pair).val<p.N := by
+        simp only [oddLane,pair]
+        omega
+      have epair : programCol p s*64+(evenLane pair).val=
+          (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2 := by
+        simp only [evenLane,pair]
+        omega
+      have opair : programCol p s*64+(oddLane pair).val=
+          (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2+1 := by
+        simp only [oddLane,pair]
+        omega
+      have parity : (programCol p s*64+lane.val)%2=lane.val%2 := by omega
+      simp only [epilogueValues,hr,if_true]
+      change (if lane.val%2=0 then
+        (rotatedPair a p theta (programRow p s) (programCol p s) normed row pair).1 else
+        (rotatedPair a p theta (programRow p s) (programCol p s) normed row pair).2)=_
+      simp only [rotatedPair,hnrm (evenLane pair) he,hnrm (oddLane pair) ho,
+        epair,opair,rawTile,rawValue,referenceValue,hr,if_true,parameters,
+        pairAngle,pairColumn,parity]
+      have phasePair : programCol p s*64+2*pair.val=
+          (programCol p s*64+lane.val)-(programCol p s*64+lane.val)%2 := epair
+      simp only [phasePair,parity]
+      rfl
 
 #axiomsClean sourceTile_reference
 #specNonCircular rawValue avoiding [sourceTileValues,loopValues,run,value,accumulation,moment]

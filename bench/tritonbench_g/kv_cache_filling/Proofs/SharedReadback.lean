@@ -4,8 +4,7 @@ namespace VeriTile.Bench.Repairs.KvCacheFilling.SharedReadback
 open VeriTile.Triton FP.Structural QuantProfile CopyExecution QuantExecution QuantValues
 noncomputable section
 
-theorem single_shape (r : Request) (d : Domain r) (h : r.policy ≠ .int4) :
-    r.dk = r.ck ∧ r.dv = r.cv := SharedExecution.single_shape r d h
+alias single_shape := VeriTile.Bench.Repairs.KvCacheFilling.SharedExecution.single_shape
 
 def Outside (r : Request) (dst : Nat) (reg : RegionName) (i : Nat) : Prop :=
   (∀ key, reg ≠ output key ∨ i < dst*capacity (Shared.parameters r) key ∨

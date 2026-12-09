@@ -1,5 +1,6 @@
 import bench.tritonbench_g.index_select_bwd.Proofs.Source
 import bench.tritonbench_g.index_select_bwd.Proofs.Logical
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IndexSelectBwd.Program
 open VeriTile.Triton FP.Structural
@@ -40,31 +41,32 @@ theorem chunk_cell {A : Type} [Inhabited A] {R N C : Nat} (M : Algebra A)
     (g : Coord R C → A) (q : Coord R C) :
     chunk M index h i k g q = if q.1=index i ∧ q.2.val/512=k then
       Source.scalar M (g q) (h (i,q.2)) else g q := by
-  by_cases selected : q.1=index i ∧ q.2.val/512=k
-  · have remainder : q.2.val%512<512 := Nat.mod_lt _ (by decide)
-    have divide := Nat.div_add_mod q.2.val 512
-    have bound := q.2.isLt
-    have actual : k*512+q.2.val%512=q.2.val := by omega
-    have active : q.2.val%512<min 512 (C-k*512) := by omega
-    let lane : TileIndex [512] := (⟨q.2.val%512,remainder⟩,PUnit.unit)
-    have value := Source.readback M (layout C k) (initial index h i k g) rfl lane active
-    simp only [chunk,selected,if_pos]
-    change ((Source.execution M (layout C k) (initial index h i k g)).val.mem
-      (layout C k).destination lane.1.val).read .real=_
-    rw [value]
-    have coordinate : (⟨k*512+q.2.val%512,by omega⟩ : Fin C)=q.2 := Fin.ext actual
-    have outputPin : (initial index h i k g).mem (layout C k).destination lane.1.val = Cell.mk .real (g q) := by
-      dsimp only [initial,layout,lane]
-      rw [dif_pos (show k*512+q.2.val%512<C by omega)]
-      rw [if_neg (by decide : destinationRegion≠incomingRegion)]
-      exact congrArg (fun coordinate => Cell.mk .real (g coordinate)) (Prod.ext selected.1.symm coordinate)
-    have inputPin : (initial index h i k g).mem (layout C k).incoming lane.1.val = Cell.mk .real (h (i,q.2)) := by
-      dsimp only [initial,layout,lane]
-      rw [dif_pos (show k*512+q.2.val%512<C by omega),if_pos rfl]
-      exact congrArg (fun coordinate => Cell.mk .real (h coordinate)) (Prod.ext rfl coordinate)
-    rw [outputPin,inputPin]
-    rfl
-  · simp [chunk,selected]
+  inline_lets =>
+    by_cases selected : q.1=index i ∧ q.2.val/512=k
+    · have remainder : q.2.val%512<512 := Nat.mod_lt _ (by decide)
+      have divide := Nat.div_add_mod q.2.val 512
+      have bound := q.2.isLt
+      have actual : k*512+q.2.val%512=q.2.val := by omega
+      have active : q.2.val%512<min 512 (C-k*512) := by omega
+      let lane : TileIndex [512] := (⟨q.2.val%512,remainder⟩,PUnit.unit)
+      have value := Source.readback M (layout C k) (initial index h i k g) rfl lane active
+      simp only [chunk,selected,if_pos]
+      change ((Source.execution M (layout C k) (initial index h i k g)).val.mem
+        (layout C k).destination lane.1.val).read .real=_
+      rw [value]
+      have coordinate : (⟨k*512+q.2.val%512,by omega⟩ : Fin C)=q.2 := Fin.ext actual
+      have outputPin : (initial index h i k g).mem (layout C k).destination lane.1.val = Cell.mk .real (g q) := by
+        dsimp only [initial,layout,lane]
+        rw [dif_pos (show k*512+q.2.val%512<C by omega)]
+        rw [if_neg (by decide : destinationRegion≠incomingRegion)]
+        exact congrArg (fun coordinate => Cell.mk .real (g coordinate)) (Prod.ext selected.1.symm coordinate)
+      have inputPin : (initial index h i k g).mem (layout C k).incoming lane.1.val = Cell.mk .real (h (i,q.2)) := by
+        dsimp only [initial,layout,lane]
+        rw [dif_pos (show k*512+q.2.val%512<C by omega),if_pos rfl]
+        exact congrArg (fun coordinate => Cell.mk .real (h coordinate)) (Prod.ext rfl coordinate)
+      rw [outputPin,inputPin]
+      rfl
+    · simp [chunk,selected]
 
 def oneRow {A : Type} [Inhabited A] {R N C : Nat} (M : Algebra A)
     (index : Fin N → Fin R) (h : Coord N C → A) (i : Fin N)

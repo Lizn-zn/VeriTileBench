@@ -2,6 +2,7 @@ import bench.tritonbench_g.dequantize_rowwise.Kernels
 import VeriTile.Triton.Float.ProgramIO
 import VeriTile.Triton.Float.ProfiledSoundness
 import VeriTile.Triton.Float.ProfiledMemory
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.DequantizeRowwise.FPExecution
 open VeriTile.Triton FP.Structural
@@ -69,13 +70,14 @@ theorem equivalence (x scale out : RegionName) (inv : ℝ) (n block lanes : Nat)
     (⟨source x scale out inv n block lanes, []⟩ : FP.ProfiledMemory.Program)
       ≡[([] : Spec.Assumptions FP.GuardedFragment)]
     (⟨indexCommutedSource x scale out inv n block lanes, []⟩ : FP.ProfiledMemory.Program) := by
-  apply VeriTile.Spec.FloatingPoint.ofNumerical
-  · rfl
-  · rfl
-  intro α _ M D hM u _
-  let v := execution (FP.ProfiledRewrite.engine M) x scale out inv n block lanes u
-  have same := same_run (FP.ProfiledRewrite.engine M) u x scale out inv n block lanes
-  exact ⟨v.val, v.val, v.property, same.symm.trans v.property, rfl⟩
+  inline_lets =>
+    apply VeriTile.Spec.FloatingPoint.ofNumerical
+    · rfl
+    · rfl
+    intro α _ M D hM u _
+    let v := execution (FP.ProfiledRewrite.engine M) x scale out inv n block lanes u
+    have same := same_run (FP.ProfiledRewrite.engine M) u x scale out inv n block lanes
+    exact ⟨v.val, v.val, v.property, same.symm.trans v.property, rfl⟩
 
 #axiomsClean equivalence
 

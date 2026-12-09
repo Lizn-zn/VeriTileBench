@@ -29,9 +29,7 @@ theorem signed_lane64_negative (n lane : Nat) : ¬(n:Int)*64+(lane:Int)<0 := by
 theorem signed_remainder (n d : Int) : n-d*(n/d)=n%d :=
   (Int.emod_def n d).symm
 
-theorem signed_nat_remainder (n d : Nat) :
-    (n:Int)-(d:Int)*((n:Int)/(d:Int))=(n%d:Nat) := by
-  simpa only [Int.natCast_emod] using (Int.emod_def (n:Int) (d:Int)).symm
+alias signed_nat_remainder := VeriTile.Bench.Lemmas.IntCast.sub_mul_div_eq_mod
 
 theorem signed_nat_remainder_product (n d : Nat) :
     (n:Int)-(d*(n/d):Nat)=(n%d:Nat) := by

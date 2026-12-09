@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.IORecurrence
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.QuoteValue
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Int8DequantMatmul.ScalarCast.IOValue
 open VeriTile Triton FP.Structural Quote
@@ -23,34 +24,35 @@ theorem source_value (q : IntegerModel I F H) [Inhabited (Sum F H)]
       Mathematical.splitValue q.ops s c selected divisor hasBias (IOLayout.data q.ops s vals)
         (⟨row s c (initial.pids 0) i.1,hr⟩,⟨col s c (initial.pids 0) i.2.1,hc⟩)
         ⟨initial.pids 1,hz⟩ := by
-  let cell : MatrixCell s :=
-    (⟨row s c (initial.pids 0) i.1,hr⟩,⟨col s c (initial.pids 0) i.2.1,hc⟩)
-  have wrapped : IORecurrence.wrappedCell s c (initial.pids 0) valid i=cell := by
-    apply Prod.ext
-    · apply Fin.ext
-      simp [IORecurrence.wrappedCell,cell,Nat.mod_eq_of_lt hr]
-    · apply Fin.ext
-      simp [IORecurrence.wrappedCell,cell,Nat.mod_eq_of_lt hc]
-  have hx:=factorX q s c hasBias initial valid
-  have hw:=factorW q s c hasBias initial valid
-  have rn:=prelude_rn (floating q) q s c hasBias initial valid
-  have pz:=prelude_pz (floating q) q s c hasBias initial
-  have acc:=IORecurrence.source_accumulation q s c hasBias vals initial cells selected plans valid hz i
-  rw [wrapped] at acc
-  have xr:=IOInputReads.rowScale s c hasBias vals initial cells cell.1
-  have xw:=IOInputReads.columnScale s c hasBias vals initial cells cell.2
-  dsimp only
-  unfold value
-  rw [acc,hx,hw,rn,pz,prelude_memory]
-  simp only [Nat.mod_eq_of_lt hr,Nat.mod_eq_of_lt hc]
-  rw [xr,xw]
-  cases hasBias
-  · rfl
-  ·
-    have xb:=IOInputReads.bias s c Bool.true vals initial cells cell.2 rfl
-    simp only [Int.ofNat_lt,hc,ite_true,Int.toNat_natCast]
-    rw [xb]
-    simp [Mathematical.splitValue,IOLayout.data,cell]
+  inline_lets =>
+    let cell : MatrixCell s :=
+      (⟨row s c (initial.pids 0) i.1,hr⟩,⟨col s c (initial.pids 0) i.2.1,hc⟩)
+    have wrapped : IORecurrence.wrappedCell s c (initial.pids 0) valid i=cell := by
+      apply Prod.ext
+      · apply Fin.ext
+        simp [IORecurrence.wrappedCell,cell,Nat.mod_eq_of_lt hr]
+      · apply Fin.ext
+        simp [IORecurrence.wrappedCell,cell,Nat.mod_eq_of_lt hc]
+    have hx:=factorX q s c hasBias initial valid
+    have hw:=factorW q s c hasBias initial valid
+    have rn:=prelude_rn (floating q) q s c hasBias initial valid
+    have pz:=prelude_pz (floating q) q s c hasBias initial
+    have acc:=IORecurrence.source_accumulation q s c hasBias vals initial cells selected plans valid hz i
+    rw [wrapped] at acc
+    have xr:=IOInputReads.rowScale s c hasBias vals initial cells cell.1
+    have xw:=IOInputReads.columnScale s c hasBias vals initial cells cell.2
+    dsimp only
+    unfold value
+    rw [acc,hx,hw,rn,pz,prelude_memory]
+    simp only [Nat.mod_eq_of_lt hr,Nat.mod_eq_of_lt hc]
+    rw [xr,xw]
+    cases hasBias
+    · rfl
+    ·
+      have xb:=IOInputReads.bias s c Bool.true vals initial cells cell.2 rfl
+      simp only [Int.ofNat_lt,hc,ite_true,Int.toNat_natCast]
+      rw [xb]
+      simp [Mathematical.splitValue,IOLayout.data,cell]
 
 #axiomsClean source_value
 end

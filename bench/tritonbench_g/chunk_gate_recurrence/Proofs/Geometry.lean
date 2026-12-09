@@ -1,4 +1,8 @@
 import bench.tritonbench_g.chunk_gate_recurrence.Proofs.Base
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.ChunkGateRecurrence
 noncomputable section
 
@@ -18,27 +22,15 @@ theorem seed_dense_address (c : Shape) (h tk tv e j : Nat) :
   unfold seedDenseOffset
   ring
 
-theorem digit_injective (n a b a' b' : Nat) (hb : b<n) (hb' : b'<n)
-    (he : a*n+b=a'*n+b') : a=a' ∧ b=b' := by
-  have ha : a=a' := by
-    by_contra h
-    rcases lt_or_gt_of_ne h with h|h
-    · have hm := Nat.mul_le_mul_right n (Nat.succ_le_iff.mpr h)
-      simp only [Nat.succ_mul] at hm
-      omega
-    · have hm := Nat.mul_le_mul_right n (Nat.succ_le_iff.mpr h)
-      simp only [Nat.succ_mul] at hm
-      omega
-  exact ⟨ha,by simpa [ha] using he⟩
 
 theorem matrix_injective (c : Shape) (h t k v h' t' k' v' : Nat)
     (ht : t<c.N) (hk : k<c.K) (hv : v<c.V)
     (ht' : t'<c.N) (hk' : k'<c.K) (hv' : v'<c.V)
     (he : matrixOffset c h t k v=matrixOffset c h' t' k' v') :
     h=h' ∧ t=t' ∧ k=k' ∧ v=v' := by
-  obtain ⟨h1,hv1⟩ := digit_injective c.V _ _ _ _ hv hv' he
-  obtain ⟨h2,hk1⟩ := digit_injective c.K _ _ _ _ hk hk' h1
-  obtain ⟨hh1,ht1⟩ := digit_injective c.N _ _ _ _ ht ht' h2
+  obtain ⟨h1,hv1⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.V) hv hv' he
+  obtain ⟨h2,hk1⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.K) hk hk' h1
+  obtain ⟨hh1,ht1⟩ := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.N) ht ht' h2
   exact ⟨hh1,ht1,hk1,hv1⟩
 
 theorem coordinate_coverage (c : Shape) (k v : Nat) (hk : k<c.K) (hv : v<c.V) :

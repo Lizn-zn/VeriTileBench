@@ -146,7 +146,7 @@ theorem complete_frame (codec : Codec α) (destination : Region) (compute : Stat
   apply frame
   intro w hw ⟨hr,ha⟩
   have active := (grid.complete_mem order complete w).mp hw
-  have bound := rowMajor_bound rows columns w.row w.col active.1 active.2
+  have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := rows) (m := columns) (a := w.row) (b := w.col) active.1 active.2
   rcases outside with h|h
   · exact h hr
   · omega

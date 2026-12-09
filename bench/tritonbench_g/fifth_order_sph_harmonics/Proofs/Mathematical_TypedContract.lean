@@ -1,4 +1,8 @@
 import bench.tritonbench_g.fifth_order_sph_harmonics.Proofs.Mathematical_TypedExecution
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.FifthOrderSphHarmonics.TypedFP
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -33,13 +37,8 @@ private theorem fold_memory {α ι : Type} (l : List ι) (r : RegionName)
       funext r' o
       simp [hi]
 
-/-- Signed source indexing agrees with the natural logical addresses here:
-all factors and offsets are nonnegative. Numeral-specific simp instances avoid
-rewriting casts in the opposite direction. -/
-private theorem cast_add_literal (a b : Nat) :
-    (a : Int) + (OfNat.ofNat b : Int) = ((a + b : Nat) : Int) := by rfl
-private theorem cast_mul_literal (a b : Nat) :
-    (a : Int) * (OfNat.ofNat b : Int) = ((a * b : Nat) : Int) := by rfl
+private alias cast_add_literal := VeriTile.Bench.Lemmas.IntCast.natCast_add_ofNat
+private alias cast_mul_literal := VeriTile.Bench.Lemmas.IntCast.natCast_mul_ofNat
 
 /-- Memory of the full source equals the eleven independently specified
 channel scatters, preserving all original operation order and masks. -/

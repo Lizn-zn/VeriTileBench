@@ -1,4 +1,8 @@
 import bench.tritonbench_g.matmul_triton2.Proofs.Logical
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.MatmulTriton2.Revision001.RealSum
 open VeriTile.Triton
 
@@ -46,26 +50,9 @@ theorem chunks_eq (f : Nat → ℝ) (B n : Nat) : chunks f B n=sum f (n*B) := by
   | zero => simp [chunks, sum]
   | succ n ih => simp only [chunks, ih, Nat.succ_mul, sum_add]
 
-theorem ceil_cover (K B : Nat) (hB : 0<B) : K≤((K+B-1)/B)*B := by
-  have hq := Nat.div_add_mod (K+B-1) B
-  have hr := Nat.mod_lt (K+B-1) hB
-  rw [Nat.mul_comm B] at hq
-  omega
+alias ceil_cover := VeriTile.Bench.Lemmas.IndexBounds.le_ceil_div_mul
 
-theorem ceil_exact (K B : Nat) (hB : 0<B) (he : K%B=0) :
-    K=((K+B-1)/B)*B := by
-  have hq := Nat.div_add_mod K B
-  have hc := Nat.div_add_mod (K+B-1) B
-  have hr := Nat.mod_lt (K+B-1) hB
-  rw [Nat.mul_comm B, he] at hq
-  have hk : K=K/B*B := by omega
-  have hd : (K+B-1)/B=K/B := by
-    apply Nat.div_eq_of_lt_le
-    · omega
-    · rw [Nat.add_mul, Nat.one_mul]
-      omega
-  rw [hd]
-  exact hk
+alias ceil_exact := VeriTile.Bench.Lemmas.IndexBounds.eq_ceil_div_mul_of_mod_eq_zero
 
 #axiomsClean sum_congr
 #axiomsClean fin_fold

@@ -1,28 +1,53 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.cache_transform_triton.Proofs.PairIO
 
-/-! Exact whole-grid equivalence of the original byte gather and its quotient
-remainder address optimization. No floating operation changes, and no numerical
-assumption or experiment is needed. The public exact-cell input mode preserves
-the accepted metadata, byte payload and exterior-memory scope. -/
-namespace VeriTile.Bench.Repairs.CacheTransform.Equivalence
+/-! Public rounded-real FP equivalence for the cache row-gather copy and its
+shared quotient/remainder address candidate over every program of the launch.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.CacheTransform.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.CacheTransform
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original {A : Type} (M : Algebra A) (p : Parameters) (n capacity : Nat) :=
-  ProgramIO.Implementation.original (cacheIO M p n capacity) (CacheIO.Domain M p n capacity) .exactCells
-abbrev quotientRemainder {A : Type} (M : Algebra A) (p : Parameters) (n capacity : Nat) :=
-  ProgramIO.Implementation.ofVariant (PairIO.candidate M p n capacity) (CacheIO.Domain M p n capacity) .exactCells
+namespace IO.FP
+/-- Signed row metadata, the byte cache and the gathered output bytes. -/
+def io (p : Parameters) (n capacity : Nat) : ProgramIO Ext Ext :=
+  windows (cacheIO Exact.back p n capacity)
 
-/-- The complete actual source/candidate grids, all output bytes and both
-source safety/exterior-frame results on the original accepted domain. -/
-specification quotient_remainder_equiv {A : Type} [Inhabited A]
-    (M : Algebra A) (p : Parameters) (n capacity : Nat)
-    (start : p.start=0) (block : p.block=256) (grid : blocks p.count≤gridLimit) :
-    original M p n capacity ≡[[]] quotientRemainder M p n capacity := by
-  exact ProgramIO.Implementation.of_equivalentOnCells (PairIO.candidate M p n capacity)
-    (PairIO.equivalent M p n capacity start block grid)
+/-- The existing launch constants and the metadata/payload domain. -/
+def admissible (p : Parameters) (n capacity : Nat) (xs : (io p n capacity).Inputs) : Prop :=
+  p.start = 0 ∧ p.block = 256 ∧ blocks p.count ≤ gridLimit ∧
+    CacheIO.Domain Exact.back p n capacity xs
+end IO.FP
 
-#axiomsClean quotient_remainder_equiv
+section
+variable (p : Parameters) (n capacity : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p n capacity) (IO.FP.admissible p n capacity) where
+  launches := fun _ => [.ofJobs (source p) (jobs Exact.back p (blocks p.count))]
+  outputPrecision := ((IO.FP.io p n capacity).outputs.map (·.dtype))
+
+/-- The candidate computes the row quotient once and reuses it for the remainder. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p n capacity) (IO.FP.admissible p n capacity) where
+  launches := fun _ => [.ofJobs (quotientRemainder p) (jobs Exact.back p (blocks p.count))]
+  outputPrecision := ((IO.FP.io p n capacity).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p n capacity ≡[R] candidate p n capacity
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p n capacity R
+
 end
-end VeriTile.Bench.Repairs.CacheTransform.Equivalence
+
+end
+end VeriTile.Bench.Repairs.CacheTransform.RoundedFP

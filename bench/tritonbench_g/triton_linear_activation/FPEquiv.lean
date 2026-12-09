@@ -1,32 +1,57 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.triton_linear_activation.Proofs.Pair
 
-namespace VeriTile.Bench.Repairs.TritonLinearActivation.FPEquiv
-open VeriTile Triton FP.Structural KernelSource KernelContract KernelValues
+/-! Public rounded-real FP equivalence for one program of the fused linear-activation
+kernel and its shift-strength-reduced candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.TritonLinearActivation.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelSource
+open KernelContract
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original {α β : Type} (M : Algebra β) (D : Dot β) (encode : α → β) (observe : β → α)
-    (mode : Mode) (p : Parameters) (pid : Nat) :=
-  ProgramIO.Implementation.original (LinearIO.programIO M D encode observe mode p pid) (fun _ => True)
+/-- One program with program id `pid` on axis 0, as in the source invocation. -/
+def launch (kernel : ComputeKernel) (pid : Nat) : KernelLaunch :=
+  ⟨kernel, [{ pids := fun _ => pid, setPids := fun ax => ax == 0 }]⟩
 
-def shifted {α β : Type} (M : Algebra β) (D : Dot β) (encode : α → β) (observe : β → α)
-    (mode : Mode) (p : Parameters) (pid : Nat) :=
-  ProgramIO.Implementation.ofVariant (Pair.variant M D encode observe mode p pid) (fun _ => True)
+namespace IO.FP
+/-- The input, weight and optional bias tiles of program `pid`, and its output and
+optional saved pre-activation tiles. -/
+def io (mode : Mode) (p : Parameters) (pid : Nat) : ProgramIO Ext Ext :=
+  ofMemory (LinearIO.memory Ext mode p pid)
 
-/-- One complete source invocation, including both storage modes, all activation,
-bias and saved-output branches and the complete descending K loop. The candidate
-uses exact integer shift strength reduction at GROUP_M=8, with the original
-formula for every other GROUP_M. No numerical rule or finite-value guard is used. -/
-specification kernel_equiv {α β : Type} [Inhabited β] (M : Algebra β) (D : Dot β)
-    (encode : α → β) (observe : β → α) (mode : Mode) (p : Parameters) (pid : Nat)
-    (positive : 0 < p.blockInner) (strides : CanonicalStrides p) (separate : p.saved ≠ p.output) :
-    original M D encode observe mode p pid ≡[[]] shifted M D encode observe mode p pid :=
-  ProgramIO.Implementation.of_equivalent (Pair.variant M D encode observe mode p pid)
-    (Pair.equivalent M D encode observe mode p pid positive strides separate)
+/-- The existing block, stride and output-separation conditions. -/
+def admissible (mode : Mode) (p : Parameters) (pid : Nat) (_xs : (io mode p pid).Inputs) : Prop :=
+  0 < p.blockInner ∧ CanonicalStrides p ∧ p.saved ≠ p.output
+end IO.FP
 
-#print_fp_assumptions kernel_equiv
-#axiomsClean kernel_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (mode : Mode) (p : Parameters) (pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io mode p pid) (IO.FP.admissible mode p pid) where
+  launches := fun _ => [launch (source mode p) pid]
+  outputPrecision := ((IO.FP.io mode p pid).outputs.map (·.dtype))
+
+/-- The candidate uses integer shift strength reduction at GROUP_M=8. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io mode p pid) (IO.FP.admissible mode p pid) where
+  launches := fun _ => [launch (CandidateSource.source mode p) pid]
+  outputPrecision := ((IO.FP.io mode p pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original mode p pid ≡[R] candidate mode p pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem mode p pid R
+
 end
-end VeriTile.Bench.Repairs.TritonLinearActivation.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.TritonLinearActivation.RoundedFP

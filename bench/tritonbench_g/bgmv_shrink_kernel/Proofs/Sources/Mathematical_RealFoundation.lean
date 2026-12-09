@@ -1,5 +1,9 @@
 import VeriTile.Triton
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-! Mathematical foundation from the earlier active-surface proof.
 
@@ -803,27 +807,9 @@ private theorem bTilePtr_eval (lora_ptr : RegionName)
 
 /-! ### The masked `.real` store under `execR R` -/
 
-/-- A `.real`-typed rounded write **is** the `writeMemAsR R .real` write
-(`writeMemTypedR` delegates `.real` to the exact `writeMemTyped`, and
-`RoundingModel.storeValue_real` says `R.storeValue .real` is exactly the
-finite-fallback demotion). Lets the `.real` masked store reuse the
-`writeMemAsR` scatter readback/frame family. -/
-private theorem writeMemTypedR_real_eq (R : RoundingModel) (s : BlockState)
-    (region : RegionName) (offset : Nat) (v : TileCarrier TileDType.real) :
-    s.writeMemTypedR R .real region offset v
-      = s.writeMemAsR R .real region offset v := by
-  show s.writeMemTyped .real region offset v = _
-  simp only [BlockState.writeMemTyped, BlockState.writeMemAs,
-    BlockState.writeMemAsR, RoundingModel.storeValue_real]
+private alias writeMemTypedR_real_eq := VeriTile.Bench.Lemmas.TritonDSL.writeMemTypedR_real_eq
 
-/-- Tag-exact readback of a stored `.real` cell through `readMemAs .real`:
-the `storeValue ∘ ofReal` round trip is the identity on a defined real. -/
-private theorem readMemAs_real_of_cell {s : BlockState} {region : RegionName}
-    {offset : Nat} {x : ℝ}
-    (h : s.mem region offset
-      = MemCell.of FloatDType.real.toTileDType (FloatDType.real.ofReal x)) :
-    s.readMemAs .real region offset = FloatDType.real.ofReal x := by
-  simp [BlockState.readMemAs, h, FloatDType.storeValue, FloatDType.ofReal]
+private alias readMemAs_real_of_cell := VeriTile.Bench.Lemmas.TritonDSL.readMemAs_real_of_cell
 
 /-- The output-window scatter offsets are injective over the whole lane tile
 (from `0 < cn_stride`, via `affine1D_inj`). -/

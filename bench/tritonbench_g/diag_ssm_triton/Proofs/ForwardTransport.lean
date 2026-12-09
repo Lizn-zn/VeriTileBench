@@ -3,6 +3,7 @@ import VeriTile.Triton.Semantics.Integer
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_RealReference
 import bench.tritonbench_g.diag_ssm_triton.Proofs.Mathematical_Erasure
 import VeriTile.Triton.Memory.FlattenTolerant
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.DiagSsmTriton.ForwardTransport
 open VeriTile.Triton
@@ -206,25 +207,26 @@ theorem loop_related (p : ForwardLayout) (base : BlockState) (stop start : Nat)
       stepForLoopAux "t" start stop
         (RealReference.diagSsmForwardLoopBody p.x p.y p.batch p.dim p.B) b=some y ∧
       Related p base x y := by
-  by_cases active : start<stop
-  · have activeInt : (start : Int)<stop := by exact_mod_cast active
-    rw [stepForRangeIntAux.step_lt (by decide) activeInt,stepForLoopAux.step_lt active]
-    obtain ⟨carried,ha,hb⟩:=related.carried
-    obtain ⟨transition,hla,hlb⟩:=related.transition
-    let nextA:=sourceNext p base start a carried transition related.sourceColumns related.sourceMask ha hla
-    let nextB:=modelNext p base start b carried transition related.modelColumns related.modelMask hb hlb
-    have nextRelated : Related p base nextA.val nextB.val :=
-      next_related p base start a b carried transition related ha hb hla hlb
-    obtain ⟨x,y,hx,hy,hr⟩:=loop_related p base stop (start+1) (by omega) nextA.val nextB.val nextRelated
-    refine ⟨x,y,?_,?_,hr⟩
-    · rw [nextA.property]
-      simpa only [Option.bind_some,Nat.cast_add,Nat.cast_one] using hx
-    · rw [nextB.property]
-      simpa only [Option.bind_some] using hy
-  · have done : stop≤start := by omega
-    have doneInt : (stop : Int)≤start := by exact_mod_cast done
-    rw [stepForRangeIntAux.step_ge (by decide) doneInt,stepForLoopAux.step_ge done]
-    exact ⟨a,b,rfl,rfl,related⟩
+  inline_lets =>
+    by_cases active : start<stop
+    · have activeInt : (start : Int)<stop := by exact_mod_cast active
+      rw [stepForRangeIntAux.step_lt (by decide) activeInt,stepForLoopAux.step_lt active]
+      obtain ⟨carried,ha,hb⟩:=related.carried
+      obtain ⟨transition,hla,hlb⟩:=related.transition
+      let nextA:=sourceNext p base start a carried transition related.sourceColumns related.sourceMask ha hla
+      let nextB:=modelNext p base start b carried transition related.modelColumns related.modelMask hb hlb
+      have nextRelated : Related p base nextA.val nextB.val :=
+        next_related p base start a b carried transition related ha hb hla hlb
+      obtain ⟨x,y,hx,hy,hr⟩:=loop_related p base stop (start+1) (by omega) nextA.val nextB.val nextRelated
+      refine ⟨x,y,?_,?_,hr⟩
+      · rw [nextA.property]
+        simpa only [Option.bind_some,Nat.cast_add,Nat.cast_one] using hx
+      · rw [nextB.property]
+        simpa only [Option.bind_some] using hy
+    · have done : stop≤start := by omega
+      have doneInt : (stop : Int)≤start := by exact_mod_cast done
+      rw [stepForRangeIntAux.step_ge (by decide) doneInt,stepForLoopAux.step_ge done]
+      exact ⟨a,b,rfl,rfl,related⟩
 termination_by stop-start
 decreasing_by omega
 
@@ -252,21 +254,22 @@ theorem runs_related (p : ForwardLayout) (length : Nat) (u : BlockState) :
     ∃ a b, exec (source p length) u=some a ∧
       exec (RealReference.diag_ssm_forward_kernel p.s p.x p.l p.y length p.batch p.dim p.B).toAlgKernel u=some b ∧
       a.ObsAgree b := by
-  let a0:=setup p length u
-  let b0:=modelSetup p u
-  have initial : Related p u a0.val b0.val := setup_related p length u
-  obtain ⟨a,b,ha,hb,related⟩:=loop_related p u length 0 (Nat.zero_le _) a0.val b0.val initial
-  simp only [Nat.cast_zero] at ha
-  refine ⟨a,b,?_,?_,related.observations⟩
-  · unfold exec
-    rw [source_code,ProgramRewrite.append,a0.property]
-    simp only [stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some]
-    simp only [Int.ofNat_eq_natCast]
-    rw [ha]
-  · unfold exec
-    rw [RealReference.diag_ssm_forward_kernel_toAlg_body]
-    simp only [RealReference.diagSsmForwardProjectedBody,ProgramRewrite.append,b0.property,
-      stepStmts,stepStmt,Option.bind_some,hb]
+  inline_lets =>
+    let a0:=setup p length u
+    let b0:=modelSetup p u
+    have initial : Related p u a0.val b0.val := setup_related p length u
+    obtain ⟨a,b,ha,hb,related⟩:=loop_related p u length 0 (Nat.zero_le _) a0.val b0.val initial
+    simp only [Nat.cast_zero] at ha
+    refine ⟨a,b,?_,?_,related.observations⟩
+    · unfold exec
+      rw [source_code,ProgramRewrite.append,a0.property]
+      simp only [stepStmts,stepStmt,evalOp.eq_def,Tile.scalar,pure,bind,Option.bind_some]
+      simp only [Int.ofNat_eq_natCast]
+      rw [ha]
+    · unfold exec
+      rw [RealReference.diag_ssm_forward_kernel_toAlg_body]
+      simp only [RealReference.diagSsmForwardProjectedBody,ProgramRewrite.append,b0.property,
+        stepStmts,stepStmt,Option.bind_some,hb]
 
 
 #guard_msgs (drop info) in

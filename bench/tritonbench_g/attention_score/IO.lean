@@ -1,6 +1,7 @@
 import VeriTile.Triton.Memory.LogicalIO
 import bench.tritonbench_g.attention_score.Proofs.PublicKernel
 import VeriTile.Triton.Memory.AlgorithmProgramIO
+import bench.support.FP.KernelReplay
 /-! Full score-grid Real IO with the original input roles and empty dispatch.
 The already allocated zero output is an explicit input only when the source
 grid is skipped. No new initializer, wrapper executor or source is introduced. -/
@@ -34,16 +35,17 @@ def outputCoordinates (c : Shape) (i : Fin c.outputSize) : Fin c.Z × Fin c.H ×
 theorem output_address (c : Shape) (i : Fin c.outputSize) :
     c.outputBase (outputCoordinates c i).1.val (outputCoordinates c i).2.1.val +
       (outputCoordinates c i).2.2.val = i.val := by
-  let outer : Fin (c.Z*c.H) × Fin c.NK := finProdFinEquiv.symm i
-  let inner : Fin c.Z × Fin c.H := finProdFinEquiv.symm outer.1
-  have ho := congrArg Fin.val (finProdFinEquiv.apply_symm_apply i)
-  have hi := congrArg Fin.val (finProdFinEquiv.apply_symm_apply outer.1)
-  change c.outputBase inner.1.val inner.2.val + outer.2.val = i.val
-  change inner.2.val+c.H*inner.1.val=outer.1.val at hi
-  change outer.2.val+c.NK*outer.1.val=i.val at ho
-  have hi' : inner.1.val*c.H+inner.2.val=outer.1.val := by simpa [Nat.mul_comm,Nat.add_comm] using hi
-  rw [Shape.outputBase,hi']
-  simpa [Nat.mul_comm,Nat.add_comm] using ho
+  inline_lets =>
+    let outer : Fin (c.Z*c.H) × Fin c.NK := finProdFinEquiv.symm i
+    let inner : Fin c.Z × Fin c.H := finProdFinEquiv.symm outer.1
+    have ho := congrArg Fin.val (finProdFinEquiv.apply_symm_apply i)
+    have hi := congrArg Fin.val (finProdFinEquiv.apply_symm_apply outer.1)
+    change c.outputBase inner.1.val inner.2.val + outer.2.val = i.val
+    change inner.2.val+c.H*inner.1.val=outer.1.val at hi
+    change outer.2.val+c.NK*outer.1.val=i.val at ho
+    have hi' : inner.1.val*c.H+inner.2.val=outer.1.val := by simpa [Nat.mul_comm,Nat.add_comm] using hi
+    rw [Shape.outputBase,hi']
+    simpa [Nat.mul_comm,Nat.add_comm] using ho
 
 theorem key_all_heads_bound (c : Shape) (z : Fin c.Z) (h : Fin c.HK)
     (j : Fin c.NK) (d : Fin c.D) :

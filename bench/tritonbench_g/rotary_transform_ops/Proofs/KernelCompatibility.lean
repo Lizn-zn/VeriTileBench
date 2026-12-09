@@ -9,17 +9,7 @@ namespace VeriTile.Bench.Repairs.RotaryTransformOps
 open VeriTile.Triton FP.Structural
 noncomputable section
 
-theorem rotary_transform_ops_correct_real (c : Config) (valid : c.Valid) (initial : State ℝ)
-    (md : ProgramModel.MetadataBinding c initial) (suffix : KernelEndpoints.TailReady c initial)
-    (cumulative64 offsets64 : Bool) :
-    ∃ final,TypedGrid.run realOps c cumulative64 offsets64 initial=some final ∧
-      (∀ batch row head col,batch<c.shape.batches → row<c.length batch →
-        head<c.shape.heads → col<c.shape.width →
-        (final.mem (KernelAlgebra.regionName c.shape.output)
-          (c.shape.address (c.start batch+row) head col)).read .real=
-            realFormula c (KernelAlgebra.memory initial) batch row head col) ∧
-      (∀ r o,TypedGrid.Outside c r o → final.mem r o=initial.mem r o) :=
-  KernelEndpoints.real c valid initial md suffix cumulative64 offsets64
+alias rotary_transform_ops_correct_real := VeriTile.Bench.Repairs.RotaryTransformOps.KernelEndpoints.real
 abbrev rotary_transform_ops_reference := realFormula
 abbrev rotary_transform_ops_grid_order := @TypedGrid.complete_order
 abbrev rotary_transform_ops_output_coverage := KernelEndpoints.every_token
@@ -42,17 +32,7 @@ namespace VeriTile.Bench.Repairs.RotaryTransformOps
 open VeriTile.Triton FP.Structural
 noncomputable section
 
-theorem rotary_transform_ops_kernel_fp32 (c : Config) (valid : c.Valid) (p : Native.Instructions) (initial : State Native.Node)
-    (md : ProgramModel.MetadataBinding c initial) (suffix : KernelEndpoints.TailReady c initial)
-    (cumulative64 offsets64 : Bool) :
-    ∃ final,TypedGrid.run (Native.ops p) c cumulative64 offsets64 initial=some final ∧
-      (∀ batch row head col,batch<c.shape.batches → row<c.length batch →
-        head<c.shape.heads → col<c.shape.width →
-        ((final.mem (KernelAlgebra.regionName c.shape.output)
-          (c.shape.address (c.start batch+row) head col)).read .real).value=
-            nativeFormula c p (Native.project (KernelAlgebra.memory initial)) batch row head col) ∧
-      (∀ r o,TypedGrid.Outside c r o → final.mem r o=initial.mem r o) :=
-  KernelEndpoints.native c valid p initial md suffix cumulative64 offsets64
+alias rotary_transform_ops_kernel_fp32 := VeriTile.Bench.Repairs.RotaryTransformOps.KernelEndpoints.native
 abbrev rotary_transform_ops_native_reference := nativeFormula
 abbrev rotary_transform_ops_native_graph := Native.source_graph_lowering
 abbrev rotary_transform_ops_padded_integer := KernelIndex.padded_coefficient

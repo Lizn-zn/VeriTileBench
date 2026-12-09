@@ -1,6 +1,7 @@
 import bench.tritonbench_g.reversed_cumsum.Proofs.Mathematical_SignedRange
 import bench.tritonbench_g.chunk_cumsum_vector.Proofs.RealStep
 import bench.tritonbench_g.chunk_cumsum_vector.Proofs.RealData
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkCumsumVector.RealLoop
 open VeriTile.Triton IndexProgram RealProgram RealValues RealStep RealData
@@ -62,69 +63,70 @@ theorem iteration (initial : BlockState) (h : Call) (c : Config) (hc : 0<c.BT)
     (hq : q<Geometry.chunks h c) (inv : Holds initial h c p a q u) :
     ∃ v, stepStmts (loopBody h c) (u.setReg "i_t" .int [] (Tile.scalar q))=some v ∧
       Holds initial h c p a (q+1) v := by
-  let f := value h c p.feature p.row a (initial.undef h.input)
-  let acc := carry c f q
-  let entry := u.setReg "i_t" .int [] (Tile.scalar q)
-  let pre := beforeStore h c p.feature p.row q f acc entry
-  let v := result h c p.feature p.row q f acc entry
-  have he := RealStep.executes h c p.feature p.row q f acc entry
-    (by simp [entry]) (by simp [entry,inv.batch]) (by simp [entry,inv.head])
-    (by simp [entry,inv.mask]) (by simp [entry,inv.columns])
-    (by simp [entry,inv.triangular]) (by simpa [entry,acc,f] using inv.accumulated)
-    (by intro i j; simpa [entry,inv.input,inv.undef,f] using value_chunk h c hc p a (initial.undef h.input) q hq i j)
-  refine ⟨v,he,?_,Nat.succ_le_of_lt hq,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-  · exact (scatter_undef h c p.feature p.row q f acc pre).trans inv.undef
-  · simp [v,result,scatter,beforeStore,entry,inv.batch]
-  · simp [v,result,scatter,beforeStore,entry,inv.head]
-  · simp [v,result,scatter,beforeStore,entry,inv.mask]
-  · simp [v,result,scatter,beforeStore,entry,inv.columns]
-  · simp [v,result,scatter,beforeStore,entry,inv.triangular]
-  · simp [v,result,acc,f,next_carry]
-  · intro off
-    change (scatter h c p.feature p.row q f acc pre).readMem h.input off=a off
-    rw [scatter,BlockState.scatter_prop_masked_preserves_other_region _ _ _ _ _ distinct]
-    simpa [pre,beforeStore,entry] using inv.input off
-  · intro t j ha ht
-    change (scatter h c p.feature p.row q f acc pre).readMem h.output (address h p t j)=_
-    have start := Geometry.chunk_start h c hc q hq
-    by_cases prior : t<q*c.BT
-    · rw [scatter,BlockState.scatter_prop_masked_preserves_other_offset]
-      · simpa [pre,beforeStore,entry] using inv.output t j ha prior
-      · intro idx hi heq
-        have coords := Geometry.active_coordinates h c p q idx.1.val idx.2.1.val hi
-        have bounds := (Geometry.active_iff h c p q idx.1.val idx.2.1.val start).mp hi
-        rw [coords.1,coords.2] at heq
-        have eq := (unique _ _ idx.2.1 j bounds ha heq).1
-        omega
-    · have hi : t-q*c.BT<c.BT := by rw [Nat.add_mul,Nat.one_mul] at ht; omega
-      let i : Fin c.BT := ⟨t-q*c.BT,hi⟩
-      have ti : q*c.BT+i.val=t := by dsimp [i]; omega
-      have hm : Geometry.active h c p.feature q i.val j.val :=
-        (Geometry.active_iff h c p q i.val j.val start).mpr (by simpa [ti] using ha)
-      have coords := Geometry.active_coordinates h c p q i.val j.val hm
-      have read := BlockState.scatter_readback_prop_masked_nd_of_true
-        (region:=h.output) pre
-        (fun idx : TileIndex [c.BT,BS] => h.outputStrides.address h.H p.row
-          (Geometry.time h c q idx.1.val) (Geometry.column h p.feature idx.2.1.val))
-        (fun idx => acc idx.2.1+chunkPrefix c f q idx.1 idx.2.1)
-        (fun idx => Geometry.active h c p.feature q idx.1.val idx.2.1.val)
-        (i,j,PUnit.unit) hm (by
-          rintro ⟨k,e,⟨⟩⟩ hk heq
-          have kc := Geometry.active_coordinates h c p q k.val e.val hk
-          have kb := (Geometry.active_iff h c p q k.val e.val start).mp hk
-          dsimp only at heq
-          rw [kc.1,kc.2,coords.1,coords.2] at heq
-          obtain ⟨ht,hj⟩ := unique _ _ e j kb ((Geometry.active_iff h c p q i.val j.val start).mp hm) heq
-          have ki : k=i := Fin.ext (by omega)
-          subst k; subst e; rfl)
-      change (scatter h c p.feature p.row q f acc pre).readMem h.output
-        (h.outputStrides.address h.H p.row (Geometry.time h c q i.val) (Geometry.column h p.feature j.val))=_ at read
-      rw [coords.1,coords.2,ti] at read
-      rw [address,read]
-      exact (prefix_at_chunk h c p a (initial.undef h.input) q i j (by simpa [ti] using ha.1) ha.2).trans (by rw [ti])
-  · have frame := scatter_frame h c hc p q hq f acc pre
-    intro r off hn
-    exact (inv.frame r off hn).trans (frame r off hn)
+  inline_lets =>
+    let f := value h c p.feature p.row a (initial.undef h.input)
+    let acc := carry c f q
+    let entry := u.setReg "i_t" .int [] (Tile.scalar q)
+    let pre := beforeStore h c p.feature p.row q f acc entry
+    let v := result h c p.feature p.row q f acc entry
+    have he := RealStep.executes h c p.feature p.row q f acc entry
+      (by simp [entry]) (by simp [entry,inv.batch]) (by simp [entry,inv.head])
+      (by simp [entry,inv.mask]) (by simp [entry,inv.columns])
+      (by simp [entry,inv.triangular]) (by simpa [entry,acc,f] using inv.accumulated)
+      (by intro i j; simpa [entry,inv.input,inv.undef,f] using value_chunk h c hc p a (initial.undef h.input) q hq i j)
+    refine ⟨v,he,?_,Nat.succ_le_of_lt hq,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    · exact (scatter_undef h c p.feature p.row q f acc pre).trans inv.undef
+    · simp [v,result,scatter,beforeStore,entry,inv.batch]
+    · simp [v,result,scatter,beforeStore,entry,inv.head]
+    · simp [v,result,scatter,beforeStore,entry,inv.mask]
+    · simp [v,result,scatter,beforeStore,entry,inv.columns]
+    · simp [v,result,scatter,beforeStore,entry,inv.triangular]
+    · simp [v,result,acc,f,next_carry]
+    · intro off
+      change (scatter h c p.feature p.row q f acc pre).readMem h.input off=a off
+      rw [scatter,BlockState.scatter_prop_masked_preserves_other_region _ _ _ _ _ distinct]
+      simpa [pre,beforeStore,entry] using inv.input off
+    · intro t j ha ht
+      change (scatter h c p.feature p.row q f acc pre).readMem h.output (address h p t j)=_
+      have start := Geometry.chunk_start h c hc q hq
+      by_cases prior : t<q*c.BT
+      · rw [scatter,BlockState.scatter_prop_masked_preserves_other_offset]
+        · simpa [pre,beforeStore,entry] using inv.output t j ha prior
+        · intro idx hi heq
+          have coords := Geometry.active_coordinates h c p q idx.1.val idx.2.1.val hi
+          have bounds := (Geometry.active_iff h c p q idx.1.val idx.2.1.val start).mp hi
+          rw [coords.1,coords.2] at heq
+          have eq := (unique _ _ idx.2.1 j bounds ha heq).1
+          omega
+      · have hi : t-q*c.BT<c.BT := by rw [Nat.add_mul,Nat.one_mul] at ht; omega
+        let i : Fin c.BT := ⟨t-q*c.BT,hi⟩
+        have ti : q*c.BT+i.val=t := by dsimp [i]; omega
+        have hm : Geometry.active h c p.feature q i.val j.val :=
+          (Geometry.active_iff h c p q i.val j.val start).mpr (by simpa [ti] using ha)
+        have coords := Geometry.active_coordinates h c p q i.val j.val hm
+        have read := BlockState.scatter_readback_prop_masked_nd_of_true
+          (region:=h.output) pre
+          (fun idx : TileIndex [c.BT,BS] => h.outputStrides.address h.H p.row
+            (Geometry.time h c q idx.1.val) (Geometry.column h p.feature idx.2.1.val))
+          (fun idx => acc idx.2.1+chunkPrefix c f q idx.1 idx.2.1)
+          (fun idx => Geometry.active h c p.feature q idx.1.val idx.2.1.val)
+          (i,j,PUnit.unit) hm (by
+            rintro ⟨k,e,⟨⟩⟩ hk heq
+            have kc := Geometry.active_coordinates h c p q k.val e.val hk
+            have kb := (Geometry.active_iff h c p q k.val e.val start).mp hk
+            dsimp only at heq
+            rw [kc.1,kc.2,coords.1,coords.2] at heq
+            obtain ⟨ht,hj⟩ := unique _ _ e j kb ((Geometry.active_iff h c p q i.val j.val start).mp hm) heq
+            have ki : k=i := Fin.ext (by omega)
+            subst k; subst e; rfl)
+        change (scatter h c p.feature p.row q f acc pre).readMem h.output
+          (h.outputStrides.address h.H p.row (Geometry.time h c q i.val) (Geometry.column h p.feature j.val))=_ at read
+        rw [coords.1,coords.2,ti] at read
+        rw [address,read]
+        exact (prefix_at_chunk h c p a (initial.undef h.input) q i j (by simpa [ti] using ha.1) ha.2).trans (by rw [ti])
+    · have frame := scatter_frame h c hc p q hq f acc pre
+      intro r off hn
+      exact (inv.frame r off hn).trans (frame r off hn)
 
 def statement (h : Call) (c : Config) : Stmt :=
   .forRangeInt "i_t" (.constInt 0) (.castNatToInt (countOp h c)) (.constNat 1) (loopBody h c)

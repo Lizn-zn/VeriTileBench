@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rmsnorm_implementation.Proofs.Mathematical_Real
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 
 /-! Active-output injectivity is sufficient. In particular a single logical
 column may have zero output stride; masked tail addresses need not be unique.
@@ -109,29 +110,30 @@ theorem output_invariant
       stride_x_batch stride_x_m stride_x_k stride_rms_w
       stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE eps
       (off + BLOCK_N_SIZE) st' := by
-  intro col hWritten
-  by_cases hOld : col.val < off
-  · rw [rmsOutLoopBody_step_preserves_old_output s0 st st' x_ptr rms_w_ptr out_ptr
-      stride_x_batch stride_x_m stride_x_k stride_rms_w
-      stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
-      col hOld hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW hOutInj hStep]
-    exact hInv col hOld
-  · have hOffLe : off ≤ col.val := Nat.le_of_not_gt hOld
-    let lane : Fin BLOCK_N_SIZE := ⟨col.val - off, by omega⟩
-    have hLaneActive : off + lane.val < N_SIZE := by
-      have hcol : off + lane.val = col.val := by
+  inline_lets =>
+    intro col hWritten
+    by_cases hOld : col.val < off
+    · rw [rmsOutLoopBody_step_preserves_old_output s0 st st' x_ptr rms_w_ptr out_ptr
+        stride_x_batch stride_x_m stride_x_k stride_rms_w
+        stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
+        col hOld hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW hOutInj hStep]
+      exact hInv col hOld
+    · have hOffLe : off ≤ col.val := Nat.le_of_not_gt hOld
+      let lane : Fin BLOCK_N_SIZE := ⟨col.val - off, by omega⟩
+      have hLaneActive : off + lane.val < N_SIZE := by
+        have hcol : off + lane.val = col.val := by
+          simp [lane]
+          omega
+        simp [hcol, col.isLt]
+      have hcolEq : off + lane.val = col.val := by
         simp [lane]
         omega
-      simp [hcol, col.isLt]
-    have hcolEq : off + lane.val = col.val := by
-      simp [lane]
-      omega
-    have hRead := write_current s0 st st' x_ptr rms_w_ptr out_ptr
-      stride_x_batch stride_x_m stride_x_k stride_rms_w
-      stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
-      lane hLaneActive hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW
-      hOutInj hStep
-    simpa [hcolEq] using hRead
+      have hRead := write_current s0 st st' x_ptr rms_w_ptr out_ptr
+        stride_x_batch stride_x_m stride_x_k stride_rms_w
+        stride_out_batch stride_out_m stride_out_k N_SIZE BLOCK_N_SIZE off eps
+        lane hLaneActive hPidBatch hPidM hOffsetM hBlockN hStd hReadX hReadW
+        hOutInj hStep
+      simpa [hcolEq] using hRead
 
 theorem context_step
     (s0 st st' : BlockState) (x_ptr rms_w_ptr out_ptr : RegionName)
@@ -220,23 +222,7 @@ theorem body_exists
         ⟨hOutInv, hPids, hPidBatch, hPidM, hOffsetM, hBlockN, hStd, hReadX, hReadW⟩
         hXOutNe hWOutNe hOutInj hStep
 
-private theorem stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
 theorem run (R : RoundingModel) (x w o : RegionName)
     (sxb sxm sxk srw sob som sok N B : Nat) (eps : ℝ)

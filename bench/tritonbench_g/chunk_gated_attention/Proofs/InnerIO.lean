@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gated_attention.Proofs.InnerFiniteInputs
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkGatedAttention.KernelOnly.RealInterface
 open VeriTile Triton
@@ -80,68 +81,69 @@ theorem inner_implements (p : Layout) (heads T K V : Nat) (r : Regions)
     (hfsep : storeFinal=Bool.true → r.history≠r.final) :
     (innerIO p heads K V r gateK hasSeed storeFinal).ImplementsOn
       (innerDomain p heads T K V gateK hasSeed x) (innerFormula p heads T K V gateK hasSeed x) := by
-  intro values domain before binding
-  let start : BlockState := {before with undef:=fun _ _ => 0}
-  let a : Inputs := ⟨before.readMem r.key,before.readMem r.value,before.readMem r.gate,before.readMem r.seed⟩
-  obtain ⟨after,run,out,frame,hu⟩ := DirectRealSequence.executes p heads r .fp32 .fp32 .fp32 .fp32 .fp32
-    gateK hasSeed storeFinal Bool.false a hp hs hfsep
-    (LaunchPlan.plans (heads*(p.K/p.BK)*(p.V/p.BV)))
-    (LaunchPlan.plans_valid _) (LaunchPlan.plans_ordered _) start rfl
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-  obtain ⟨trace⟩ := inner_trace p r gateK hasSeed storeFinal run
-  have logical := inner_logical_outputs p heads T K V r gateK hasSeed storeFinal x a hp hk hv
-    (inner_binding_finite p heads T K V r gateK hasSeed storeFinal x values domain before binding)
-    start after out
-  refine ⟨after,trace,?_,?_,?_⟩
-  · intro bounds hb
-    have allocated := inner_allocated p heads K V r gateK hasSeed storeFinal values before bounds hb
-    apply trace_safe trace bounds
-    intro stage hm u
-    obtain ⟨plan,hplan,rfl⟩ := List.mem_map.mp hm
-    intro idx
-    have valid := inner_plan_valid p heads plan hplan u idx
-    simp only [selected_projection]
-    exact RebasedSafety.source_safe p r .fp32 .fp32 .fp32 .fp32 .fp32 plan.base
-      gateK hasSeed storeFinal Bool.false (u.withGridIndex idx)
-      (StagedLayout.full_tile p heads _ hp valid)
-      (StagedLayout.key_full p heads _ hp valid) (StagedLayout.value_full p heads _ hp valid)
-      ⟨hs.key.1,hs.value.1,hs.gate.1⟩ (StagedLayout.history_noCollision p _ hp)
-      bounds (StagedLayout.bounds p heads _ r gateK hasSeed storeFinal hp valid bounds allocated)
-  · intro o j active
-    change innerOutputActive storeFinal o at active
-    by_cases hzero : o.val=0
-    · let c := (historyCoordinates heads p.NT K V).symm (Fin.cast (by simp [innerIO,innerOutputArity,hzero]) j)
-      simpa only [innerIO,innerOutputOffset,innerOutputRegion,innerFormula,hzero,↓reduceDIte,↓reduceIte,ChanTy.read,c]
-        using logical.history c.1.val c.2.1.val c.2.2.1.val c.2.2.2.val
-          c.1.isLt c.2.1.isLt c.2.2.1.isLt c.2.2.2.isLt
-    · have enabled := active.resolve_left hzero
-      let c := (finalCoordinates heads K V).symm (Fin.cast (by simp [innerIO,innerOutputArity,hzero]) j)
-      simpa only [innerIO,innerOutputOffset,innerOutputRegion,innerFormula,hzero,↓reduceDIte,↓reduceIte,ChanTy.read,c]
-        using logical.final enabled c.1.val c.2.1.val c.2.2.val c.1.isLt c.2.1.isLt c.2.2.isLt
-  · intro region off outside scratch
-    apply (frame region off ?_).symm
-    rintro ⟨plan,hplan,idx,write⟩
-    have valid := inner_plan_valid p heads plan hplan start idx
-    rcases write with history|final
-    · rcases history with ⟨hr,c,e,j,hc,ha,he⟩
-      have hb := Address.history_bounded valid.head hc ha.1 ha.2
-      have bound : off < heads*p.NT*p.K*p.V := by
-        change off = _ at he
-        rw [he]
-        convert hb using 1 <;>
-          simp only [RealHLoop.address,RealHStore.address,RealHStep.historyBase,
-            hp.historyHead,hp.historyKey,hp.historyValue,keyIndex,valueIndex,Nat.mul_one] <;> ring
-      have hn := scratch (0 : Fin 2) ⟨off,bound⟩ (Or.inl rfl)
-      exact hn.elim (fun h => h hr) (fun h => h rfl)
-    · rcases final with ⟨enabled,hr,e,j,ha,he⟩
-      have hb := state_address_bound p heads _ valid.head _ _ ha.1 ha.2
-      have bound : off < heads*p.K*p.V := by
-        change off = _ at he
-        rw [he]
-        simpa only [RealHStore.address,RealHFinal.base,stateAddress,keyIndex,valueIndex,Nat.mul_one,
-          Nat.add_mul,Nat.mul_assoc,Nat.add_assoc] using hb
-      have hn := scratch (1 : Fin 2) ⟨off,bound⟩ (Or.inr enabled)
-      exact hn.elim (fun h => h hr) (fun h => h rfl)
+  inline_lets =>
+    intro values domain before binding
+    let start : BlockState := {before with undef:=fun _ _ => 0}
+    let a : Inputs := ⟨before.readMem r.key,before.readMem r.value,before.readMem r.gate,before.readMem r.seed⟩
+    obtain ⟨after,run,out,frame,hu⟩ := DirectRealSequence.executes p heads r .fp32 .fp32 .fp32 .fp32 .fp32
+      gateK hasSeed storeFinal Bool.false a hp hs hfsep
+      (LaunchPlan.plans (heads*(p.K/p.BK)*(p.V/p.BV)))
+      (LaunchPlan.plans_valid _) (LaunchPlan.plans_ordered _) start rfl
+      (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    obtain ⟨trace⟩ := inner_trace p r gateK hasSeed storeFinal run
+    have logical := inner_logical_outputs p heads T K V r gateK hasSeed storeFinal x a hp hk hv
+      (inner_binding_finite p heads T K V r gateK hasSeed storeFinal x values domain before binding)
+      start after out
+    refine ⟨after,trace,?_,?_,?_⟩
+    · intro bounds hb
+      have allocated := inner_allocated p heads K V r gateK hasSeed storeFinal values before bounds hb
+      apply trace_safe trace bounds
+      intro stage hm u
+      obtain ⟨plan,hplan,rfl⟩ := List.mem_map.mp hm
+      intro idx
+      have valid := inner_plan_valid p heads plan hplan u idx
+      simp only [selected_projection]
+      exact RebasedSafety.source_safe p r .fp32 .fp32 .fp32 .fp32 .fp32 plan.base
+        gateK hasSeed storeFinal Bool.false (u.withGridIndex idx)
+        (StagedLayout.full_tile p heads _ hp valid)
+        (StagedLayout.key_full p heads _ hp valid) (StagedLayout.value_full p heads _ hp valid)
+        ⟨hs.key.1,hs.value.1,hs.gate.1⟩ (StagedLayout.history_noCollision p _ hp)
+        bounds (StagedLayout.bounds p heads _ r gateK hasSeed storeFinal hp valid bounds allocated)
+    · intro o j active
+      change innerOutputActive storeFinal o at active
+      by_cases hzero : o.val=0
+      · let c := (historyCoordinates heads p.NT K V).symm (Fin.cast (by simp [innerIO,innerOutputArity,hzero]) j)
+        simpa only [innerIO,innerOutputOffset,innerOutputRegion,innerFormula,hzero,↓reduceDIte,↓reduceIte,ChanTy.read,c]
+          using logical.history c.1.val c.2.1.val c.2.2.1.val c.2.2.2.val
+            c.1.isLt c.2.1.isLt c.2.2.1.isLt c.2.2.2.isLt
+      · have enabled := active.resolve_left hzero
+        let c := (finalCoordinates heads K V).symm (Fin.cast (by simp [innerIO,innerOutputArity,hzero]) j)
+        simpa only [innerIO,innerOutputOffset,innerOutputRegion,innerFormula,hzero,↓reduceDIte,↓reduceIte,ChanTy.read,c]
+          using logical.final enabled c.1.val c.2.1.val c.2.2.val c.1.isLt c.2.1.isLt c.2.2.isLt
+    · intro region off outside scratch
+      apply (frame region off ?_).symm
+      rintro ⟨plan,hplan,idx,write⟩
+      have valid := inner_plan_valid p heads plan hplan start idx
+      rcases write with history|final
+      · rcases history with ⟨hr,c,e,j,hc,ha,he⟩
+        have hb := Address.history_bounded valid.head hc ha.1 ha.2
+        have bound : off < heads*p.NT*p.K*p.V := by
+          change off = _ at he
+          rw [he]
+          convert hb using 1 <;>
+            simp only [RealHLoop.address,RealHStore.address,RealHStep.historyBase,
+              hp.historyHead,hp.historyKey,hp.historyValue,keyIndex,valueIndex,Nat.mul_one] <;> ring
+        have hn := scratch (0 : Fin 2) ⟨off,bound⟩ (Or.inl rfl)
+        exact hn.elim (fun h => h hr) (fun h => h rfl)
+      · rcases final with ⟨enabled,hr,e,j,ha,he⟩
+        have hb := state_address_bound p heads _ valid.head _ _ ha.1 ha.2
+        have bound : off < heads*p.K*p.V := by
+          change off = _ at he
+          rw [he]
+          simpa only [RealHStore.address,RealHFinal.base,stateAddress,keyIndex,valueIndex,Nat.mul_one,
+            Nat.add_mul,Nat.mul_assoc,Nat.add_assoc] using hb
+        have hn := scratch (1 : Fin 2) ⟨off,bound⟩ (Or.inr enabled)
+        exact hn.elim (fun h => h hr) (fun h => h rfl)
 
 #axiomsClean inner_implements
 end

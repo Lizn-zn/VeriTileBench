@@ -1,5 +1,9 @@
 import bench.tritonbench_g.context_attn_mistral.Proofs.Kernels
 import Mathlib.Tactic
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.ContextAttnMistral.NativeIndex
 open VeriTile.Triton
@@ -19,10 +23,7 @@ theorem word_signed (n : Nat) (h : n < 2^63) : (word n).toInt = (n : Int) := by
 theorem sword_signed (n : Int) (lo : -(2^63) ≤ n) (hi : n < 2^63) :
     (sword n).toInt = n := BitVec.toInt_ofInt_eq_self (by omega) lo hi
 
-theorem i32_signed (n : Nat) (h : n < 2^31) : (BitVec.ofNat 32 n).toInt = (n : Int) := by
-  have hn : (BitVec.ofNat 32 n).toNat = n := by
-    rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
-  rw [BitVec.toInt_eq_toNat_of_lt (by rw [hn]; omega),hn]
+alias i32_signed := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
 def fromI32 (n : Nat) : BitVec 64 := (BitVec.ofNat 32 n).signExtend 64
 theorem fromI32_word (n : Nat) (h : n < 2^31) : fromI32 n = word n := by

@@ -90,8 +90,8 @@ theorem quant32_metadata (s : Shape) (p : Native.Instructions) (order : Reductio
 theorem helper_input_indices (s : Shape) (guard : s.k*s.n<2^31) (k n : Nat)
     (hk : k<s.k) (hn : n<s.n) : k*s.n+n<2^31 ∧ n*s.k+k<2^31 := by
   constructor
-  · exact (rowMajor_bound _ _ _ _ hk hn).trans guard
-  · have h := rowMajor_bound _ _ _ _ hn hk
+  · exact (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk hn).trans guard
+  · have h := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hn hk
     rw [Nat.mul_comm s.n s.k] at h;exact h.trans guard
 theorem helper_pack_shift (i : Fin 8) : i.val*4<32 := by omega
 theorem positive16_one : positive16 0x3c00 := by unfold positive16 finite16;decide +kernel

@@ -287,6 +287,12 @@ class AdapterTest(unittest.TestCase):
     def test_multiline_import_is_not_omitted(self):
         self.assertEqual(['A.One','B.Two'],imports('import A.One\n  B.Two\nnamespace X\n'))
 
+    def test_pair_proof_with_repeated_and_indented_imports(self):
+        source = 'import bench.Model\n    import bench.Source\n    import bench.Model\n'
+        self.assertEqual(['bench.Model', 'bench.Source'], imports(source, allow_duplicates=True))
+        with self.assertRaisesRegex(ValueError, 'duplicate imports'):
+            imports(source)
+
     def test_log_changed_after_success(self):
         r=self.build();self.put(self.records[0]['log'],'error\n')
         self.assertBadBuild(r)

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.bmm_chunk_fwd.Proofs.Host
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Dense returned-output ownership for the actual three-ax host grid.
 Injectivity is derived from the strides, rather than assumed of the launch. -/
@@ -24,19 +28,9 @@ theorem pid_ext {h : Call} {c : Config} {p q : PID h c}
   rcases ax with ⟨ax, ha⟩
   interval_cases ax <;> apply Fin.ext <;> assumption
 
-theorem mul_add_inj {n a b x y : Nat} (hx : x < n) (hy : y < n)
-    (he : a * n + x = b * n + y) : a = b ∧ x = y := by
-  have hn : 0 < n := Nat.zero_lt_of_lt hx
-  have hm := congrArg (· % n) he
-  simp [Nat.add_mod, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] at hm
-  have hd' : a = b := by nlinarith
-  exact ⟨hd', hm⟩
+alias mul_add_inj := VeriTile.Bench.Lemmas.IndexBounds.row_major_injective
 
-theorem mul_add_bound {a b n x : Nat} (ha : a < b) (hx : x < n) :
-    a * n + x < b * n := by
-  have hab : a + 1 ≤ b := ha
-  have hh := Nat.mul_le_mul_right n hab
-  nlinarith
+alias mul_add_bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt
 
 theorem output_offset (h : Call) (c : Config) (p₀ p₁ p₂ : Nat)
     (i : TileIndex [c.M, c.N]) :

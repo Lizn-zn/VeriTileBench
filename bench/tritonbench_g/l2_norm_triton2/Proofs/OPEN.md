@@ -1,0 +1,8 @@
+# 保留：公开 RoundedKernelPair 题目
+
+## VeriTile.Bench.Repairs.L2NormTriton2.RoundedFP
+
+- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。正反向两对各自在完整行 grid 上以任意顺序启动所有 program，并传入运行时 eps；IO 与 RealCorrect 相同；admissible 无额外条件，与旧定理一致。
+- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意代数证明两对完整行 grid 程序等价。
+- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。

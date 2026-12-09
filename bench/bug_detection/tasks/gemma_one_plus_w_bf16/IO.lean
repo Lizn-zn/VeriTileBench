@@ -1,7 +1,7 @@
 import bench.bug_detection.tasks.gemma_one_plus_w_bf16.Kernels
 import VeriTile.Triton.Memory.LogicalScheduledKernelIO
 import VeriTile.Triton.Float.Erasure
-import VeriTile.Triton.Float.GuardedProgramIO
+import VeriTile.Triton.Float.ProgramIO
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 

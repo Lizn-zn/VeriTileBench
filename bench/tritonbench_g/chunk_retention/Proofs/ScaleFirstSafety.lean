@@ -1,6 +1,7 @@
 import bench.tritonbench_g.chunk_retention.Proofs.PureAccessSafety
 import bench.tritonbench_g.chunk_retention.Proofs.ScaleFirstSource
 import bench.tritonbench_g.chunk_retention.Proofs.AccessSafetyLoops
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.ScaleFirstSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel ForwardOSource
@@ -86,39 +87,40 @@ theorem source_safe (M : Algebra α) (D : DotPrimitive α) (c : Shape)
     (hv : ∀ i,active c initial i → outputAddress c initial i<bounds "v")
     (ho : ∀ i,active c initial i → outputAddress c initial i<bounds "o") :
     TraceSafe (engine (withDot M D)) bounds (kernel c scale) initial := by
-  let start := entryExecution M D c scale initial
-  have hc := entryContext M D c scale initial
-  have safeLoop : Safety.rangeSafe (engine (withDot M D)) bounds "i_k" 0 c.keyBlocks 1
-      (parts c scale).body start.val := by
-    let I := fun (_ : Nat) s => Context M c initial s ∧ ∃ a : Accum c α,HasAcc c a.1 a.2 s
-    apply AccessSafety.range_safe _ bounds "i_k" c.keyBlocks _ I _ 0 start.val ⟨hc.1,(fun _=>zero M,fun _=>zero M),hc.2⟩
-    intro f current hf h
-    obtain ⟨a,ha⟩ := h.2
-    let next := bodyExecution M D c scale initial current f a.1 a.2 h.1 ha
-    have hn := bodyContext M D c scale initial current f a h.1 ha
-    exact ⟨body_safe M D c scale initial current f a h.1 ha bounds hq hk hh,
-      next.val,next.property,hn.1,_,hn.2⟩
-  obtain ⟨mid,hm,ctx,ha⟩ := loopExecution M D c scale initial start.val hc.1 hc.2
-  unfold TraceSafe
-  rw [source_parts,Safety.traceSafeList_append,Safety.traceSafeList_append]
-  refine ⟨⟨entry_safe M D c scale initial bounds,?_⟩,?_⟩
-  · intro t ran
-    rw [before_eq,start.property] at ran
-    cases ran
-    apply Safety.traceSafeList_cons_intro
-    · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,
-        numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex,Shape.keyBlocks] using safeLoop
-    · intro _ _; exact Safety.traceSafeList_nil _ _ _
-  · intro t ran
-    rw [run_append,before_eq,start.property] at ran
-    simp only [Option.bind_some,run,step,evalOp_unfold,numeric,bop,
-      Broadcast.leftIndex,Broadcast.rightIndex] at ran
-    change (range (engine (withDot M D)) "i_k" 0 c.keyBlocks 1 (parts c scale).body start.val).bind
-      (fun s => some s)=some t at ran
-    rw [body_eq,hm] at ran
-    simp only [Option.bind_some] at ran
-    cases ran
-    exact finish_safe M D c scale initial mid ctx ha bounds hv ho
+  inline_lets =>
+    let start := entryExecution M D c scale initial
+    have hc := entryContext M D c scale initial
+    have safeLoop : Safety.rangeSafe (engine (withDot M D)) bounds "i_k" 0 c.keyBlocks 1
+        (parts c scale).body start.val := by
+      let I := fun (_ : Nat) s => Context M c initial s ∧ ∃ a : Accum c α,HasAcc c a.1 a.2 s
+      apply AccessSafety.range_safe _ bounds "i_k" c.keyBlocks _ I _ 0 start.val ⟨hc.1,(fun _=>zero M,fun _=>zero M),hc.2⟩
+      intro f current hf h
+      obtain ⟨a,ha⟩ := h.2
+      let next := bodyExecution M D c scale initial current f a.1 a.2 h.1 ha
+      have hn := bodyContext M D c scale initial current f a h.1 ha
+      exact ⟨body_safe M D c scale initial current f a h.1 ha bounds hq hk hh,
+        next.val,next.property,hn.1,_,hn.2⟩
+    obtain ⟨mid,hm,ctx,ha⟩ := loopExecution M D c scale initial start.val hc.1 hc.2
+    unfold TraceSafe
+    rw [source_parts,Safety.traceSafeList_append,Safety.traceSafeList_append]
+    refine ⟨⟨entry_safe M D c scale initial bounds,?_⟩,?_⟩
+    · intro t ran
+      rw [before_eq,start.property] at ran
+      cases ran
+      apply Safety.traceSafeList_cons_intro
+      · simpa [Safety.stepSafe_unfold,Safety.safeOp_unfold,evalOp_unfold,
+          numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex,Shape.keyBlocks] using safeLoop
+      · intro _ _; exact Safety.traceSafeList_nil _ _ _
+    · intro t ran
+      rw [run_append,before_eq,start.property] at ran
+      simp only [Option.bind_some,run,step,evalOp_unfold,numeric,bop,
+        Broadcast.leftIndex,Broadcast.rightIndex] at ran
+      change (range (engine (withDot M D)) "i_k" 0 c.keyBlocks 1 (parts c scale).body start.val).bind
+        (fun s => some s)=some t at ran
+      rw [body_eq,hm] at ran
+      simp only [Option.bind_some] at ran
+      cases ran
+      exact finish_safe M D c scale initial mid ctx ha bounds hv ho
 
 #axiomsClean source_safe
 end

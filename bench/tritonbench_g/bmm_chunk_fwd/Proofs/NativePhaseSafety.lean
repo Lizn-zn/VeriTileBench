@@ -10,8 +10,7 @@ set_option maxHeartbeats 300000
 set_option maxRecDepth 5000
 set_option linter.unusedSimpArgs false
 
-private theorem signed_sub_mask (i K used : Nat) :
-    (i : Int)<(K : Int)-(used : Int) ↔ i<K-used := by omega
+private alias signed_sub_mask := VeriTile.Bench.Lemmas.IntCast.lt_sub_iff
 private theorem signed_limit_mask (h : Host.Call) (d : Coordinates) (i : Nat) :
     (i : Int)<signedLimit h d ↔ i<limit h d := by
   simp only [signedLimit,limit,lt_min_iff,←Int.natCast_mul,Int.ofNat_lt,signed_sub_mask]

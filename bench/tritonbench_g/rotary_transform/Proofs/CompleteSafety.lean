@@ -60,11 +60,7 @@ theorem payload_safe (M : Algebra α) (s : Shape) (bounds : RegionName → Nat)
 
 #axiomsClean payload_safe
 
-theorem continuation_tail_code (s : Shape) :
-    (continuation s).drop (TypedExecution.indicesCount s) =
-      [.ifThenElse (.boolNot (.constBool s.interleaved))
-        (splitBody s) (interleavedBody s)] :=
-  TypedExecution.continuation_tail_code s
+alias continuation_tail_code := VeriTile.Bench.Repairs.RotaryTransformTileChecked.TypedExecution.continuation_tail_code
 
 theorem continuation_tail_safe (M : Algebra α) (s : Shape) (bounds : RegionName → Nat)
     (u : State α) (hp : Safety.traceSafeList M bounds (payload s) u) :

@@ -135,21 +135,21 @@ def tensorAPI {α : Type} [Inhabited α] (read : Read) (decode : Word → α)
   · intro r hr k hk
     simp only [request,Nat.mul_one]
     rw [numA]
-    exact linear_bound _ _ _ _ hr hk
+    exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk
   · intro k hk col hcol
     simp only [request,Nat.mul_one]
     rw [numB,←h.inner]
-    exact linear_bound _ _ _ _ hk hcol
+    exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk hcol
   · intro r hr k hk
-    have hi : r*columns a.metadata+k<a.metadata.numel := by rw [numA]; exact linear_bound _ _ _ _ hr hk
+    have hi : r*columns a.metadata+k<a.metadata.numel := by rw [numA]; exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk
     exact ⟨_,by simpa only [request,Nat.mul_one] using bound.left _ hi⟩
   · intro k hk col hcol
-    have hi : k*columns b.metadata+col<b.metadata.numel := by rw [numB,←h.inner]; exact linear_bound _ _ _ _ hk hcol
+    have hi : k*columns b.metadata+col<b.metadata.numel := by rw [numB,←h.inner]; exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk hcol
     exact ⟨_,by simpa only [request,Nat.mul_one,hs] using bound.right _ hi⟩
   · simp [request,TensorBinding.inputA,TensorBinding.inputB]
   · intro r hr k hk k' hk' col hcol he
-    have ai : r*columns a.metadata+k<a.metadata.numel := by rw [numA]; exact linear_bound _ _ _ _ hr hk
-    have bi : k'*columns b.metadata+col<b.metadata.numel := by rw [numB,←h.inner]; exact linear_bound _ _ _ _ hk' hcol
+    have ai : r*columns a.metadata+k<a.metadata.numel := by rw [numA]; exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hk
+    have bi : k'*columns b.metadata+col<b.metadata.numel := by rw [numB,←h.inner]; exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hk' hcol
     have ae : a.metadata.numel≠0 := by omega
     have be : b.metadata.numel≠0 := by omega
     simp only [request,Nat.mul_one,base,ae,be,↓reduceIte,elem] at he ⊢

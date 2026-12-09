@@ -1,33 +1,32 @@
-import bench.pretrain_kernels.tasks.local_rope_dx.Contract
+import bench.bug_detection.RoundedKernelPair
+import bench.pretrain_kernels.tasks.local_rope_dx.IO
 
 namespace VeriTile.Bench.PretrainKernels.local_rope_dx
-open VeriTile Triton
-noncomputable section
-set_option maxRecDepth 50000
-set_option maxHeartbeats 2000000
-open FP.Structural
+open VeriTile Triton FP.Structural
 open scoped VeriTile.Spec
+noncomputable section
 
-abbrev Rules := Spec.Assumptions FP.GuardedFragment
-
-/-- Primitive numerical models are explicit. No whole-program callback runs. -/
-def original {α : Type} (M : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) :
-    ProgramIO.GuardedProgram (IO.FP.io α) (fun vals => IO.FP.admissible vals ∧ Allowed vals) D where
-  jobs := [{ kernel := Kernels.original, backend := M, pids := fun _ => 0 }]
+/-- Both launches use the task's public IO and input contract, read in the
+rounded-real model: values are extended reals and every primitive is its exact
+real function followed by one rounding. -/
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext) IO.FP.admissible where
+  launches := fun _ => [.single Kernels.original]
   outputPrecision := [.bf16]
 
-def candidate {α : Type} (M : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) :
-    ProgramIO.GuardedProgram (IO.FP.io α) (fun vals => IO.FP.admissible vals ∧ Allowed vals) D where
-  jobs := [{ kernel := Kernels.candidate, backend := M, pids := fun _ => 0 }]
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext) IO.FP.admissible where
+  launches := fun _ => [.single Kernels.candidate]
   outputPrecision := [.bf16]
 
-/-- Unsolved equivalence under the displayed input/rule domains.
-Choose primitive models bound to the stated backends before solving this goal. -/
-def equivalenceProblem {α : Type} [Inhabited α] (M N : Algebra α)
-    (Allowed : (IO.FP.io α).Inputs → Prop) (D : FP.Guarded.Domain α) (R : Rules) : Prop :=
-  original M Allowed D ≡[R] candidate N Allowed D
+/-- The eleven scalar fp32 rules and fused multiply-add contraction. -/
+abbrev Rules := RoundedKernelPair.Rules
+
+/-- Named goal used by the task catalog. By `RoundedKernelPair.equiv_iff` it
+says: under every rounding that admits the rule table, on every admissible
+input within the standard bound, both kernels run safely and store the same
+outputs. -/
+def equivalenceProblem (R : Rules) : Prop := original ≡[R] candidate
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem R
 
 end
 end VeriTile.Bench.PretrainKernels.local_rope_dx

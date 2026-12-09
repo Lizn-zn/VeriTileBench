@@ -3,6 +3,10 @@ import bench.tritonbench_g.softmax_flaggems.Proofs.Mathematical_RealMath
 import bench.tritonbench_g.softmax_flaggems.Proofs.Mathematical_RealLoop
 import VeriTile.Triton.Float.Erasure
 import VeriTile.Triton.KernelLemmas.ScatterStore
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.SoftmaxFlaggems.RealForwardNonInner
 open VeriTile Triton FullSource
@@ -16,9 +20,7 @@ noncomputable def score (s : BlockState) (X : RegionName)
     some (s.readMem X (row * N * K + (start + i.1.val) * K + (kbase + i.2.1.val)))
   else ⊥
 
-private theorem option_max_eq (a b : WithBot ℝ) :
-    @max (Option ℝ) Option.instMax a b = a ⊔ b := by
-  cases a <;> cases b <;> rfl
+private alias option_max_eq := VeriTile.Bench.Lemmas.Numerics.option_max_eq_sup
 
 private theorem exp_finite (a : WithBot ℝ) :
     WithBot.realExp a = some ((WithBot.realExp a).unbotD 0) := by

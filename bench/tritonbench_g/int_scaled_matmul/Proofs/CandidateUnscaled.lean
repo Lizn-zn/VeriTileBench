@@ -1,6 +1,7 @@
 import bench.tritonbench_g.int_scaled_matmul.Proofs.IOComplete
 import bench.tritonbench_g.int_scaled_matmul.Proofs.SourcePreservation
 import VeriTile.Triton.Float.ProgramEquivalence
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul
 open VeriTile.Triton FP.Structural Revision001
@@ -64,22 +65,23 @@ theorem correctness (rest : Algebra KernelModel.Word) (p : Parameters)
       outputOffset p initial i=outputOffset p initial j → i=j) :
     ∃ final,exec (backend rest) (Kernels.unscaledCopyFree p) initial=some final ∧
       Post p initial final (outputValue p initial) := by
-  let start := preludeExecution rest p initial
-  obtain ⟨mid,ran,hi⟩ := loopExecution rest p positive initial start.val 0 (by omega)
-    (preludeInvariant rest p initial)
-  simp only [Nat.zero_mul] at ran
-  let last := finish rest p initial mid hi
-  refine ⟨last.val,?_,?_,?_⟩
-  · change run (backend rest) (Kernels.unscaledCopyFree p).surfaceBody initial=some last.val
-    rw [decomposition,run_append,run_append,start.property]
-    simp [run,step,evalOp_unfold,bind,pure,ran]
-    exact last.property
-  · intro i active
-    rw [finish_memory]
-    exact VeriTile.Bench.TritonBenchG.KcacheCopyTriton.TypedCopy.masked_readback_active _ _ _ _ _ i active hw
-  · intro r o frame
-    rw [finish_memory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (frame.imp id (fun h i _=>h i)) _
+  inline_lets =>
+    let start := preludeExecution rest p initial
+    obtain ⟨mid,ran,hi⟩ := loopExecution rest p positive initial start.val 0 (by omega)
+      (preludeInvariant rest p initial)
+    simp only [Nat.zero_mul] at ran
+    let last := finish rest p initial mid hi
+    refine ⟨last.val,?_,?_,?_⟩
+    · change run (backend rest) (Kernels.unscaledCopyFree p).surfaceBody initial=some last.val
+      rw [decomposition,run_append,run_append,start.property]
+      simp [run,step,evalOp_unfold,bind,pure,ran]
+      exact last.property
+    · intro i active
+      rw [finish_memory]
+      exact VeriTile.Bench.TritonBenchG.KcacheCopyTriton.TypedCopy.masked_readback_active _ _ _ _ _ i active hw
+    · intro r o frame
+      rw [finish_memory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (frame.imp id (fun h i _=>h i)) _
 
 private theorem singleton_safe (M : Algebra KernelModel.Word) (bounds : RegionName → Nat)
     (st : ComputeStmt) (s : State KernelModel.Word) :
@@ -135,26 +137,27 @@ theorem safe (rest : Algebra KernelModel.Word) (p : Parameters) (positive : 0<p.
     (ho : ∀ r c,r<p.rows → c<p.columns → r*p.outputRowStride+c*p.outputColumnStride<bounds p.output)
     (initial : State KernelModel.Word) :
     TraceSafe (backend rest) bounds (Kernels.unscaledCopyFree p) initial := by
-  let start := preludeExecution rest p initial
-  have startInv := preludeInvariant rest p initial
-  obtain ⟨mid,executed,midInv⟩ := loopExecution rest p positive initial start.val 0 (by omega) startInv
-  simp only [Nat.zero_mul] at executed
-  change Safety.traceSafeList (backend rest) bounds (Kernels.unscaledCopyFree p).surfaceBody initial
-  rw [decomposition,Safety.traceSafeList_append]
-  refine ⟨?_,?_⟩
-  · rw [Safety.traceSafeList_append]
-    refine ⟨BlockSafety.prelude_safe rest p bounds initial,?_⟩
-    intro s hs
-    rw [start.property] at hs
-    cases hs
-    rw [singleton_safe,Safety.stepSafe]
-    simpa only [Nat.zero_mul,Safety.safeOp_unfold,evalOp_unfold,true_and] using BlockSafety.loop_safe rest p positive bounds initial start.val 0
-      (by omega) startInv ha hb
-  · intro final hf
-    rw [run_append,start.property] at hf
-    simp [run,step,evalOp_unfold,bind,pure,executed] at hf
-    cases hf
-    exact epilogue_safe rest p bounds initial mid midInv ho
+  inline_lets =>
+    let start := preludeExecution rest p initial
+    have startInv := preludeInvariant rest p initial
+    obtain ⟨mid,executed,midInv⟩ := loopExecution rest p positive initial start.val 0 (by omega) startInv
+    simp only [Nat.zero_mul] at executed
+    change Safety.traceSafeList (backend rest) bounds (Kernels.unscaledCopyFree p).surfaceBody initial
+    rw [decomposition,Safety.traceSafeList_append]
+    refine ⟨?_,?_⟩
+    · rw [Safety.traceSafeList_append]
+      refine ⟨BlockSafety.prelude_safe rest p bounds initial,?_⟩
+      intro s hs
+      rw [start.property] at hs
+      cases hs
+      rw [singleton_safe,Safety.stepSafe]
+      simpa only [Nat.zero_mul,Safety.safeOp_unfold,evalOp_unfold,true_and] using BlockSafety.loop_safe rest p positive bounds initial start.val 0
+        (by omega) startInv ha hb
+    · intro final hf
+      rw [run_append,start.property] at hf
+      simp [run,step,evalOp_unfold,bind,pure,executed] at hf
+      cases hf
+      exact epilogue_safe rest p bounds initial mid midInv ho
 def one (rest : Algebra KernelModel.Word) (p : Parameters) (pid : Nat) (s : State KernelModel.Word) :=
   exec (backend rest) (Kernels.unscaledCopyFree p) (GridExecution.atProgram s pid)
 def grid (rest : Algebra KernelModel.Word) (p : Parameters) (s : State KernelModel.Word) :=

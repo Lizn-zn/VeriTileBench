@@ -1,33 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.FusedSiLU.IO
-import bench.examples.FusedSiLU.Contract
 import bench.examples.FusedSiLU.Kernels
-import bench.examples.FusedSiLU.Proofs.FP
-import VeriTile.Triton.DSL
-import VeriTile.Triton.Float.StructuralIO
-import VeriTile.Triton.Float.Kernel
-import VeriTile.Meta.StatementAudit
 
-/-! FP equivalence of the sources in Kernels.lean.
-The IO contracts and required numerical domains are stated below; detailed
-execution and scalar derivations are in Proofs/FP.lean. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.FusedSiLUFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.FusedSiLU.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.FusedSiLU.Kernels
-open VeriTile Triton
-open FP.Structural
-
-set_option maxHeartbeats 1200000
-
 open scoped VeriTile.Spec
+noncomputable section
 
-specification silu_equiv (B : Nat) : fusedIO B ≡[R] unfusedIO B := by
-  apply Spec.FloatingPoint.ofStructural (lhs := fusedIO B) (rhs := unfusedIO B)
-    (structural := IO₃Equiv) rfl rfl
-  exact Execution.equivalent B
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "x"⟩, ⟨.real, [B], "gate"⟩, ⟨.real, [B], "residual"⟩]
+  outputs := [⟨.bf16, [B], "out"⟩]
+  scratch := [⟨.real, [B], "z"⟩, ⟨.real, [B], "silu"⟩]
+  buffers := ["x", "gate", "residual", "out", "z", "silu"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => True
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => True
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => True
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-#print_fp_assumptions silu_equiv
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (B : Nat) (_vals : (io α B).Inputs) : Prop :=
+  True
+end IO.FP
 
-#guard_msgs (drop info) in
-#auditModuleAxioms
+section
+variable (B : Nat)
 
-end VeriTile.Bench.Examples.FusedSiLUFPEquiv
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (unfusedSiLUKernel "x" "gate" "residual" "z" "silu" "out" B)]
+  outputPrecision := [.bf16]
+
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext B) (IO.FP.admissible B) where
+  launches := fun _ => [.single (fused_siluKernel "x" "gate" "residual" "out" B)]
+  outputPrecision := [.bf16]
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original B ≡[R] candidate B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem B R
+end
+
+end
+end VeriTile.Bench.Examples.FusedSiLU.RoundedFP

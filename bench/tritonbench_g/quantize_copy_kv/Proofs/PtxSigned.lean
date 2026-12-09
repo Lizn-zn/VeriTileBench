@@ -1,4 +1,5 @@
 import VeriTile.Triton.Float.IntegerConversion
+import bench.support.FP.PortTable
 
 namespace VeriTile.Bench.Repairs.QuantizeCopyKv.PtxSigned
 open VeriTile.Triton
@@ -78,7 +79,7 @@ theorem boundary_examples :
     signedByte (FP.Value.infinity .fp32) = -1 ∧
     signedByte (FP.Value.infinity .fp32 Bool.true) = 0 ∧
     signedByte (FP.Value.qNaN .fp32) = 0 := by
-  decide +kernel
+  kernel_decide
 
 #axiomsClean cvtS16_spec
 #axiomsClean cvtS16_unique

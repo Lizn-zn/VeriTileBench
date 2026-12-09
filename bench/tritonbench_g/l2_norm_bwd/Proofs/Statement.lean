@@ -1,5 +1,9 @@
 import bench.tritonbench_g.l2_norm_bwd.Proofs.Scalar
 import bench.tritonbench_g.swiglu_backward.Proofs.Mathematical_WholeTile
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.L2NormBwd.Tile
 open VeriTile.Triton FP.Structural
@@ -17,7 +21,7 @@ private theorem index_toNat (row stride lane col : Nat) :
     ((row : Int)*(stride : Int)+(lane : Int)*(col : Int)).toNat=row*stride+lane*col := by
   rw [←Int.natCast_mul,←Int.natCast_mul,←Int.natCast_add,Int.toNat_natCast]
 
-private theorem index_lt (lane N : Nat) : ((lane : Int)<(N : Int)) ↔ lane<N := by omega
+private alias index_lt := VeriTile.Bench.Lemmas.IntCast.natCast_lt_iff
 
 def input {α : Type} [Inhabited α] (s : State α) (region : RegionName) (row stride col : Nat) : Nat → α :=
   fun i => (s.mem region (row*stride+i*col)).read .real

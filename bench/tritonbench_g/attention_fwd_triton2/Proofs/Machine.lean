@@ -109,15 +109,9 @@ def storage (p : Parameters) (hc : Canonical p)
     exact dense_injective p b h n d b' h' n' d' hh hn hd hh' hn' hd' he
   separated:=fresh
 
-/-- Exact fixed-width interpretation of every nonnegative source subexpression
-bounded by a formed offset. This includes the still-i32 loop and stride steps. -/
-theorem repr32 (n : Nat) (h : n<2147483648) :
-    (BitVec.ofInt 32 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
+alias repr32 := VeriTile.Bench.Lemmas.IntCast.ofInt32_toInt_natCast
 
-theorem repr64 (n : Nat) (h : n<9223372036854775808) :
-    (BitVec.ofInt 64 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
+alias repr64 := VeriTile.Bench.Lemmas.IntCast.ofInt64_toInt_natCast
 
 structure Exact (n : Nat) : Prop where
   signed32 : n<2147483648

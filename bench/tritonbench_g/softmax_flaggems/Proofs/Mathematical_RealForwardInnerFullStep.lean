@@ -14,9 +14,7 @@ noncomputable def fullScore (s : BlockState) (X : RegionName)
     (row N start B : Nat) (i : TileIndex [B]) : WithBot ℝ :=
   some (s.readMem X (row * N + (start + i.1.val)))
 
-private theorem option_max_eq (a b : WithBot ℝ) :
-    @max (Option ℝ) Option.instMax a b = a ⊔ b := by
-  cases a <;> cases b <;> rfl
+private alias option_max_eq := VeriTile.Bench.Lemmas.Numerics.option_max_eq_sup
 
 private theorem exp_finite (a : WithBot ℝ) :
     WithBot.realExp a = some ((WithBot.realExp a).unbotD 0) := by

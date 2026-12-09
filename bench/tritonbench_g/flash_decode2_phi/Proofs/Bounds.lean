@@ -1,17 +1,16 @@
 import bench.tritonbench_g.flash_decode2_phi.Proofs.Coordinates
 import bench.tritonbench_g.flash_decode2_phi.Proofs.Physical
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.FlashDecode2.Bounds
 open VeriTile.Triton FP.Structural
 noncomputable section
 set_option maxHeartbeats 6000000
 
-/-- Signed interpretation of every promoted nonnegative native integer. -/
-theorem signed64 (n : Nat) (bound : n<2^63) : (BitVec.ofNat 64 n).toInt=(n : Int) := by
-  have hn : (BitVec.ofNat 64 n).toNat=n := by
-    change n%2^64=n
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt (by rw [hn]; omega),hn]
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.ofNat64_toInt_of_lt_pow63
 
 theorem positive_int32 (word : BitVec 32) (bound : word.toNat≤2^31-1) :
     word.toInt=(word.toNat : Int) := by

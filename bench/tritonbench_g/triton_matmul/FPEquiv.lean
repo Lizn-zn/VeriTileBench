@@ -1,27 +1,60 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.triton_matmul.Proofs.Pair
 
-namespace VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.FPEquiv
-open VeriTile Triton FP.Structural FPValue
+/-! Public rounded-real FP equivalence for the FP16/E4M3 matrix product and its
+shift-strength-reduced candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.TritonBenchG.TritonMatmul.FPValue
 open scoped VeriTile.Spec
 noncomputable section
-local instance : Inhabited Word := ⟨FP.Value.zero .fp32⟩
+set_option autoImplicit false
 
-def original (rest : Algebra Word) (I : Native.Instructions) (g : Geometry) (ids : List Nat) :=
-  ProgramIO.Implementation.original (Pair.io rest I g ids) (fun _ => True)
-def shifted (rest : Algebra Word) (I : Native.Instructions) (g : Geometry) (ids : List Nat) :=
-  ProgramIO.Implementation.ofVariant (Pair.variant rest I g ids) (fun _ => True)
+/-- A placeholder dot backend; only the memory layout and program ids are used. -/
+private def anyDot : DotAcc Ext := ⟨fun _ _ _ _ _ _ _ _ _ _ _ c => c⟩
 
-/-- Complete source schedules with the original FP16/E4M3 storage, FP32 carry,
-K order, tails and any complete grid permutation. Only exact group-width integer
-arithmetic changes, with a generic fallback for GROUP_SIZE_M other than 8. -/
-specification grid_equiv (rest : Algebra Word) (I : Native.Instructions) (g : Geometry) (ids : List Nat)
-    (order : ids.Perm (List.range (programs g.request))) (sepA : g.C≠g.A) (sepB : g.C≠g.B) :
-    original rest I g ids ≡[[]] shifted rest I g ids :=
-  ProgramIO.Implementation.of_equivalent (Pair.variant rest I g ids)
-    (Pair.equivalent rest I g ids order sepA sepB)
+/-- Every program of the complete grid, with the source's grid size. -/
+def jobs (g : Geometry) : List (Invocation Ext) :=
+  (List.range (programs g.request)).map (PublicIO.invocation g Exact.back anyDot)
 
-#axiomsClean grid_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+namespace IO.FP
+/-- The strided A and B matrices and the C matrix, in the selected FP16 or E4M3
+storage. -/
+def io (g : Geometry) : ProgramIO Ext Ext :=
+  windows (PublicIO.io g Exact.back anyDot [])
+
+/-- The existing output-separation conditions. -/
+def admissible (g : Geometry) (_xs : (io g).Inputs) : Prop :=
+  g.C ≠ g.A ∧ g.C ≠ g.B
+end IO.FP
+
+section
+variable (g : Geometry)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io g) (IO.FP.admissible g) where
+  launches := fun _ => [.ofJobs (Source.typed g.request.parameters g.storage) (jobs g)]
+  outputPrecision := ((IO.FP.io g).outputs.map (·.dtype))
+
+/-- The candidate uses exact group-width shift arithmetic at GROUP_SIZE_M=8. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io g) (IO.FP.admissible g) where
+  launches := fun _ => [.ofJobs (CandidateSource.typed g.request.parameters g.storage) (jobs g)]
+  outputPrecision := ((IO.FP.io g).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original g ≡[R] candidate g
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem g R
+
 end
-end VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.FPEquiv
+
+end
+end VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.RoundedFP

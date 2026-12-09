@@ -6,9 +6,7 @@ open VeriTile.Triton FP.Structural FPSuccess
 noncomputable section
 attribute [local simp 2000] FP.Structural.eval_truncDiv FP.Structural.eval_truncMod
 attribute [local simp 2000] VeriTile.Bench.Repairs.ContextAttnFwd.FPSuccess.signed_nat_address
-private theorem source_division (a b : Nat) : (a:Int).tdiv (b:Int)=((a/b:Nat):Int) := by
-  rw [Int.tdiv_eq_ediv_of_nonneg (Int.natCast_nonneg a)]
-  rfl
+private alias source_division := VeriTile.Bench.Lemmas.IntCast.tdiv_eq_nat_div
 attribute [local simp 2000] source_division
 
 set_option maxHeartbeats 16000000

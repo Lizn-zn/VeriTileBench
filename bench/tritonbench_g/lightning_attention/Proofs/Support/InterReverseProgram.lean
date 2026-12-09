@@ -1,5 +1,6 @@
 import bench.tritonbench_g.lightning_attention.Proofs.Support.InterForwardProgram
 import bench.tritonbench_g.lightning_attention.Proofs.Support.InterReverseLoops
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LightningAttention.KernelOnly
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput (DotPrimitive)
@@ -73,37 +74,38 @@ theorem interReverseBody (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
       InterRReady p head (reverseRow p (block+1) 0) (reverseRow p (block+1) 0) input
         (fun i => add M (carry i) (keyValueBlockDelta M D p head block input i)) t ∧
       t.mem=keyValueBlockMemory M D p head block carry s.mem := by
-  let entry := s.setReg "__rev_i" .int [] (fun _ => (block : Int)+1-p.NT)
-  let start := entry.setReg "i" .int [] (fun _ => (p.NT : Int)-1-block)
-  have hstart : run (engine (withDot M D)) [reverseIndex "i"] entry=some start := by
-    have ha : (0 : Int)-((block : Int)+1-p.NT)=(p.NT : Int)-1-block := by ring
-    simp [reverseIndex,run,step,evalExpr,evalOp_unfold,entry,start,State.setReg,numeric,
-      FP.Structural.bop,Tile.bop,Broadcast.leftIndex,Broadcast.rightIndex,ha]
-    funext d sh n
-    split_ifs <;> subst_vars <;>
-      simp_all [FP.Structural.bop,Tile.bop,Broadcast.leftIndex,Broadcast.rightIndex]
-    funext _
-    change (0 : Int)-((block : Int)+1-p.NT)=(p.NT : Int)-1-block
-    omega
-  have hc : InterRReady p head (reverseRow p block 0) (reverseRow p block 0) input carry start := by
-    constructor
-    · exact ctx.inputs
-    all_goals simp [start,entry,State.setReg,ctx.query,ctx.incoming,ctx.key,ctx.value,ctx.dk,ctx.dv,ctx.rows1,ctx.rows2,ctx.total]
-  have hi : start.regs .int [] "i"=some (fun _ => (p.NT : Int)-1-block) := by simp [start,State.setReg]
-  obtain ⟨q,hq,hqc,hqm⟩ := interReverseUpdateLoop M D p hbalance head block _ hbnd input carry start hc hi
-  let init := interReverseDeltaInit M D p q
-  have hinit := interReverseDeltaInit_ready M D p head _ _ input carry q hqc
-  obtain ⟨v,hv,hvc,hva,hvm⟩ := interReverseDeltaLoop M D p hbalance head _ block hbnd input carry init.val hinit.1 hinit.2.1
-  let finish := interReverseCarryFinish M D p head _ _ input carry (keyValueBlockDelta M D p head block input) v hvc hva
-  have hf := interReverseCarryFinish_ready M D p head _ _ input carry (keyValueBlockDelta M D p head block input) v hvc hva
-  refine ⟨finish.val,?_,hf.1,?_⟩
-  · change run (engine (withDot M D)) (interReverseParts p).body entry=some finish.val
-    rw [inter_reverse_body_parts]
-    have hiExec : run (engine (withDot M D)) (interRDeltaParts p).before q=some init.val := init.property
-    have hfExec : run (engine (withDot M D)) (interRDeltaParts p).after v=some finish.val := finish.property
-    simp only [run_append,hstart,Option.bind_some,run_single_reverse _ _ _ _ _ _ hq,hiExec,
-      run_single_reverse _ _ _ _ _ _ hv,hfExec]
-  · exact hf.2.trans (hvm.trans (hinit.2.2.trans hqm))
+  inline_lets =>
+    let entry := s.setReg "__rev_i" .int [] (fun _ => (block : Int)+1-p.NT)
+    let start := entry.setReg "i" .int [] (fun _ => (p.NT : Int)-1-block)
+    have hstart : run (engine (withDot M D)) [reverseIndex "i"] entry=some start := by
+      have ha : (0 : Int)-((block : Int)+1-p.NT)=(p.NT : Int)-1-block := by ring
+      simp [reverseIndex,run,step,evalExpr,evalOp_unfold,entry,start,State.setReg,numeric,
+        FP.Structural.bop,Tile.bop,Broadcast.leftIndex,Broadcast.rightIndex,ha]
+      funext d sh n
+      split_ifs <;> subst_vars <;>
+        simp_all [FP.Structural.bop,Tile.bop,Broadcast.leftIndex,Broadcast.rightIndex]
+      funext _
+      change (0 : Int)-((block : Int)+1-p.NT)=(p.NT : Int)-1-block
+      omega
+    have hc : InterRReady p head (reverseRow p block 0) (reverseRow p block 0) input carry start := by
+      constructor
+      · exact ctx.inputs
+      all_goals simp [start,entry,State.setReg,ctx.query,ctx.incoming,ctx.key,ctx.value,ctx.dk,ctx.dv,ctx.rows1,ctx.rows2,ctx.total]
+    have hi : start.regs .int [] "i"=some (fun _ => (p.NT : Int)-1-block) := by simp [start,State.setReg]
+    obtain ⟨q,hq,hqc,hqm⟩ := interReverseUpdateLoop M D p hbalance head block _ hbnd input carry start hc hi
+    let init := interReverseDeltaInit M D p q
+    have hinit := interReverseDeltaInit_ready M D p head _ _ input carry q hqc
+    obtain ⟨v,hv,hvc,hva,hvm⟩ := interReverseDeltaLoop M D p hbalance head _ block hbnd input carry init.val hinit.1 hinit.2.1
+    let finish := interReverseCarryFinish M D p head _ _ input carry (keyValueBlockDelta M D p head block input) v hvc hva
+    have hf := interReverseCarryFinish_ready M D p head _ _ input carry (keyValueBlockDelta M D p head block input) v hvc hva
+    refine ⟨finish.val,?_,hf.1,?_⟩
+    · change run (engine (withDot M D)) (interReverseParts p).body entry=some finish.val
+      rw [inter_reverse_body_parts]
+      have hiExec : run (engine (withDot M D)) (interRDeltaParts p).before q=some init.val := init.property
+      have hfExec : run (engine (withDot M D)) (interRDeltaParts p).after v=some finish.val := finish.property
+      simp only [run_append,hstart,Option.bind_some,run_single_reverse _ _ _ _ _ _ hq,hiExec,
+        run_single_reverse _ _ _ _ _ _ hv,hfExec]
+    · exact hf.2.trans (hvm.trans (hinit.2.2.trans hqm))
 
 theorem interReverseScan (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (hbalance : p.NC*p.CB=p.BT) (head : Nat) (input : Memory α) (s : State α)

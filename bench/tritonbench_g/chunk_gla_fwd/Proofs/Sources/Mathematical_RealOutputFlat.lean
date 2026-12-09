@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.Sources.Mathematical_RealOutputSafety
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.Sources.Mathematical_RealOutputCandidate
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-! Complete real consumer execution in a flat allocation. Active address bounds,
 allocation disjointness, zero unspecified values and distinct output addresses
@@ -12,11 +13,7 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 
-private theorem flatten_append (alloc : FlatAlloc) (xs ys : List Stmt) :
-    alloc.flattenStmts (xs ++ ys) = alloc.flattenStmts xs ++ alloc.flattenStmts ys := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [List.cons_append,FlatAlloc.flattenStmts,ih]
+private alias flatten_append := VeriTile.Bench.Lemmas.TritonDSL.flattenStmts_append
 
 section
 variable (query value gate : TypedOutput.Storage)

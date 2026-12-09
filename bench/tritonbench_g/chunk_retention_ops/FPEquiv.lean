@@ -1,24 +1,52 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.chunk_retention_ops.Proofs.ScaleFirstPair
 
-namespace VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelOnly.FPEquiv
-open VeriTile Triton FP.Structural KernelPacket KernelNative
+/-! Public rounded-real FP equivalence for one program of a selected chunked-retention
+stage and its scale-first candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelPacket
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Complete actual four-stage packet pair for the existing scale-first final
-FP32 multiply. The original arbitrary PID/all-word domain, all eight outputs,
-source safety and exact raw exterior frames are retained. Only forward-output
-changes; its dot/seed/FMA expression is unchanged. -/
-specification source_candidate_equivalence (u : Numeric.UnaryModels) (ports : Numeric.ScalarPorts)
-    (laws : Numeric.ScalarLaws u ports) (literal : ℝ → Word)
-    (constants : S.LiteralLaws (sharedOps (wordOps (Numeric.referenceISA u))) literal) (a : Call) :
-    PairIO.original (Numeric.nativeISA ports) literal a ≡[[]]
-      PairIO.scaleFirst (Numeric.nativeISA ports) literal a := by
-  have nativeConstants : S.LiteralLaws (sharedOps (wordOps (Numeric.nativeISA ports))) literal := by
-    simpa only [Numeric.isa_eq u ports laws] using constants
-  exact Spec.FloatingPoint.ofStructural rfl rfl
-    (PairIO.equivalent _ _ nativeConstants (PairIO.native_mul_comm u ports laws) a)
+namespace IO.FP
+/-- The inputs and every output of the selected stage, for the program of `a`. -/
+def io (a : Call) : ProgramIO Ext Ext :=
+  windows (PublicIO.io (α := Ext) Exact.back id id a)
 
-#axiomsClean source_candidate_equivalence
+/-- No condition beyond the call. -/
+def admissible (a : Call) (_xs : (io a).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (a : Call)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io a) (IO.FP.admissible a) where
+  launches := fun _ => [.ofJobs a.kernel [PublicIO.launch Exact.back a]]
+  outputPrecision := ((IO.FP.io a).outputs.map (·.dtype))
+
+/-- The candidate multiplies by the scale first in the forward output. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io a) (IO.FP.admissible a) where
+  launches := fun _ => [.ofJobs (PairIO.candidateKernel a) [PublicIO.launch Exact.back a]]
+  outputPrecision := ((IO.FP.io a).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original a ≡[R] candidate a
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem a R
+
 end
-end VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelOnly.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.RoundedFP

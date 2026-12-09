@@ -26,12 +26,8 @@ structure Domain (c : Config) (base : RegionName → Nat) : Prop where
   addresses : ∀ r width,(r,width)∈bindings c →
     base r%width=0 ∧ base r+width*envelope c<18446744073709551616
 
-theorem repr32 (n : Nat) (h : n<2147483648) :
-    (BitVec.ofInt 32 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
-theorem repr64 (n : Nat) (h : n<9223372036854775808) :
-    (BitVec.ofInt 64 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
+alias repr32 := VeriTile.Bench.Lemmas.IntCast.ofInt32_toInt_natCast
+alias repr64 := VeriTile.Bench.Lemmas.IntCast.ofInt64_toInt_natCast
 
 structure Exact (n : Nat) : Prop where
   bound : n<2147483648

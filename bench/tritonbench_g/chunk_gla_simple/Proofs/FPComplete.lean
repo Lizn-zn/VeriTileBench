@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_gla_simple.Proofs.FPExecution
 import bench.tritonbench_g.chunk_gla_simple.Proofs.FPRange
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.FPValue
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -16,14 +17,15 @@ theorem loopExecution {α : Type} [Inhabited α] (M : Algebra α) (c : Shape) (s
     (ha : HasAcc c (fun _ => zero M,fun _ => zero M) current) :
     ∃ t, FP.Structural.rangeInt (engine M) "i_k" 0 (((c.K+c.BK-1)/c.BK : Nat) : Int) 1 (Typed.parts c scale).body current=some t ∧
       Context c initial t ∧ HasAcc c (accumulated M c d initial) t := by
-  let I := fun (_ : Nat) (a : Acc α c) (s : State α) => Context c initial s ∧ HasAcc c a s
-  exact rangeInt_values (engine M) "i_k" (Typed.parts c scale).body (update M c d initial)
-    I (fun a s => Context c initial s ∧ HasAcc c a s) 0 ((c.K+c.BK-1)/c.BK) 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M c scale d initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M c scale d initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : Acc α c) (s : State α) => Context c initial s ∧ HasAcc c a s
+    exact rangeInt_values (engine M) "i_k" (Typed.parts c scale).body (update M c d initial)
+      I (fun a s => Context c initial s ∧ HasAcc c a s) 0 ((c.K+c.BK-1)/c.BK) 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M c scale d initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M c scale d initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 def finishExecution {α : Type} [Inhabited α] (M : Algebra α) (c : Shape) (scale : ℝ)
     (d : Typed.Dots M c) (initial current : State α) (ctx : Context c initial current)
@@ -79,25 +81,26 @@ theorem source_memory {α : Type} [Inhabited α] (M : Algebra α) (c : Shape) (s
     (d : Typed.Dots M c) (initial : State α) :
     ∃ final, FP.Structural.exec (engine M) (kernel c scale) initial=some final ∧
       final.mem=(written M c scale d initial).mem := by
-  let start := entryExecution M c scale initial
-  obtain ⟨mid,hm,hc,ha⟩ := loopExecution M c scale d initial start.val
-    (entryContext M c scale initial).1 (entryContext M c scale initial).2
-  let finish := finishExecution M c scale d initial mid hc ha
-  refine ⟨finish.val,?_,finishMemory M c scale d initial mid hc ha⟩
-  have hl : step (engine M) (.forRangeInt "i_k" (Typed.parts c scale).start (Typed.parts c scale).stop
-      (Typed.parts c scale).stride (Typed.parts c scale).body) start.val = some mid := by
-    have ha : (Typed.parts c scale).start = .constInt 0 := rfl
-    have hb : (Typed.parts c scale).stop = .castNatToInt (.div .nat .nil
-        (.sub .nat .nil (.add .nat .nil (.constNat c.K) (.constNat c.BK)) (.constNat 1)) (.constNat c.BK)) := rfl
-    have hd : (Typed.parts c scale).stride = .constNat 1 := rfl
-    simp only [step,ha,hb,hd,evalOp_unfold,numeric,bop,Option.bind,Option.bind_some]
-    exact hm
-  change run (engine M) (kernel c scale).surfaceBody initial = _
-  rw [Typed.source_parts]
-  simp only [List.append_assoc,run_append,start.property,Option.bind_some,List.singleton_append]
-  rw [run]
-  simp only [hl,bind,Option.bind_some]
-  exact finish.property
+  inline_lets =>
+    let start := entryExecution M c scale initial
+    obtain ⟨mid,hm,hc,ha⟩ := loopExecution M c scale d initial start.val
+      (entryContext M c scale initial).1 (entryContext M c scale initial).2
+    let finish := finishExecution M c scale d initial mid hc ha
+    refine ⟨finish.val,?_,finishMemory M c scale d initial mid hc ha⟩
+    have hl : step (engine M) (.forRangeInt "i_k" (Typed.parts c scale).start (Typed.parts c scale).stop
+        (Typed.parts c scale).stride (Typed.parts c scale).body) start.val = some mid := by
+      have ha : (Typed.parts c scale).start = .constInt 0 := rfl
+      have hb : (Typed.parts c scale).stop = .castNatToInt (.div .nat .nil
+          (.sub .nat .nil (.add .nat .nil (.constNat c.K) (.constNat c.BK)) (.constNat 1)) (.constNat c.BK)) := rfl
+      have hd : (Typed.parts c scale).stride = .constNat 1 := rfl
+      simp only [step,ha,hb,hd,evalOp_unfold,numeric,bop,Option.bind,Option.bind_some]
+      exact hm
+    change run (engine M) (kernel c scale).surfaceBody initial = _
+    rw [Typed.source_parts]
+    simp only [List.append_assoc,run_append,start.property,Option.bind_some,List.singleton_append]
+    rw [run]
+    simp only [hl,bind,Option.bind_some]
+    exact finish.property
 
 theorem correctness {α : Type} [Inhabited α] (M : Algebra α) (c : Shape) (scale : ℝ)
     (d : Typed.Dots M c) (initial : State α)

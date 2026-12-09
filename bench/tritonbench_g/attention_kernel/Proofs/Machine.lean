@@ -20,13 +20,9 @@ structure Domain (p : Parameters) (b : Bases) : Prop where
   addresses : Live p → ∀ base∈bases b,
     base%2=0 ∧ base+2*envelope p<18446744073709551616
 
-theorem repr32 (n : Nat) (h : n<2147483648) :
-    (BitVec.ofInt 32 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
+alias repr32 := VeriTile.Bench.Lemmas.IntCast.ofInt32_toInt_natCast
 
-theorem repr64 (n : Nat) (h : n<9223372036854775808) :
-    (BitVec.ofInt 64 (n : Int)).toInt=(n : Int) := by
-  apply BitVec.toInt_ofInt_eq_self (by decide) <;> norm_num <;> omega
+alias repr64 := VeriTile.Bench.Lemmas.IntCast.ofInt64_toInt_natCast
 
 structure Exact (n : Nat) : Prop where
   signed32 : n<2147483648

@@ -1,5 +1,6 @@
 import bench.tritonbench_g.streamk_matmul.IO
 import bench.tritonbench_g.streamk_matmul.Proofs.ClosedSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.StreamK.TileChecked.EventIO
 open Whole001 Source VeriTile.Triton Concurrent
@@ -8,16 +9,17 @@ set_option maxHeartbeats 5000000
 
 theorem arrayWindow_bound (name : String) (region size : Nat) (sizes : Nat → Nat)
     (h : (arrayWindow name region size).InBounds sizes) : size ≤ sizes region := by
-  by_cases hz : size=0
-  · omega
-  · have positive : 0<size := by omega
-    let last : Fin size := ⟨size-1,by omega⟩
-    have bound := h last rfl
-    change 0 ≤ (0 : Int)+(last.val:Int)*1 ∧ (0 : Int)+(last.val:Int)*1 < sizes region at bound
-    simp only [Int.zero_add,Int.mul_one] at bound
-    have less : last.val < sizes region := by exact_mod_cast bound.2
-    dsimp only [last] at less
-    omega
+  inline_lets =>
+    by_cases hz : size=0
+    · omega
+    · have positive : 0<size := by omega
+      let last : Fin size := ⟨size-1,by omega⟩
+      have bound := h last rfl
+      change 0 ≤ (0 : Int)+(last.val:Int)*1 ∧ (0 : Int)+(last.val:Int)*1 < sizes region at bound
+      simp only [Int.zero_add,Int.mul_one] at bound
+      have less : last.val < sizes region := by exact_mod_cast bound.2
+      dsimp only [last] at less
+      omega
 
 theorem input_bounds (p : Parameters) (observe : V → O) (bs : Concurrent.Bounds)
     (h : (io p observe).InBounds bs) :

@@ -1,37 +1,57 @@
-import VeriTile.Triton.Float.ClosedStructuralAudit
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.softmax_reducev.Proofs.AddressIO
-import bench.tritonbench_g.softmax_reducev.Proofs.IONative
 
-namespace VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.FPEquiv
+/-! Public rounded-real FP equivalence for the softmax-weighted value reduction and
+its early-address candidate over the complete batch × head grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open PublicIO
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-def original (profiles : Host.Job → NativeGraph.Profile) (ops : NativeGraph.Instructions)
-    (c : Host.Call) (counts : Fin c.batch → Nat) (work : List Host.Job) :=
-  ProgramIO.Implementation.original (PublicIO.nativeIO profiles ops c counts work) PublicIO.LengthsMatch
+/-- Every program of the complete batch × head grid. -/
+def jobs (c : Host.Call) : List (Invocation Ext) :=
+  (Host.workset c).map (PublicIO.invocation Exact.back c)
 
-def earlyAddress (profiles : Host.Job → NativeGraph.Profile) (ops : NativeGraph.Instructions)
-    (c : Host.Call) (counts : Fin c.batch → Nat) (work : List Host.Job) :=
-  ProgramIO.Implementation.ofVariant
-    (AddressIO.variant (PublicIO.nativeModel profiles) NativeGraph.atom c
-      (PublicIO.nativeObserve profiles ops c) counts work) PublicIO.LengthsMatch
+namespace IO.FP
+/-- Signed lengths and starts, the token locations, the gathered logits and values,
+and the reduced outputs. -/
+def io (c : Host.Call) (counts : Fin c.batch → Nat) : ProgramIO Ext Ext :=
+  ofMemory (memory Ext c counts)
 
-/-- Exact output-address scheduling of the actual complete online source grid.
-All original raw FP32 words, signed metadata, reduction/FMA/replica profiles,
-lengths, workset permutations, output cells and exterior frames are retained. -/
-specification reducev_grid_equiv (profiles : Host.Job → NativeGraph.Profile)
-    (ops : NativeGraph.Instructions) (c : Host.Call) (counts : Fin c.batch → Nat)
-    (work : List Host.Job) (complete : work.Perm (Host.workset c)) :
-    original profiles ops c counts work ≡[[]] earlyAddress profiles ops c counts work := by
-  exact ProgramIO.Implementation.of_equivalentOn
-    (AddressIO.variant (PublicIO.nativeModel profiles) NativeGraph.atom c
-      (PublicIO.nativeObserve profiles ops c) counts work)
-    (AddressIO.equivalent (PublicIO.nativeModel profiles) NativeGraph.atom c
-      (PublicIO.nativeObserve profiles ops c) counts work complete)
+/-- The existing condition: the signed lengths match `counts` and starts are nonnegative. -/
+def admissible (c : Host.Call) (counts : Fin c.batch → Nat) (xs : (io c counts).Inputs) : Prop :=
+  LengthsMatch xs
+end IO.FP
 
-set_option maxHeartbeats 4000000 in
-#print_fp_assumptions reducev_grid_equiv closed_structural
-#axiomsClean reducev_grid_equiv
+section
+variable (c : Host.Call) (counts : Fin c.batch → Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io c counts) (IO.FP.admissible c counts) where
+  launches := fun _ => [.ofJobs (FPValue.source (Host.parameters c)) (jobs c)]
+  outputPrecision := ((IO.FP.io c counts).outputs.map (·.dtype))
+
+/-- The candidate computes the value address early. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io c counts) (IO.FP.admissible c counts) where
+  launches := fun _ => [.ofJobs (EarlyAddress.source (Host.parameters c)) (jobs c)]
+  outputPrecision := ((IO.FP.io c counts).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original c counts ≡[R] candidate c counts
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem c counts R
+
 end
-end VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.SoftmaxReduceVNegInfChecked.RoundedFP

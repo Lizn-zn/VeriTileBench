@@ -1,4 +1,8 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.ProducerObserved
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelProducer
 open VeriTile.Triton FP.Structural
@@ -9,7 +13,7 @@ set_option maxRecDepth 28000
 set_option linter.unusedSimpArgs false
 
 private theorem one_index : TileShape.allIndices [1] = [(0,PUnit.unit)] := by rfl
-private theorem fin_one (i : Fin 1) : i = 0 := Subsingleton.elim _ _
+private alias fin_one := VeriTile.Bench.Lemmas.Numerics.fin_one_eq_zero
 
 private theorem fold_memory {α ι : Type} (l : List ι) (r : RegionName)
     (off : ι → Nat) (value : ι → Cell α) (active : ι → Prop) [DecidablePred active] (s : State α) :

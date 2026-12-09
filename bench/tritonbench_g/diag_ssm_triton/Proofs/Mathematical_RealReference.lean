@@ -3,6 +3,7 @@ import bench.tritonbench_g.diag_ssm_triton.Proofs.Support.KernelEntryAdapters
 import VeriTile.Triton.DSL.IndexView
 import VeriTile.Triton.Float.Erasure
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 /-! Independent natural-coordinate forward/backward recurrence proofs,
 reused by the explicit signed-source memory connection. The public specifications erase storage explicitly and do not
@@ -2844,25 +2845,7 @@ private theorem dssm_forward_flattenOk
 
 /-! ### Cell-level memory frames -/
 
-/-- A run of `assign` statements never touches memory (private copy of the
-S3 template's helper — bench files never import each other). -/
-private theorem dssm_stepStmts_assigns_mem :
-    ∀ (l : List Stmt),
-      (∀ stmt ∈ l, ∃ dt sh nm, ∃ e : Op dt sh, stmt = Stmt.assign dt sh nm e) →
-      ∀ {s s' : BlockState}, stepStmts l s = some s' → s'.mem = s.mem
-  | [], _, s, s', h => by
-      rw [stepStmts.nil] at h
-      obtain rfl := Option.some.inj h
-      rfl
-  | stmt :: rest, hall, s, s', h => by
-      obtain ⟨dt, sh, nm, e, rfl⟩ := hall _ List.mem_cons_self
-      cases hv : evalOp e s with
-      | none => simp [stepStmts, stepStmt, hv] at h
-      | some v =>
-          rw [stepStmts.cons_some (stepStmt_assign_eq_some hv)] at h
-          rw [dssm_stepStmts_assigns_mem rest
-            (fun st' hst' => hall st' (List.mem_cons_of_mem _ hst')) h]
-          rfl
+private alias dssm_stepStmts_assigns_mem := VeriTile.Bench.Lemmas.TritonDSL.stepStmts_assigns_mem
 
 /-- Cell-level frame of a `Prop`-masked exact `writeMem` scatter `foldl`:
 every cell not hit by an active lane is untouched (the cell-level sibling

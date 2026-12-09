@@ -1,4 +1,8 @@
 import bench.tritonbench_g.llama_ff_triton.Proofs.Memory
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.LlamaFF
 open VeriTile.Bench.Repairs.LlamaFF
@@ -59,8 +63,7 @@ theorem active_wrapped_loads (l : Lane s) :
     (l.tileN*16+l.col.val)%s.N=l.tileN*16+l.col.val :=
   ⟨Nat.mod_eq_of_lt l.mActive,Nat.mod_eq_of_lt l.nActive⟩
 
-theorem source_tail_mask (K step lane : Nat) :
-    lane<K-step*64 ↔ step*64+lane<K := by omega
+alias source_tail_mask := VeriTile.Bench.Lemmas.IndexBounds.lane_lt_sub_step_mul_64_iff
 theorem no_empty_lane (s : Shape) (empty : s.B=0 ∨ s.M=0 ∨ s.N=0) : IsEmpty (Lane s) := by
   constructor
   intro l

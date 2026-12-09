@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int_scaled_matmul.IO
 import bench.tritonbench_g.int_scaled_matmul.Proofs.PureSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.BlockSafety
 open VeriTile.Triton FP.Structural Revision001 BlockWord
@@ -168,27 +169,28 @@ theorem complete (M : Algebra α) (p : Parameters) (positive : 0<p.blockInner)
     (ho : ∀ r c,r<p.rows → c<p.columns →
       r*p.outputRowStride+c*p.outputColumnStride<bounds p.output)
     (initial : State α) : TraceSafe (backend M) bounds (source p) initial := by
-  let start := preludeExecution M p initial
-  have startInv := preludeInvariant M p initial
-  obtain ⟨mid,executed,midInv⟩ := loopExecution M p positive initial start.val 0 (by omega) startInv
-  simp only [Nat.zero_mul] at executed
-  change Safety.traceSafeList (backend M) bounds (source p).surfaceBody initial
-  rw [source_decomposition,Safety.traceSafeList_append]
-  refine ⟨?_,?_⟩
-  · rw [Safety.traceSafeList_append]
-    refine ⟨prelude_safe M p bounds initial,?_⟩
-    intro s hs
-    rw [start.property] at hs
-    cases hs
-    rw [singleton_safe]
-    rw [Safety.stepSafe]
-    simpa only [Nat.zero_mul,Safety.safeOp_unfold,evalOp_unfold,true_and] using
-      loop_safe M p positive bounds initial start.val 0 (by omega) startInv ha hb
-  · intro final hf
-    rw [run_append,start.property] at hf
-    simp [run,step,evalOp_unfold,bind,pure,executed] at hf
-    cases hf
-    exact epilogue_safe M p bounds initial mid midInv ho
+  inline_lets =>
+    let start := preludeExecution M p initial
+    have startInv := preludeInvariant M p initial
+    obtain ⟨mid,executed,midInv⟩ := loopExecution M p positive initial start.val 0 (by omega) startInv
+    simp only [Nat.zero_mul] at executed
+    change Safety.traceSafeList (backend M) bounds (source p).surfaceBody initial
+    rw [source_decomposition,Safety.traceSafeList_append]
+    refine ⟨?_,?_⟩
+    · rw [Safety.traceSafeList_append]
+      refine ⟨prelude_safe M p bounds initial,?_⟩
+      intro s hs
+      rw [start.property] at hs
+      cases hs
+      rw [singleton_safe]
+      rw [Safety.stepSafe]
+      simpa only [Nat.zero_mul,Safety.safeOp_unfold,evalOp_unfold,true_and] using
+        loop_safe M p positive bounds initial start.val 0 (by omega) startInv ha hb
+    · intro final hf
+      rw [run_append,start.property] at hf
+      simp [run,step,evalOp_unfold,bind,pure,executed] at hf
+      cases hf
+      exact epilogue_safe M p bounds initial mid midInv ho
 
 #axiomsClean complete
 end

@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_leakyrelu.Proofs.Sources.Mathematical_FPExecution
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.MatmulLeakyrelu.FPValue
 open VeriTile.Triton FP.Structural
 open ParallelAttention.FPStages (foldRange range_values)
@@ -14,14 +15,15 @@ theorem loopExecution {α : Type} [Inhabited α] (M : Algebra α) (D : Dot α)
     (ha : HasAcc p (fun _ => M.literal (some .fp32) .real 0) current) :
     ∃ t, FP.Structural.range (backend M D) "k" 0 (trips p) 1 (body p st) current=some t ∧
       ∃ k, Context p initial k t ∧ HasAcc p (accumulation M D p st initial) t := by
-  let I := fun n (a : CIndex p → α) (s : State α) => Context p initial n s ∧ HasAcc p a s
-  exact range_values (backend M D) "k" (body p st) (update M D p st initial)
-    I (fun a s => ∃ k, Context p initial k s ∧ HasAcc p a s) 0 (trips p) 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D p st initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D p st initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact ⟨n,h⟩) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun n (a : CIndex p → α) (s : State α) => Context p initial n s ∧ HasAcc p a s
+    exact range_values (backend M D) "k" (body p st) (update M D p st initial)
+      I (fun a s => ∃ k, Context p initial k s ∧ HasAcc p a s) 0 (trips p) 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D p st initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D p st initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact ⟨n,h⟩) ⟨ctx,ha⟩
 
 def epilogueExecution {α : Type} [Inhabited α] (M : Algebra α) (D : Dot α)
     (p : Parameters) (st : Storage) (initial current : State α) (k : Nat)
@@ -64,24 +66,25 @@ theorem correctness {α : Type} [Inhabited α] (M : Algebra α) (D : Dot α)
     (hw : ∀ i j, active p initial i → active p initial j → cOffset p initial i=cOffset p initial j → i=j) :
     ∃ final, FP.Structural.exec (backend M D) (source p st) initial=some final ∧
       final.mem=(written M D p st initial).mem ∧ Post p st initial final (outputValue M D p st initial) := by
-  let start := preludeExecution M D p st initial
-  obtain ⟨mid,hm,k,hc,ha⟩ := loopExecution M D p st initial start.val
-    (preludeContext M D p st initial).1 (preludeContext M D p st initial).2
-  let finish := epilogueExecution M D p st initial mid k hc ha
-  refine ⟨finish.val,?_,epilogueMemory M D p st initial mid k hc ha,?_,?_⟩
-  · change run (backend M D) (source p st).surfaceBody initial=some finish.val
-    rw [source_decomposition,run_append,run_append,start.property]
-    simp only [Option.bind_some]
-    have hr : run (backend M D) [.forRange "k" 0 (trips p) 1 (body p st)] start.val=some mid := by
-      simpa [run,step,tripExpr,trips,evalOp_unfold,numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex] using hm
-    rw [hr]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    exact masked_readback_active _ _ _ _ _ i hi hw
-  · intro r o h
-    rw [epilogueMemory]
-    exact State.masked_scatter_frame _ _ _ _ _ _ _ (h.imp id (fun h i _ => h i)) _
+  inline_lets =>
+    let start := preludeExecution M D p st initial
+    obtain ⟨mid,hm,k,hc,ha⟩ := loopExecution M D p st initial start.val
+      (preludeContext M D p st initial).1 (preludeContext M D p st initial).2
+    let finish := epilogueExecution M D p st initial mid k hc ha
+    refine ⟨finish.val,?_,epilogueMemory M D p st initial mid k hc ha,?_,?_⟩
+    · change run (backend M D) (source p st).surfaceBody initial=some finish.val
+      rw [source_decomposition,run_append,run_append,start.property]
+      simp only [Option.bind_some]
+      have hr : run (backend M D) [.forRange "k" 0 (trips p) 1 (body p st)] start.val=some mid := by
+        simpa [run,step,tripExpr,trips,evalOp_unfold,numeric,bop,Broadcast.leftIndex,Broadcast.rightIndex] using hm
+      rw [hr]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      exact masked_readback_active _ _ _ _ _ i hi hw
+    · intro r o h
+      rw [epilogueMemory]
+      exact State.masked_scatter_frame _ _ _ _ _ _ _ (h.imp id (fun h i _ => h i)) _
 
 #axiomsClean loopExecution
 #axiomsClean epilogueExecution

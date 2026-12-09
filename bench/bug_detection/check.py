@@ -16,9 +16,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.library_source import library_root, project_source
+from scripts.bench.fp_task_format import Report, check_task, load_metadata, shared_closure
 BENCH = ROOT / 'bench/bug_detection'
-FILES = {'Kernels.lean', 'IO.lean', 'Contract.lean', 'Correct.lean',
-         'FPEquiv.lean', 'Proofs/Backend.lean', 'Misc/Validation.lean'}
 
 
 def imports(path):
@@ -37,53 +36,27 @@ def inventory():
     assert dict(Counter(t['suite'] for t in manifest['tasks'])) == manifest['counts']
     assert not (BENCH / 'Shared').exists()
     assert set(ids) == {p.name for p in (BENCH / 'tasks').iterdir() if p.is_dir()}
+    report = Report()
     paths = []
     for ident in ids:
         directory = BENCH / 'tasks' / ident
-        prefix = 'bench.bug_detection.tasks.' + ident + '.'
-        actual = {str(p.relative_to(directory)) for p in directory.rglob('*.lean')}
-        assert actual == FILES, (ident, actual ^ FILES)
-        task = json.loads((directory / 'task.json').read_text())
-        assert task['id'] == ident and task['self_contained']
-        assert task['proof_status'] == 'UNSOLVED'
-        assert task['backend_binding_status'] == 'PENDING'
-        assert task['numerical_admission'] == 'NONE'
-        for path in directory.rglob('*'):
-            assert not path.is_symlink(), path
-        for filename in FILES:
-            path = directory / filename
-            text = path.read_text()
-            assert not re.search(r'\b(sorry|admit|axiom)\b', text), path
-            for module in imports(path):
-                assert module.startswith((prefix, 'VeriTile.', 'Mathlib.')), (path, module)
-                if module.startswith(prefix):
-                    assert (ROOT / (module.replace('.', '/') + '.lean')).is_file()
-                if filename.startswith('Proofs/'):
-                    assert not module.endswith(('.Correct', '.FPEquiv'))
-                if filename in ('Correct.lean', 'FPEquiv.lean') or filename.startswith('Proofs/'):
-                    assert '.Misc.' not in module
-            paths.append(path)
-        kernel = (directory / 'Kernels.lean').read_text()
-        real = (directory / 'Correct.lean').read_text()
-        fp = (directory / 'FPEquiv.lean').read_text()
-        io = (directory / 'IO.lean').read_text()
-        assert kernel.count('triton {') >= 2, ident
-        assert 'def original : ComputeKernel' in kernel, ident
-        assert 'def candidate : ComputeKernel' in kernel, ident
-        assert not re.search(r'List\.(take|drop)|\.surfaceBody\.(map|filter)', kernel)
-        assert 'Spec.Real (' in real and ('⊨ fun' in real or '.ImplementsOn Contract.Allowed' in real)
-        assert 'original M Allowed D ≡[R] candidate N Allowed D' in fp
-        assert 'structure Inputs where' in io and 'core.Ctx ≃ Inputs' in io
-        assert 'LogicalScheduledKernelIO Inputs OutputIndex' in io
-        assert 'ProgramIO α α' in io
-        assert 'counterexampleProblem' in fp and '.InputCells vals initial' in fp
-    return manifest, ids, paths
+        task = load_metadata(directory)
+        check_task(ROOT, 'bug_detection', 'VeriTile.Bench.BugDetection', ident, task, report)
+        if task.get('proof_status') != 'UNSOLVED':
+            report.add('task.json: proof_status', ident)
+        if task.get('backend_binding_status') != 'PENDING' or task.get('numerical_admission') != 'NONE':
+            report.add('task.json: backend_binding_status/numerical_admission', ident)
+        paths += sorted(directory.rglob('*.lean'))
+    return manifest, ids, paths, report
 
 
 def evidence_paths():
+    task_files = sorted((BENCH / 'tasks').rglob('*.lean'))
     return sorted(p for p in BENCH.rglob('*') if p.is_file()
                   and p.name != 'validation.json' and '__pycache__' not in p.parts) + [
-        ROOT / 'VeriTile/Triton/Float/GuardedProgramIO.lean',
+        p for p in shared_closure(ROOT, task_files) if not p.is_relative_to(BENCH)] + [
+        ROOT / 'VeriTile/Triton/Float/ProgramIO.lean',
+        ROOT / 'VeriTile/Triton/Float/ProgramEquivalenceSyntax.lean',
         ROOT / 'VeriTile/Triton/Memory/LogicalScheduledKernelIO.lean']
 
 
@@ -98,7 +71,8 @@ def compile_all(lean, output, jobs, library_path, paths, ids, joint, resume):
 
     def build_group(group, target_root, reuse=True):
         env = os.environ.copy()
-        env['LEAN_PATH'] = os.pathsep.join([str(target_root), str(library_path), *filter(None, [env.get('LEAN_PATH')])])
+        env['LEAN_PATH'] = os.pathsep.join([str(target_root), str(library_path),
+                                            *filter(None, [env.get('LEAN_PATH')])])
         env['LEAN_NUM_THREADS'] = '1'
         pending = {str(p.relative_to(ROOT).with_suffix('')).replace('/', '.'): p for p in group}
         # A changed local dependency invalidates all of its importers, even
@@ -124,7 +98,8 @@ def compile_all(lean, output, jobs, library_path, paths, ids, joint, resume):
                 stamp = target.with_suffix('.sha256')
                 digest = sha256(source)
                 if module in dirty:
-                    proc = subprocess.run([lean, '--root=' + str(ROOT), '-o', str(target), str(source)],
+                    # Some rounded kernel checks recurse past Lean's default thread stack.
+                    proc = subprocess.run([lean, '--tstack=4000000', '--root=' + str(ROOT), '-o', str(target), str(source)],
                                           cwd=ROOT, env=env, text=True, capture_output=True)
                     if proc.returncode:
                         raise RuntimeError(module + '\n' + proc.stdout + proc.stderr)
@@ -137,9 +112,16 @@ def compile_all(lean, output, jobs, library_path, paths, ids, joint, resume):
                 count += 1
         return count
 
+    # Shared bench modules (rule table, bridge, bench/support/FP) build once;
+    # each task then builds with only its own products, these and the library.
+    shared = run / 'shared'
+    count = build_group(shared_closure(ROOT, paths), shared)
     outputs = {ident: run / 'tasks' / ident for ident in ids}
-    count = 0
     errors = []
+    # Lean resolves every `bench.*` module under the first search root that
+    # contains `bench/`, so each task root receives a copy of the shared products.
+    for destination in outputs.values():
+        shutil.copytree(shared, destination, dirs_exist_ok=True)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         pending = {pool.submit(build_group,
                    [p for p in paths if p.is_relative_to(BENCH / 'tasks' / ident)], outputs[ident]): ident
@@ -155,7 +137,7 @@ def compile_all(lean, output, jobs, library_path, paths, ids, joint, resume):
         raise RuntimeError('\n\n'.join(errors))
     if joint:
         aggregate = run / 'aggregate'
-        for directory in outputs.values():
+        for directory in [shared, *outputs.values()]:
             shutil.copytree(directory, aggregate, dirs_exist_ok=True)
         count += build_group([BENCH / 'All.lean', BENCH / 'Validation.lean'], aggregate, reuse=False)
     return count
@@ -171,8 +153,18 @@ def main():
     parser.add_argument('--resume', action='store_true', help='reuse unchanged outputs during development')
     parser.add_argument('--record', action='store_true', help='write complete compilation evidence')
     parser.add_argument('--verify-record', action='store_true')
+    parser.add_argument('--allow-violations', action='store_true',
+                        help='report format violations without failing (compilation still refuses)')
     args = parser.parse_args()
-    manifest, ids, paths = inventory()
+    manifest, ids, paths, violations = inventory()
+    print(json.dumps(violations.summary(), indent=2))
+    if not violations.ok():
+        violations.print_violations()
+        # A selected build may proceed when none of the selected tasks breaks a rule.
+        selected_clean = bool(args.task) and not (set(args.task) & violations.tasks_with_violations())
+        if not selected_clean and (args.lean or not args.allow_violations):
+            print('Format violations found; see the list above.', file=sys.stderr)
+            return 1
     if args.task:
         assert not args.record, 'partial compilation cannot replace the collection record'
         assert set(args.task) <= set(ids)
@@ -182,7 +174,10 @@ def main():
         record = json.loads((BENCH / 'validation.json').read_text())
         assert record['compilation'] == 'PASS' and record['sha256'] == before
         print('Compilation record matches current sources; compilation was not rerun.')
-    report = dict(schema_version=3, tasks=len(ids), layout='PASS', independence='PASS',
+    summary = violations.summary()
+    report = dict(schema_version=3, tasks=len(ids), layout='PASS' if violations.ok() else 'FAIL',
+                  independence='PASS' if violations.ok() else 'FAIL',
+                  results={k: summary[k] for k in ('proved', 'refuted', 'open')},
                   compilation='NOT_RUN', proof_status='UNSOLVED',
                   source_translation='PENDING', backend_bindings='PENDING', new_numerical_admissions=0)
     if args.lean:
@@ -201,7 +196,8 @@ def main():
         assert args.lean, '--record requires a full Lean compilation'
         (BENCH / 'validation.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({k: v for k, v in report.items() if k != 'sha256'}, indent=2))
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

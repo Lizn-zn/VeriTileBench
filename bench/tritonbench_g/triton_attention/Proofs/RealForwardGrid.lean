@@ -1,5 +1,6 @@
 import bench.tritonbench_g.triton_attention.Proofs.RealForwardSaved
 import bench.tritonbench_g.triton_attention.Proofs.ForwardGridStores
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.TritonAttentionScalarABI.Erased
 open VeriTile Triton FP.Structural Source
 open VeriTile.Bench.Repairs.TritonAttention.Whole001
@@ -51,25 +52,26 @@ theorem forwardStep_output (c : Shape) (scale : ℝ) (mem : Grid.Memory R)
     (μ : RegionName → Nat → ℝ) (h : ForwardInputs mem μ) (i : Coord c) :
     Grid.forwardStep model c scale (Grid.forwardProgram c i) mem "Out" (offset c i)=
       .mk .fp32 (some (outputReference c scale μ i)) := by
-  let pid:=Grid.forwardProgram c i
-  let s:=Grid.entry (Grid.forwardGrid c) pid mem
-  have hp:=Grid.forwardProgram_legal c i
-  have h0 : s.pids 0<c.blocks := hp.1
-  have h1 : s.pids 1<c.groups := hp.2
-  obtain ⟨final,he,ho,_⟩:=forward_execution_real c scale s μ (inputs_forwardReads c scale pid mem μ h) h0 h1
-  dsimp only [s] at he
-  have hm : final.mem=Grid.forwardStep model c scale pid mem := by
-    simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using Grid.forward_success algebra model c scale pid mem
-  have ans:=ho (Grid.forwardLane c scale i)
-  rw [hm,Grid.forward_target_offset] at ans
-  change _=Cell.mk .fp32 (some (Mathematical.attention c.dim scale
-    (qAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
-    (kAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
-    (vAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
-    (pid.1*128+(Grid.forwardLane c scale i).1.val) i.2.2.val)) at ans
-  rw [qAt_entry,kAt_entry,vAt_entry] at ans
-  simpa [outputReference,tensorAt,qAt,kAt,vAt,forwardHeadRow,forwardParameters,s,pid,Grid.entry,Grid.ids,
-    Grid.forwardProgram,Grid.forwardLane,c.dim_pos,Nat.div_add_mod'] using ans
+  inline_lets =>
+    let pid:=Grid.forwardProgram c i
+    let s:=Grid.entry (Grid.forwardGrid c) pid mem
+    have hp:=Grid.forwardProgram_legal c i
+    have h0 : s.pids 0<c.blocks := hp.1
+    have h1 : s.pids 1<c.groups := hp.2
+    obtain ⟨final,he,ho,_⟩:=forward_execution_real c scale s μ (inputs_forwardReads c scale pid mem μ h) h0 h1
+    dsimp only [s] at he
+    have hm : final.mem=Grid.forwardStep model c scale pid mem := by
+      simpa only [Grid.execute,he,Option.map_some,Option.some.injEq] using Grid.forward_success algebra model c scale pid mem
+    have ans:=ho (Grid.forwardLane c scale i)
+    rw [hm,Grid.forward_target_offset] at ans
+    change _=Cell.mk .fp32 (some (Mathematical.attention c.dim scale
+      (qAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
+      (kAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
+      (vAt (forwardParameters c scale) (Grid.entry (Grid.forwardGrid c) pid mem) μ)
+      (pid.1*128+(Grid.forwardLane c scale i).1.val) i.2.2.val)) at ans
+    rw [qAt_entry,kAt_entry,vAt_entry] at ans
+    simpa [outputReference,tensorAt,qAt,kAt,vAt,forwardHeadRow,forwardParameters,s,pid,Grid.entry,Grid.ids,
+      Grid.forwardProgram,Grid.forwardLane,c.dim_pos,Nat.div_add_mod'] using ans
 
 theorem forward_grid_output (c : Shape) (scale : ℝ) (work : List Grid.Program)
     (schedule : Grid.FullSchedule (Grid.forwardGrid c) work) (mem : Grid.Memory R)

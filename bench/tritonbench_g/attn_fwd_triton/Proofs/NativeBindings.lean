@@ -1,5 +1,6 @@
 import bench.tritonbench_g.attn_fwd_triton.Proofs.Support.NativeIO
 import bench.tritonbench_g.attn_fwd_triton.Proofs.ProgramSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.AttnFwdTritonTileChecked.NativeInterface
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -48,16 +49,17 @@ theorem payload_binding (p : Config) (values : Inputs p) (s : State Expr)
 theorem logical_agree (p : Config) (values : Inputs p) (s : State Expr)
     (bound : (programIO p).InputBinding values s) :
     Agree p s.mem (logicalMemory p values) := by
-  intro key input
-  have hasLocation := input_location p key input
-  let location := Classical.choice hasLocation
-  have chosen := Classical.choose_spec location.property
-  have hb := payload_binding p values s bound location.val (Classical.choose location.property)
-  have keyeq : ((inputs p)[location.val].buf,
-      read p location.val (Classical.choose location.property))=key := Prod.ext chosen.1 chosen.2
-  have eq := congrArg (reads s.mem) keyeq
-  have result := eq.symm.trans hb
-  simpa only [reads,logicalMemory,dif_pos hasLocation,Cell.read_same] using result
+  inline_lets =>
+    intro key input
+    have hasLocation := input_location p key input
+    let location := Classical.choice hasLocation
+    have chosen := Classical.choose_spec location.property
+    have hb := payload_binding p values s bound location.val (Classical.choose location.property)
+    have keyeq : ((inputs p)[location.val].buf,
+        read p location.val (Classical.choose location.property))=key := Prod.ext chosen.1 chosen.2
+    have eq := congrArg (reads s.mem) keyeq
+    have result := eq.symm.trans hb
+    simpa only [reads,logicalMemory,dif_pos hasLocation,Cell.read_same] using result
 
 theorem windows (p : Config) (values : Inputs p) (bounds : RegionName → Nat)
     (backed : (programIO p).InBounds bounds values) : SourceSafety.Windows p bounds := by

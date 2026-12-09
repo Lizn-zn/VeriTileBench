@@ -1,5 +1,9 @@
 import bench.tritonbench_g.chunk_bwd_dqkg.Proofs.RealFragments
 import bench.tritonbench_g.chunk_bwd_dqkg.Proofs.RealMath
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! One real value-block iteration at an arbitrary loop index and with four
 arbitrary incoming accumulators. This is the complete twelve-statement body
@@ -145,11 +149,7 @@ theorem load_history (s : BlockState) (p : Layout) (l : Launch)
     BlockState.readMemValue_real, decide_eq_true_eq, Nat.mul_one, Nat.add_assoc]
   split <;> simp_all [BlockState.defaultCarrier]
 
-theorem coe_sum {n : Nat} (f : Fin n → ℝ) :
-    (@Finset.sum (Fin n) (WithBot ℝ) _ Finset.univ fun e => (some (f e) : WithBot ℝ)) = some (∑ e : Fin n, f e) := by
-  show (Finset.univ.sum fun e => ((f e : ℝ) : WithBot ℝ)) = _
-  rw [← WithBot.coe_sum]
-  rfl
+alias coe_sum := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some_apply
 
 theorem coe_sum2 {m n : Nat} (f g : Fin m → Fin n → ℝ) :
     (@Finset.sum (Fin m) (WithBot ℝ) _ Finset.univ fun a =>

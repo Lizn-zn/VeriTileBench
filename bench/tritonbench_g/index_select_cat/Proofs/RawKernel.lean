@@ -1,4 +1,5 @@
 import bench.tritonbench_g.index_select_cat.Proofs.TypedGather
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IndexSelectCat.RawKernel
 open VeriTile.Triton FP.Structural
@@ -14,13 +15,14 @@ theorem complete {α : Type} [Inhabited α] (rest : Algebra α) (p : Layout) (s 
       (∀ i,TypedGather.active p s i → t.mem p.output (TypedGather.outputOffset p s i)=TypedGather.loaded p s i) ∧
       (∀ region off,region≠p.output ∨ (∀ i,TypedGather.active p s i → off≠TypedGather.outputOffset p s i) →
         t.mem region off=s.mem region off) := by
-  let t := TypedGather.execution rest p s
-  refine ⟨t.val,t.property,?_,?_⟩
-  · intro i active
-    rw [TypedGather.execution_memory]
-    exact masked_readback_active _ _ _ _ _ i active unique
-  · intro region off outside
-    exact TypedGather.frame rest p s region off outside
+  inline_lets =>
+    let t := TypedGather.execution rest p s
+    refine ⟨t.val,t.property,?_,?_⟩
+    · intro i active
+      rw [TypedGather.execution_memory]
+      exact masked_readback_active _ _ _ _ _ i active unique
+    · intro region off outside
+      exact TypedGather.frame rest p s region off outside
 
 #axiomsClean complete
 #specNonCircular TypedGather.loaded avoiding [index_select_cat_fwd_kernel_repairedKernel,index_select_cat_fwd_kernel_index_commutedKernel,FP.Structural.exec]

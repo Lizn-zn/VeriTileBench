@@ -1,4 +1,8 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.ProducerPrelude
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelProducer.MaxPass
 open VeriTile.Triton FP.Structural ControlArithmetic
 noncomputable section
@@ -39,7 +43,7 @@ structure Invariant {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters)
     some (fun i => (p.input,inputOffset p initial k i))
   maximum : current.regs .real [1] "a_max"=some (fun _=>maximum M p initial k)
 
-private theorem fin_one (i : Fin 1) : i=0 := Subsingleton.elim _ _
+private alias fin_one := VeriTile.Bench.Lemmas.Numerics.fin_one_eq_zero
 
 theorem initial {α : Type} [Inhabited α] (M : Algebra α) (integer8 : α→BitVec 8)
     (p : Parameters) (s : State α) :

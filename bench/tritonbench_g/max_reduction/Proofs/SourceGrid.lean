@@ -1,5 +1,6 @@
 import bench.tritonbench_g.max_reduction.Proofs.Source
 import bench.tritonbench_g.max_reduction.Proofs.Machine
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MaxReduction.SourceGrid
 open VeriTile.Triton FP.Structural
@@ -136,36 +137,37 @@ theorem dimension_chain [Inhabited A] (e : Source.Engine A) (M N K BM BN : Nat) 
 /-- Every output cell is written by the actual complete program grid. -/
 theorem event_coverage (M K BM : Nat) (hb : 0<BM) (flag : Bool) (j : Nat) :
     (flag,j)∈(Grid.programs M K BM).flatMap (events M K BM) ↔ j<M*K := by
-  simp only [List.mem_flatMap]
-  constructor
-  · rintro ⟨p,hp,he⟩
-    have hj : j∈rowJobs M K BM p := by cases flag <;> simpa [events] using he
-    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hj
-    have hm : p.1*BM+i.1.val<M := of_decide_eq_true (List.mem_filter.mp hi).2
-    exact Address.output_bound M K _ _ hm ((Grid.mem_programs _ _ _ _ _).mp hp).2
-  · intro hj
-    have hk : 0<K := by nlinarith
-    have hm := (Nat.div_lt_iff_lt_mul hk).mpr hj
-    obtain ⟨hp,hl,he⟩ := Address.segment_owner M BM (j/K) hb hm
-    have hi : j/K%BM<BM := Nat.mod_lt _ hb
-    let i : TileIndex [BM] := (⟨j/K%BM,hi⟩,PUnit.unit)
-    let p := (j/K/BM,j%K)
-    refine ⟨p,(Grid.mem_programs _ _ _ _ _).mpr ⟨hp,Nat.mod_lt _ hk⟩,?_⟩
-    have lane : i∈activeLanes M BM p := by
-      simp only [activeLanes,List.mem_filter,decide_eq_true_eq]
-      refine ⟨TileShape.mem_allIndices _ i,?_⟩
-      change j/K/BM*BM+j/K%BM<M
-      have he' : j/K/BM*BM+j/K%BM=j/K := he
-      rw [he']
-      exact hm
-    have job : j∈rowJobs M K BM p := by
-      apply List.mem_map.mpr
-      refine ⟨i,lane,?_⟩
-      change (j/K/BM*BM+j/K%BM)*K+j%K=j
-      have he' : j/K/BM*BM+j/K%BM=j/K := he
-      rw [he']
-      simpa [Nat.mul_comm] using Nat.div_add_mod j K
-    cases flag <;> simp [events,job]
+  inline_lets =>
+    simp only [List.mem_flatMap]
+    constructor
+    · rintro ⟨p,hp,he⟩
+      have hj : j∈rowJobs M K BM p := by cases flag <;> simpa [events] using he
+      obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hj
+      have hm : p.1*BM+i.1.val<M := of_decide_eq_true (List.mem_filter.mp hi).2
+      exact Address.output_bound M K _ _ hm ((Grid.mem_programs _ _ _ _ _).mp hp).2
+    · intro hj
+      have hk : 0<K := by nlinarith
+      have hm := (Nat.div_lt_iff_lt_mul hk).mpr hj
+      obtain ⟨hp,hl,he⟩ := Address.segment_owner M BM (j/K) hb hm
+      have hi : j/K%BM<BM := Nat.mod_lt _ hb
+      let i : TileIndex [BM] := (⟨j/K%BM,hi⟩,PUnit.unit)
+      let p := (j/K/BM,j%K)
+      refine ⟨p,(Grid.mem_programs _ _ _ _ _).mpr ⟨hp,Nat.mod_lt _ hk⟩,?_⟩
+      have lane : i∈activeLanes M BM p := by
+        simp only [activeLanes,List.mem_filter,decide_eq_true_eq]
+        refine ⟨TileShape.mem_allIndices _ i,?_⟩
+        change j/K/BM*BM+j/K%BM<M
+        have he' : j/K/BM*BM+j/K%BM=j/K := he
+        rw [he']
+        exact hm
+      have job : j∈rowJobs M K BM p := by
+        apply List.mem_map.mpr
+        refine ⟨i,lane,?_⟩
+        change (j/K/BM*BM+j/K%BM)*K+j%K=j
+        have he' : j/K/BM*BM+j/K%BM=j/K := he
+        rw [he']
+        simpa [Nat.mul_comm] using Nat.div_add_mod j K
+      cases flag <;> simp [events,job]
 
 /-- Whole AST grid, successful execution, every value and signed integer
 output, and full typed-cell frame. This theorem has no whole-output premise. -/

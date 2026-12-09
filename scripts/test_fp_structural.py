@@ -12,9 +12,9 @@ class FPStructuralTests(unittest.TestCase):
     def setUpClass(cls):
         result = subprocess.run(
             ["lake", "build", "VeriTile.Triton.Float.StructuralIO",
-             "bench.examples.FusedSiLU.FPEquiv", "bench.examples.FusedSiLU.Proofs.LegacyRealEquiv",
-             "bench.examples.FusedSwiglu.FPEquiv", "bench.examples.FusedSwiglu.Proofs.LegacyRealEquiv",
-             "bench.examples.RowWiseMax.FPEquiv", "bench.examples.RowWiseMax.RealCorrect"], cwd=ROOT,
+             "bench.examples.FusedSiLU.Proofs.LegacyFPEquiv", "bench.examples.FusedSiLU.Proofs.LegacyRealEquiv",
+             "bench.examples.FusedSwiglu.Proofs.LegacyFPEquiv", "bench.examples.FusedSwiglu.Proofs.LegacyRealEquiv",
+             "bench.examples.RowWiseMax.Proofs.LegacyFPEquiv", "bench.examples.RowWiseMax.RealCorrect"], cwd=ROOT,
             text=True, capture_output=True, timeout=300)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
@@ -46,7 +46,7 @@ run_cmd do
     def test_silu_preserves_both_original_kernels_and_symbolic_shape(self):
         result = self.lean('''
 import bench.examples.FusedSiLU.Proofs.LegacyRealEquiv
-import bench.examples.FusedSiLU.FPEquiv
+import bench.examples.FusedSiLU.Proofs.LegacyFPEquiv
 open VeriTile Triton
 open VeriTile.Bench.Examples
 open scoped VeriTile.Spec
@@ -76,7 +76,7 @@ run_cmd do
     def test_swiglu_preserves_original_kernels_casts_masks_and_symbolic_shape(self):
         result = self.lean('''
 import bench.examples.FusedSwiglu.Proofs.LegacyRealEquiv
-import bench.examples.FusedSwiglu.FPEquiv
+import bench.examples.FusedSwiglu.Proofs.LegacyFPEquiv
 open VeriTile Triton
 open VeriTile.Bench.Examples
 open scoped VeriTile.Spec
@@ -106,7 +106,7 @@ run_cmd do
     def test_rowmax_preserves_original_source_and_symbolic_nonempty_rows(self):
         result = self.lean('''
 import bench.examples.RowWiseMax.RealCorrect
-import bench.examples.RowWiseMax.FPEquiv
+import bench.examples.RowWiseMax.Proofs.LegacyFPEquiv
 open VeriTile Triton
 open VeriTile.Bench.Examples
 open scoped VeriTile.Spec

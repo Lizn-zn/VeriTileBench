@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rms_matmul_rbe.Proofs.Memory
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.RmsMatmulRbe
 noncomputable section
@@ -78,8 +82,7 @@ theorem pair_same_head (s : Shape) (valid : s.Valid) (n : Nat) :
   · rw [ep,Nat.mul_add_div hd,Nat.div_eq_of_lt (by omega : (n%s.headDim)/2*2<s.headDim),Nat.add_zero]
   · rw [ep,Nat.add_assoc,Nat.mul_add_div hd,Nat.div_eq_of_lt small,Nat.add_zero]
 theorem qkv_flags : rotary (0 : Fin 3)=Bool.true ∧ rotary (1 : Fin 3)=Bool.true ∧ rotary (2 : Fin 3)=Bool.false := by decide
-theorem source_tail_mask (K step lane : Nat) :
-    lane<K-step*64 ↔ step*64+lane<K := by omega
+alias source_tail_mask := VeriTile.Bench.Lemmas.IndexBounds.lane_lt_sub_step_mul_64_iff
 theorem no_empty_lane (s : Shape) (empty : s.B=0 ∨ s.M=0 ∨ s.N=0) : IsEmpty (Lane s) := by
   constructor
   intro l

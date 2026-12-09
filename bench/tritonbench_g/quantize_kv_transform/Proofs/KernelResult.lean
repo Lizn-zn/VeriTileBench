@@ -1,5 +1,9 @@
 import bench.tritonbench_g.quantize_kv_transform.Proofs.KernelExecution
 import bench.tritonbench_g.kcache_copy_triton.Proofs.Sources.Mathematical_TypedCopy
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.QuantizeKvTransform.KernelResult
 open VeriTile.Triton FP.Structural KernelSource KernelExecution
@@ -61,11 +65,7 @@ def written {α : Type} [Inhabited α] (M : Algebra α) (convert : α → Int)
       t.write "scale" (scaleOffset p dst i.1.val) (.mk .real (scale M p s i.1))
     else t) (writtenCodes M convert equal p s dst)
 
-/-- The actual successful kernel has exactly the independent initial-memory
-quantization outputs. The input-only metadata equation supplies its destination. -/
-theorem index_toNat (a b c d e f : Nat) :
-    Int.toNat ((a : Int) * (b * c) + d * e + f) = a * (b * c) + d * e + f := by
-  simp only [← Int.natCast_mul, ← Int.natCast_add, Int.toNat_natCast]
+alias index_toNat := VeriTile.Bench.Lemmas.IntCast.index3_toNat
 
 theorem index2_toNat (a b c : Nat) :
     Int.toNat ((a : Int) * b + c) = a * b + c := by

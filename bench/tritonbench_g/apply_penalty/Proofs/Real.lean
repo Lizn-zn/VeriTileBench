@@ -1,5 +1,6 @@
 import bench.tritonbench_g.apply_penalty.Proofs.Execution
 import bench.tritonbench_g.apply_penalty.Proofs.Mathematical_Real
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ApplyPenalty.RealProof
 open VeriTile.Triton
@@ -110,48 +111,49 @@ theorem program_run (a : Arguments) (h : InputContract a) (input : Inputs ℝ)
     ∃ t,exec (source a) (programState a s b)=some t ∧
       (∀ q,t.readMem "logits" q=rowRun ops a input (s.readMem "logits") b q) ∧
       (∀ r o,r ≠ "logits" → t.mem r o=s.mem r o) := by
-  let ids : Fin a.block → Nat := fun j => a.token (a.start b+j.val)
-  let counts : Fin a.block → Nat := fun j => a.count (a.start b+j.val)
-  let xs : Fin a.block → ℝ := fun j => s.readMem "logits" (address a b j.val)
-  obtain ⟨t,he,hv,hf⟩ := VeriTile.Bench.TritonBenchG.ApplyPenalty.apply_penalty_region_run
-    "logits" "presence" "frequency" "repetition" "ids" "counts" "cumsum"
-    a.vocab 1 a.block (programState a s b) (input.presence b) (input.frequency b)
-    (input.repetition b) (a.start b) (a.stop b) ids counts xs
-    (binding.presence b) (binding.frequency b) (binding.repetition b)
-    (binding.start h b hb) (binding.stop h b hb)
-    (by intro j hj; exact binding.token h b _ hb (by omega) hj)
-    (by intro j hj; exact binding.count h b _ hb (by omega) hj)
-    (by intro j _; rfl)
-  have injective : ∀ j k : Fin a.block,a.start b+j.val<a.stop b → a.start b+k.val<a.stop b →
-      b*a.vocab+ids j=b*a.vocab+ids k → j=k := by
-    intro j k hj hk same
-    apply Fin.ext
-    exact (address_unique a h b b j.val k.val hb hb
-      ((event_iff _ _ _).mpr ⟨j.isLt,hj⟩) ((event_iff _ _ _).mpr ⟨k.isLt,hk⟩) same).2
-  refine ⟨t,he,?_,fun r o hr => hf r o (Or.inl (by simpa using hr))⟩
-  intro q
-  by_cases selected : ∃ lane,lane ∈ rowEvents a b ∧ q=address a b lane
-  · obtain ⟨lane,hl,rfl⟩ := selected
-    have ev := (event_iff _ _ _).mp hl
-    let j : Fin a.block := ⟨lane,ev.1⟩
-    have result := hv injective j ev.2
-    rw [row_selected ops a h input (s.readMem "logits") b lane hb hl]
-    have nonneg := ((h.windows b hb).2.2.2.2.1 _ (by omega) ev.2).2.2
-    have countEq : ((a.count (a.start b+lane) : Nat) : ℝ) =
-        ((a.counts (a.start b+lane)).toInt : ℝ) := by
-      rw [Arguments.count,← Int.cast_natCast,Int.toNat_of_nonneg nonneg]
-    simpa only [VeriTile.Bench.TritonBenchG.ApplyPenalty.penaltyValuePure,
-      TiledOptimizer.lionPenalty,programState,BlockState.withPids,BlockState.withNumPids,
-      ids,counts,xs,j,address,value,arithmetic,ops,countEq,decide_eq_true_eq,
-      ite_eq_iff] using result
-  · have miss : ∀ lane ∈ rowEvents a b,q ≠ address a b lane := by
-      intro lane hl eq; exact selected ⟨lane,hl,eq⟩
-    rw [row_frame ops a input (s.readMem "logits") b q miss]
-    have frame := hf "logits" q (Or.inr (by
-      intro j hj
-      exact miss j.val ((event_iff _ _ _).mpr ⟨j.isLt,hj⟩)))
-    simpa only [BlockState.readMem,frame] using
-      (show (programState a s b).readMem "logits" q=s.readMem "logits" q from rfl)
+  inline_lets =>
+    let ids : Fin a.block → Nat := fun j => a.token (a.start b+j.val)
+    let counts : Fin a.block → Nat := fun j => a.count (a.start b+j.val)
+    let xs : Fin a.block → ℝ := fun j => s.readMem "logits" (address a b j.val)
+    obtain ⟨t,he,hv,hf⟩ := VeriTile.Bench.TritonBenchG.ApplyPenalty.apply_penalty_region_run
+      "logits" "presence" "frequency" "repetition" "ids" "counts" "cumsum"
+      a.vocab 1 a.block (programState a s b) (input.presence b) (input.frequency b)
+      (input.repetition b) (a.start b) (a.stop b) ids counts xs
+      (binding.presence b) (binding.frequency b) (binding.repetition b)
+      (binding.start h b hb) (binding.stop h b hb)
+      (by intro j hj; exact binding.token h b _ hb (by omega) hj)
+      (by intro j hj; exact binding.count h b _ hb (by omega) hj)
+      (by intro j _; rfl)
+    have injective : ∀ j k : Fin a.block,a.start b+j.val<a.stop b → a.start b+k.val<a.stop b →
+        b*a.vocab+ids j=b*a.vocab+ids k → j=k := by
+      intro j k hj hk same
+      apply Fin.ext
+      exact (address_unique a h b b j.val k.val hb hb
+        ((event_iff _ _ _).mpr ⟨j.isLt,hj⟩) ((event_iff _ _ _).mpr ⟨k.isLt,hk⟩) same).2
+    refine ⟨t,he,?_,fun r o hr => hf r o (Or.inl (by simpa using hr))⟩
+    intro q
+    by_cases selected : ∃ lane,lane ∈ rowEvents a b ∧ q=address a b lane
+    · obtain ⟨lane,hl,rfl⟩ := selected
+      have ev := (event_iff _ _ _).mp hl
+      let j : Fin a.block := ⟨lane,ev.1⟩
+      have result := hv injective j ev.2
+      rw [row_selected ops a h input (s.readMem "logits") b lane hb hl]
+      have nonneg := ((h.windows b hb).2.2.2.2.1 _ (by omega) ev.2).2.2
+      have countEq : ((a.count (a.start b+lane) : Nat) : ℝ) =
+          ((a.counts (a.start b+lane)).toInt : ℝ) := by
+        rw [Arguments.count,← Int.cast_natCast,Int.toNat_of_nonneg nonneg]
+      simpa only [VeriTile.Bench.TritonBenchG.ApplyPenalty.penaltyValuePure,
+        TiledOptimizer.lionPenalty,programState,BlockState.withPids,BlockState.withNumPids,
+        ids,counts,xs,j,address,value,arithmetic,ops,countEq,decide_eq_true_eq,
+        ite_eq_iff] using result
+    · have miss : ∀ lane ∈ rowEvents a b,q ≠ address a b lane := by
+        intro lane hl eq; exact selected ⟨lane,hl,eq⟩
+      rw [row_frame ops a input (s.readMem "logits") b q miss]
+      have frame := hf "logits" q (Or.inr (by
+        intro j hj
+        exact miss j.val ((event_iff _ _ _).mpr ⟨j.isLt,hj⟩)))
+      simpa only [BlockState.readMem,frame] using
+        (show (programState a s b).readMem "logits" q=s.readMem "logits" q from rfl)
 
 def runSource (a : Arguments) : List Nat → BlockState → Option BlockState
   | [],s => some s

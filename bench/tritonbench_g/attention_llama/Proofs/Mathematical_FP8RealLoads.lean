@@ -1,5 +1,8 @@
 import VeriTile.Triton.Semantics.ProgramRewrite
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.Lemmas.TritonDSL.Memory
+import bench.support.FP.Lemmas.TritonDSL.OpEval
+import bench.support.FP.Lemmas.OnlineSoftmax.RegisterSteps
 
 /-! Real execution of the FP8 input-conversion fragment. Precision erasure
 keeps the byte load and E5M2 decoding, while the subsequent fp16 cast becomes
@@ -22,11 +25,7 @@ def conversion (name : RegName) (bytes : Op .int shape) : List Stmt :=
    .assign .real shape name (.decodeFloat8E5 .real (.ref .int shape name)),
    .assign .real shape name (.ref .real shape name)]
 
-private theorem eval_decode (bytes : Op .int shape) (s : BlockState) :
-    @evalOp .real shape (.decodeFloat8E5 .real bytes) s =
-      (evalOp bytes s).bind (Float8E5Bits.decodeTile .real) := by
-  rw [evalOp.eq_def]
-  rfl
+private alias eval_decode := VeriTile.Bench.Lemmas.TritonDSL.evalOp_decodeFloat8E5
 
 /-- Preserve the complete final state and all failure cases, including an
 invalid byte or a nonfinite encoding. Decoding is retained in the fused load. -/

@@ -1,4 +1,5 @@
 import bench.tritonbench_g.bgmv_shrink_kernel.Proofs.TransportTail
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.BgmvShrinkKernelPhysical.MemoryTransport
 open VeriTile.Triton FP.Structural FPProgram FPValues FPSetup FPBody
@@ -28,42 +29,43 @@ theorem source_transport (M : Algebra α) (P : Primitives α) (h : Call)
         (VeriTile.Bench.Repairs.BgmvShrinkKernel.Direct.AtomicScatter.tile h P batch
           (payload M P h data batch (data.indices batch).toNat split)
           (rebase (entry h batch split data) memory)).mem) := by
-  have condition : FP.Structural.evalOp (machine M P) none FPProgram.guard
-      (rebase (preguard M P h batch split data).val memory) =
-      some (fun _ => decide (data.indices batch ≠ -1)) :=
-    FPExecution.condition M P h batch split data
-  rw [FPExecution.exec_code, complete_code, run_append,
-    prefix_transport M P h batch split data memory index, Option.bind_some]
-  by_cases sentinel : data.indices batch = -1
-  · refine ⟨rebase (preguard M P h batch split data).val memory, ?_, ?_⟩
-    · apply FPExecution.Control.single
-      apply FPExecution.Control.skip
-      simpa only [sentinel, ne_self_iff_false, decide_false] using condition
-    · simp only [sentinel, if_true, rebase]
-  · have nonnegative := valid.resolve_left sentinel
-    have metadata : data.indices batch = ((data.indices batch).toNat:Int) :=
-      (Int.toNat_of_nonneg nonnegative).symm
-    obtain ⟨after, _, ready, actualLoop⟩ := loop_transport M P h batch split
-      (data.indices batch).toNat data metadata memory (inputRead sentinel) (weightRead sentinel)
-    let final := finish_rebased M P h batch split (data.indices batch).toNat data after ready memory
-    refine ⟨final.val, ?_, ?_⟩
-    · apply FPExecution.Control.single
-      apply FPExecution.Control.pass
-      · simpa [sentinel] using condition
-      · rw [complete_active, run_append,
-          setup M P h batch split (data.indices batch).toNat data metadata memory,
-          Option.bind_some]
-        simp only [run, actualLoop, Option.bind_some]
-        exact final.property
-    · simp only [sentinel, if_false]
-      rw [finish_rebased_memory]
-      unfold VeriTile.Bench.Repairs.BgmvShrinkKernel.Direct.AtomicScatter.tile
-      apply VeriTile.Bench.Repairs.BgmvShrinkKernel.Direct.AtomicScatter.fold_memory
-      · rfl
-      · intro i u v same
-        by_cases active : i.1.val < h.N <;> simp only [active, if_true, if_false]
-        · simp only [State.write, same]
-        · exact same
+  inline_lets =>
+    have condition : FP.Structural.evalOp (machine M P) none FPProgram.guard
+        (rebase (preguard M P h batch split data).val memory) =
+        some (fun _ => decide (data.indices batch ≠ -1)) :=
+      FPExecution.condition M P h batch split data
+    rw [FPExecution.exec_code, complete_code, run_append,
+      prefix_transport M P h batch split data memory index, Option.bind_some]
+    by_cases sentinel : data.indices batch = -1
+    · refine ⟨rebase (preguard M P h batch split data).val memory, ?_, ?_⟩
+      · apply FPExecution.Control.single
+        apply FPExecution.Control.skip
+        simpa only [sentinel, ne_self_iff_false, decide_false] using condition
+      · simp only [sentinel, if_true, rebase]
+    · have nonnegative := valid.resolve_left sentinel
+      have metadata : data.indices batch = ((data.indices batch).toNat:Int) :=
+        (Int.toNat_of_nonneg nonnegative).symm
+      obtain ⟨after, _, ready, actualLoop⟩ := loop_transport M P h batch split
+        (data.indices batch).toNat data metadata memory (inputRead sentinel) (weightRead sentinel)
+      let final := finish_rebased M P h batch split (data.indices batch).toNat data after ready memory
+      refine ⟨final.val, ?_, ?_⟩
+      · apply FPExecution.Control.single
+        apply FPExecution.Control.pass
+        · simpa [sentinel] using condition
+        · rw [complete_active, run_append,
+            setup M P h batch split (data.indices batch).toNat data metadata memory,
+            Option.bind_some]
+          simp only [run, actualLoop, Option.bind_some]
+          exact final.property
+      · simp only [sentinel, if_false]
+        rw [finish_rebased_memory]
+        unfold VeriTile.Bench.Repairs.BgmvShrinkKernel.Direct.AtomicScatter.tile
+        apply VeriTile.Bench.Repairs.BgmvShrinkKernel.Direct.AtomicScatter.fold_memory
+        · rfl
+        · intro i u v same
+          by_cases active : i.1.val < h.N <;> simp only [active, if_true, if_false]
+          · simp only [State.write, same]
+          · exact same
 
 /-- Exact source result, selected-cell atomic update and raw exterior frame.
 No output value or tag is constrained merely to establish source execution. -/

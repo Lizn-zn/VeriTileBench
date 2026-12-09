@@ -1,4 +1,4 @@
-import bench.tritonbench_g.chunk_gated_attention.FPEquiv
+import bench.tritonbench_g.chunk_gated_attention.Proofs.LegacyFPEquiv
 import bench.tritonbench_g.chunk_gated_attention.Proofs.HSourceFP
 import bench.tritonbench_g.cache_transform_triton.Proofs.Sources.Mathematical_IndexRewrite
 

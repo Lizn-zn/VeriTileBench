@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matrix_vector_multip.Proofs.SourceCandidateFull
 import bench.tritonbench_g.matrix_vector_multip.Proofs.SourceCandidateSafety
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.MatrixVectorMultip.Source.Candidate
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.MatrixVectorMultip WholeNative
@@ -32,19 +33,20 @@ theorem execution_equal (native : Scalars) (p : Parameters) (g : Graph p.blockRo
     (pidSmall : initial.pids 0<2^64) (rowsSmall : p.blockRows≤2^64) (colsSmall : p.blockColumns≤2^64) :
     exec (model native p g) (source p) initial=
       exec (WholeNative.algebra native g) (VeriTile.Bench.Repairs.MatrixVectorMultip.Source.source p) initial := by
-  let A := WholeNative.algebra native g
-  let start := VeriTile.Bench.Repairs.MatrixVectorMultip.Source.preludeExecution A p initial
-  have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
-  change run _ (source p).surfaceBody initial=run _ (VeriTile.Bench.Repairs.MatrixVectorMultip.Source.source p).surfaceBody initial
-  rw [source_decomposition,VeriTile.Bench.Repairs.MatrixVectorMultip.Source.source_decomposition,
-    run_append,run_append,prelude_run,start.property]
-  simp only [Option.bind_some,run]
-  rw [dynamicLoop native p g initial start.val 0 _ inv,
-    VeriTile.Bench.Repairs.MatrixVectorMultip.Source.dynamicLoop A p initial start.val 0 _ inv,
-    range_equal native p g width initial start.val 0 _ inv]
-  congr 1
-  funext state
-  exact epilogue_run native p g state
+  inline_lets =>
+    let A := WholeNative.algebra native g
+    let start := VeriTile.Bench.Repairs.MatrixVectorMultip.Source.preludeExecution A p initial
+    have inv := preludeInvariant A p initial small pidSmall rowsSmall colsSmall
+    change run _ (source p).surfaceBody initial=run _ (VeriTile.Bench.Repairs.MatrixVectorMultip.Source.source p).surfaceBody initial
+    rw [source_decomposition,VeriTile.Bench.Repairs.MatrixVectorMultip.Source.source_decomposition,
+      run_append,run_append,prelude_run,start.property]
+    simp only [Option.bind_some,run]
+    rw [dynamicLoop native p g initial start.val 0 _ inv,
+      VeriTile.Bench.Repairs.MatrixVectorMultip.Source.dynamicLoop A p initial start.val 0 _ inv,
+      range_equal native p g width initial start.val 0 _ inv]
+    congr 1
+    funext state
+    exact epilogue_run native p g state
 #axiomsClean range_equal
 #axiomsClean execution_equal
 end

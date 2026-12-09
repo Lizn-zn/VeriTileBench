@@ -1,4 +1,5 @@
 import bench.tritonbench_g.rmsnorm_fused_llama.Proofs.Mathematical_FullPost
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormFusedLlama.General
 open VeriTile.Triton
@@ -148,24 +149,25 @@ theorem write_inv (s0 s : BlockState) (X Y W : RegionName)
     (stride N B c : Nat) (eps : ℝ) (h : WriteInv s0 X Y W stride N eps (c * B) s)
     (hXY : X ≠ Y) (hWY : W ≠ Y) :
     WriteInv s0 X Y W stride N eps ((c+1) * B) (writeState s0 s X Y W stride N B c eps) := by
-  refine ⟨write_context s0 s X Y W stride N B c eps h.context hXY hWY, ?_,
-    write_frame s0 s X Y W stride N B c eps h.frame⟩
-  intro k
-  by_cases hlo : k.val < c * B
-  · rw [write_miss s0 s X Y W stride N B c k.val eps (Or.inl hlo), h.output]
-    have hnext : k.val < (c+1)*B := by nlinarith
-    simp [hlo, hnext]
-  · by_cases hhi : k.val < (c+1)*B
-    · have hj : k.val - c*B < B := by
-        have hsub := Nat.sub_add_cancel (Nat.le_of_not_gt hlo)
-        nlinarith
-      let j : Fin B := ⟨k.val-c*B, hj⟩
-      have heq : c*B+j.val = k.val := by dsimp [j]; omega
-      have hh := write_hit s0 s X Y W stride N B c eps j (by rw [heq]; exact k.isLt)
-      rw [heq] at hh
-      simpa [hhi] using hh
-    · rw [write_miss s0 s X Y W stride N B c k.val eps (Or.inr (Nat.le_of_not_gt hhi)), h.output]
-      simp [hlo, hhi]
+  inline_lets =>
+    refine ⟨write_context s0 s X Y W stride N B c eps h.context hXY hWY, ?_,
+      write_frame s0 s X Y W stride N B c eps h.frame⟩
+    intro k
+    by_cases hlo : k.val < c * B
+    · rw [write_miss s0 s X Y W stride N B c k.val eps (Or.inl hlo), h.output]
+      have hnext : k.val < (c+1)*B := by nlinarith
+      simp [hlo, hnext]
+    · by_cases hhi : k.val < (c+1)*B
+      · have hj : k.val - c*B < B := by
+          have hsub := Nat.sub_add_cancel (Nat.le_of_not_gt hlo)
+          nlinarith
+        let j : Fin B := ⟨k.val-c*B, hj⟩
+        have heq : c*B+j.val = k.val := by dsimp [j]; omega
+        have hh := write_hit s0 s X Y W stride N B c eps j (by rw [heq]; exact k.isLt)
+        rw [heq] at hh
+        simpa [hhi] using hh
+      · rw [write_miss s0 s X Y W stride N B c k.val eps (Or.inr (Nat.le_of_not_gt hhi)), h.output]
+        simp [hlo, hhi]
 
 theorem write_loop (s0 s : BlockState) (X Y W : RegionName)
     (stride N B : Nat) (eps : ℝ) (hB : 0 < B)

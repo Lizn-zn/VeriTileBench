@@ -1,6 +1,7 @@
 import bench.tritonbench_g.int_scaled_matmul.IO
 import bench.tritonbench_g.int_scaled_matmul.Proofs.RealGrid
 import bench.tritonbench_g.int_scaled_matmul.Proofs.PureSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.IntScaledMatmul.RealScaledSafety
 open VeriTile.Triton FP.Structural Revision001 RealScaled
@@ -126,37 +127,38 @@ theorem loop_safe (rest : Algebra ℝ)
       p.even=Bool.true ∨ inputInner p initial i.1<p.inner-k*p.blockInner →
       bOffset p initial k i<bounds p.weight) :
     Safety.rangeIntSafe (backend rest) bounds "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner (body p) current := by
-  have aux : ∀ n k (current : State ℝ),p.steps-k=n → k≤p.steps →
-      Invariant p initial k current →
-      Safety.rangeIntSafe (backend rest) bounds "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner (body p) current := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih=>
-      intro k current hn hk h
-      by_cases zero : p.blockInner=0
-      · rw [Safety.rangeIntSafe_unfold,if_pos zero]
-        trivial
-      by_cases live : Revision001.ScaledWord.mirror p k<0
-      · have active : k*p.blockInner<p.inner := by
-          have hx : (k*p.blockInner:Int)<(p.inner:Int) := by
-            simpa only [Revision001.ScaledWord.mirror,sub_lt_zero] using live
-          exact_mod_cast hx
-        have less : k<p.steps := by
-          by_contra hn
-          have le:=Nat.mul_le_mul_right p.blockInner (Nat.le_of_not_gt hn)
-          omega
-        let next:=bodyExecution rest p initial current k h
-        have nextInvariant:=bodyInvariant rest p initial current k h
-        rw [Safety.rangeIntSafe_unfold,if_neg zero,if_pos live,next.property]
-        refine ⟨body_safe rest p bounds initial current k h (ha k less) (hb k less),?_⟩
-        have step : Revision001.ScaledWord.mirror p k+(p.blockInner:Int)=Revision001.ScaledWord.mirror p (k+1) := by
-          simp [Revision001.ScaledWord.mirror,Nat.add_mul]
-          ring
-        rw [step]
-        exact ih (p.steps-(k+1)) (by omega) (k+1) next.val rfl (by omega) nextInvariant
-      · rw [Safety.rangeIntSafe_unfold,if_neg zero,if_neg live]
-        trivial
-  exact aux _ _ _ rfl hk h
+  inline_lets =>
+    have aux : ∀ n k (current : State ℝ),p.steps-k=n → k≤p.steps →
+        Invariant p initial k current →
+        Safety.rangeIntSafe (backend rest) bounds "__rev_k" (Revision001.ScaledWord.mirror p k) 0 p.blockInner (body p) current := by
+      intro n
+      induction n using Nat.strong_induction_on with
+      | h n ih=>
+        intro k current hn hk h
+        by_cases zero : p.blockInner=0
+        · rw [Safety.rangeIntSafe_unfold,if_pos zero]
+          trivial
+        by_cases live : Revision001.ScaledWord.mirror p k<0
+        · have active : k*p.blockInner<p.inner := by
+            have hx : (k*p.blockInner:Int)<(p.inner:Int) := by
+              simpa only [Revision001.ScaledWord.mirror,sub_lt_zero] using live
+            exact_mod_cast hx
+          have less : k<p.steps := by
+            by_contra hn
+            have le:=Nat.mul_le_mul_right p.blockInner (Nat.le_of_not_gt hn)
+            omega
+          let next:=bodyExecution rest p initial current k h
+          have nextInvariant:=bodyInvariant rest p initial current k h
+          rw [Safety.rangeIntSafe_unfold,if_neg zero,if_pos live,next.property]
+          refine ⟨body_safe rest p bounds initial current k h (ha k less) (hb k less),?_⟩
+          have step : Revision001.ScaledWord.mirror p k+(p.blockInner:Int)=Revision001.ScaledWord.mirror p (k+1) := by
+            simp [Revision001.ScaledWord.mirror,Nat.add_mul]
+            ring
+          rw [step]
+          exact ih (p.steps-(k+1)) (by omega) (k+1) next.val rfl (by omega) nextInvariant
+        · rw [Safety.rangeIntSafe_unfold,if_neg zero,if_neg live]
+          trivial
+    exact aux _ _ _ rfl hk h
 
 theorem complete (rest : Algebra ℝ)
     (p : Parameters) (heven : p.even=Bool.true → p.inner=p.steps*p.blockInner)
@@ -170,27 +172,28 @@ theorem complete (rest : Algebra ℝ)
     (hs : ∀ i : CIndex p,active p initial i → outputRow p initial i*p.scaleRowStride<bounds p.scale)
     (ho : ∀ i : CIndex p,active p initial i → outputOffset p initial i<bounds p.output) :
     TraceSafe (backend rest) bounds (source p) initial := by
-  let start := preludeExecution rest p initial
-  have startInv := preludeInvariant rest p initial
-  obtain ⟨mid,executed,midInv⟩ := loopExecution rest p heven cover initial start.val 0 (by omega) startInv
-  change Safety.traceSafeList (backend rest) bounds (Kernels.scaled p).surfaceBody initial
-  rw [SourcePreservation.scaled]
-  change Safety.traceSafeList (backend rest) bounds
-    (prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p) initial
-  rw [Safety.traceSafeList_append]
-  refine ⟨?_,?_⟩
-  · rw [Safety.traceSafeList_append]
-    refine ⟨prelude_safe rest p bounds initial,?_⟩
-    intro s hs
-    rw [start.property] at hs
-    cases hs
-    rw [singleton_safe,Revision001.ScaledWord.statement_safety]
-    exact loop_safe rest p cover bounds initial start.val 0 (by omega) startInv ha hb
-  · intro final hf
-    rw [run_append,start.property] at hf
-    simp [Option.bind_some,run,Revision001.ScaledWord.statement_step,executed] at hf
-    cases hf
-    exact epilogue_safe rest p bounds initial mid midInv hs ho
+  inline_lets =>
+    let start := preludeExecution rest p initial
+    have startInv := preludeInvariant rest p initial
+    obtain ⟨mid,executed,midInv⟩ := loopExecution rest p heven cover initial start.val 0 (by omega) startInv
+    change Safety.traceSafeList (backend rest) bounds (Kernels.scaled p).surfaceBody initial
+    rw [SourcePreservation.scaled]
+    change Safety.traceSafeList (backend rest) bounds
+      (prelude p ++ [Revision001.ScaledWord.statement p] ++ epilogue p) initial
+    rw [Safety.traceSafeList_append]
+    refine ⟨?_,?_⟩
+    · rw [Safety.traceSafeList_append]
+      refine ⟨prelude_safe rest p bounds initial,?_⟩
+      intro s hs
+      rw [start.property] at hs
+      cases hs
+      rw [singleton_safe,Revision001.ScaledWord.statement_safety]
+      exact loop_safe rest p cover bounds initial start.val 0 (by omega) startInv ha hb
+    · intro final hf
+      rw [run_append,start.property] at hf
+      simp [Option.bind_some,run,Revision001.ScaledWord.statement_step,executed] at hf
+      cases hf
+      exact epilogue_safe rest p bounds initial mid midInv hs ho
 
 #axiomsClean complete
 end

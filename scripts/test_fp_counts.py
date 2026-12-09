@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class FPCountTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(['lake', 'build', 'bench.examples.Welford.FPEquiv',
-                                 'bench.examples.FusedLayerNorm.FPEquiv'],
+        result = subprocess.run(['lake', 'build', 'bench.examples.Welford.Proofs.LegacyFPEquiv',
+                                 'bench.examples.FusedLayerNorm.Proofs.LegacyFPEquiv'],
                                 cwd=ROOT, text=True, capture_output=True, timeout=600)
         if result.returncode:
             raise AssertionError(result.stdout + result.stderr)
@@ -53,8 +53,8 @@ import bench.examples.{module}.FPEquiv
 
     def test_upper_bound_and_layernorm_empty_case_are_public(self):
         self.check('''
-import bench.examples.Welford.FPEquiv
-import bench.examples.FusedLayerNorm.FPEquiv
+import bench.examples.Welford.Proofs.LegacyFPEquiv
+import bench.examples.FusedLayerNorm.Proofs.LegacyFPEquiv
 open VeriTile Triton FP.CountConversion
 open VeriTile.Bench.Examples
 open _root_.VeriTile.Triton.FP.Equational (ReductionPlan)

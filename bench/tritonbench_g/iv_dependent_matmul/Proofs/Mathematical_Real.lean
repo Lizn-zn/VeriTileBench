@@ -1,4 +1,8 @@
 import bench.tritonbench_g.iv_dependent_matmul.Proofs.Sources.Mathematical_Host
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.TritonBenchG.IvDependentMatmul.RealTarget
 open VeriTile.Triton FP.Structural FPValue Kernels Whole
@@ -14,14 +18,7 @@ def mathematical (inner : Nat) (A B : Nat → Nat → ℝ) (i j : Nat) : ℝ :=
 def blockSum (inner width : Nat) (A B : Nat → Nat → ℝ) (i j block : Nat) : ℝ :=
   ∑ k : Fin width, if block*width+k.val< inner then A i (block*width+k.val)*B (block*width+k.val) j else 0
 
-theorem sum_blocks (f : Nat → ℝ) (blocks width : Nat) :
-    (∑ b∈Finset.range blocks, ∑ k : Fin width,f (b*width+k.val))=
-      ∑ k∈Finset.range (blocks*width),f k := by
-  induction blocks with
-  | zero => simp
-  | succ b ih =>
-    rw [Finset.sum_range_succ,ih,Nat.succ_mul,Finset.sum_range_add]
-    rw [Fin.sum_univ_eq_sum_range (fun k => f (b*width+k)) width]
+alias sum_blocks := VeriTile.Bench.Lemmas.Numerics.sum_range_blocks
 
 theorem masked_blocks_matmul (inner width : Nat) (hw : 0<width) (A B : Nat → Nat → ℝ) (i j : Nat) :
     (∑ b∈Finset.range ((inner+width-1)/width),blockSum inner width A B i j b)=

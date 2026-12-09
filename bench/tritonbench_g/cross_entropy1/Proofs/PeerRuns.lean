@@ -1,5 +1,6 @@
 import bench.tritonbench_g.cross_entropy1.Proofs.RealLocal
 import bench.tritonbench_g.cross_entropy1.Proofs.RealRanks
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.CrossEntropy1.RealHost
 open VeriTile.Triton Source Host
@@ -109,38 +110,39 @@ theorem returned_split {σ : Type} (obs : Observations (WithBot ℝ) σ) (runs :
       value obs (runs rank).final (runs rank).returned.losses row=
         ↑(Math.loss (world*cols) (x row) (targets row) o.ignored o.smoothing o.squareScale) ∧
       value obs (runs rank).final (runs rank).returned.context.lse row=↑(Math.lse (world*cols) (x row)) := by
-  let run := runs rank
-  have values := forward_values obs arithmetic run.runtime run.library run.operations ints gs gr comms run.kernel
-    (group.labelsDtype rank rankBound) size (.split run.split run.aggregate) (peerLoss runs rows) (peerLSE runs rows) binding
-  have arrays := forward_arrays obs run.runtime run.library run.kernel
-  have locals := local_reduction_values obs arithmetic run.runtime run.operations run.forward.count run.forward.rows
-    run.forward.losses run.forward.lse run.forward.computed run.aggregate.localPair run.aggregate.localState
-    run.kernel.lossValues run.kernel.lseValues arrays.1 arrays.2 run.kernel.separation.outputDistinct.symm run.aggregate.localCalls
-  intro row rowBound
-  have hr : row<run.forward.rows := by simpa only [run,group.rowsEq rank rankBound] using rowBound
-  have localLossBound : row<run.aggregate.localPair.1.numel := by simpa [Tensor.numel,locals.losses.shapeEq] using hr
-  have localLSEBound : row<run.aggregate.localPair.2.numel := by simpa [Tensor.numel,locals.lse.shapeEq] using hr
-  have peer := actual_peer_values obs runs world rows cols o x targets group rank row rankBound rowBound
-  have math := rank_loss_math o world cols rows row rank group.worldPositive group.colsPositive rankBound (targets row) (x row)
-    (group.valid row rowBound)
-    (localResult arithmetic.sum run.forward.count run.forward.rows run.kernel.lossValues)
-    (localResult arithmetic.logsumexp run.forward.count run.forward.rows run.kernel.lseValues)
-    (peerLoss runs rows) (peerLSE runs rows)
-    ((locals.losses.values row localLossBound).symm.trans peer.1)
-    ((locals.lse.values row localLSEBound).symm.trans peer.2)
-    (fun r rb => (transmitted_peer_values obs runs world rows cols o x targets group r row rb rowBound).1)
-    (fun r rb => (transmitted_peer_values obs runs world rows cols o x targets group r row rb rowBound).2)
-  have lossExpression : finalLoss run.kernel arithmetic (peerLoss runs rows) (peerLSE runs rows) row=
-      ↑(Math.loss (world*cols) (x row) (targets row) o.ignored o.smoothing o.squareScale) := by
-    rw [finalLoss,if_pos run.split]
-    simpa only [aggregateLossValue,run,group.worldEq rank rankBound,group.rowsEq rank rankBound,
-      group.labels rank rankBound row rowBound,group.ignoredEq rank rankBound,group.scaleEq rank rankBound] using math.1
-  have lseExpression : finalLSE run.kernel arithmetic (peerLSE runs rows) row=↑(Math.lse (world*cols) (x row)) := by
-    rw [finalLSE,if_pos run.split]
-    simpa only [run,group.worldEq rank rankBound,group.rowsEq rank rankBound] using math.2
-  have lossBound : row<run.returned.losses.numel := by simpa [Tensor.numel,values.1.shapeEq] using hr
-  have lseBound : row<run.returned.context.lse.numel := by simpa [Tensor.numel,values.2.1.shapeEq] using hr
-  exact ⟨(values.1.values row lossBound).trans lossExpression,(values.2.1.values row lseBound).trans lseExpression⟩
+  inline_lets =>
+    let run := runs rank
+    have values := forward_values obs arithmetic run.runtime run.library run.operations ints gs gr comms run.kernel
+      (group.labelsDtype rank rankBound) size (.split run.split run.aggregate) (peerLoss runs rows) (peerLSE runs rows) binding
+    have arrays := forward_arrays obs run.runtime run.library run.kernel
+    have locals := local_reduction_values obs arithmetic run.runtime run.operations run.forward.count run.forward.rows
+      run.forward.losses run.forward.lse run.forward.computed run.aggregate.localPair run.aggregate.localState
+      run.kernel.lossValues run.kernel.lseValues arrays.1 arrays.2 run.kernel.separation.outputDistinct.symm run.aggregate.localCalls
+    intro row rowBound
+    have hr : row<run.forward.rows := by simpa only [run,group.rowsEq rank rankBound] using rowBound
+    have localLossBound : row<run.aggregate.localPair.1.numel := by simpa [Tensor.numel,locals.losses.shapeEq] using hr
+    have localLSEBound : row<run.aggregate.localPair.2.numel := by simpa [Tensor.numel,locals.lse.shapeEq] using hr
+    have peer := actual_peer_values obs runs world rows cols o x targets group rank row rankBound rowBound
+    have math := rank_loss_math o world cols rows row rank group.worldPositive group.colsPositive rankBound (targets row) (x row)
+      (group.valid row rowBound)
+      (localResult arithmetic.sum run.forward.count run.forward.rows run.kernel.lossValues)
+      (localResult arithmetic.logsumexp run.forward.count run.forward.rows run.kernel.lseValues)
+      (peerLoss runs rows) (peerLSE runs rows)
+      ((locals.losses.values row localLossBound).symm.trans peer.1)
+      ((locals.lse.values row localLSEBound).symm.trans peer.2)
+      (fun r rb => (transmitted_peer_values obs runs world rows cols o x targets group r row rb rowBound).1)
+      (fun r rb => (transmitted_peer_values obs runs world rows cols o x targets group r row rb rowBound).2)
+    have lossExpression : finalLoss run.kernel arithmetic (peerLoss runs rows) (peerLSE runs rows) row=
+        ↑(Math.loss (world*cols) (x row) (targets row) o.ignored o.smoothing o.squareScale) := by
+      rw [finalLoss,if_pos run.split]
+      simpa only [aggregateLossValue,run,group.worldEq rank rankBound,group.rowsEq rank rankBound,
+        group.labels rank rankBound row rowBound,group.ignoredEq rank rankBound,group.scaleEq rank rankBound] using math.1
+    have lseExpression : finalLSE run.kernel arithmetic (peerLSE runs rows) row=↑(Math.lse (world*cols) (x row)) := by
+      rw [finalLSE,if_pos run.split]
+      simpa only [run,group.worldEq rank rankBound,group.rowsEq rank rankBound] using math.2
+    have lossBound : row<run.returned.losses.numel := by simpa [Tensor.numel,values.1.shapeEq] using hr
+    have lseBound : row<run.returned.context.lse.numel := by simpa [Tensor.numel,values.2.1.shapeEq] using hr
+    exact ⟨(values.1.values row lossBound).trans lossExpression,(values.2.1.values row lseBound).trans lseExpression⟩
 
 #axiomsClean actual_peer_values
 #axiomsClean transmitted_peer_values

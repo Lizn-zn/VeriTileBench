@@ -1,4 +1,6 @@
 import bench.tritonbench_g.rmsnorm_implementation.Proofs.Mathematical_Candidate
+import bench.tritonbench_g.rmsnorm_implementation.Proofs.Source
+import bench.support.FP.Lemmas.TritonDSL.TraceSafety
 
 namespace VeriTile.Bench.TritonBenchG.RmsnormImplementation
 open VeriTile.Triton
@@ -6,24 +8,9 @@ set_option maxHeartbeats 2000000
 
 namespace Safety
 
-theorem append_iff (bounds : RegionBounds) (before after : List Stmt) (s : BlockState) :
-    Stmt.TraceSafeListR .triv bounds (before ++ after) s ↔
-      Stmt.TraceSafeListR .triv bounds before s ∧
-        ∀ t, stepStmts before s = some t → Stmt.TraceSafeListR .triv bounds after t := by
-  induction before generalizing s with
-  | nil => simp [Stmt.TraceSafeListR, stepStmts]
-  | cons head tail ih =>
-    simp only [List.cons_append, Stmt.TraceSafeListR, stepStmtR_triv, stepStmts]
-    cases he : stepStmt head s with
-    | none => simp
-    | some t => simp only [Option.bind_some, ih, and_assoc]
+alias append_iff := VeriTile.Bench.Lemmas.TritonDSL.traceSafeListR_append_iff
 
-theorem context_congr (bounds : RegionBounds) (before left right after : List Stmt)
-    (hs : ∀ s, Stmt.TraceSafeListR .triv bounds left s ↔ Stmt.TraceSafeListR .triv bounds right s)
-    (he : ∀ s, stepStmts left s = stepStmts right s) (s : BlockState) :
-    Stmt.TraceSafeListR .triv bounds (before ++ left ++ after) s ↔
-      Stmt.TraceSafeListR .triv bounds (before ++ right ++ after) s := by
-  simp only [List.append_assoc, append_iff, hs, he]
+alias context_congr := VeriTile.Bench.Lemmas.TritonDSL.traceSafeListR_context_congr
 
 theorem range_congr (bounds : RegionBounds) (idx : RegName) (stop stride : Nat)
     (left right : List Stmt)
@@ -50,14 +37,7 @@ theorem cast_exec (B : Nat) (s : BlockState) :
   simp [stepStmts, stepStmt, evalOp.eq_def, FloatDType.cast]
   cases s.regs .real [B] "x" <;> rfl
 
-theorem body_exec (X : RegionName) (sxk N B : Nat) (s : BlockState) :
-    stepStmts (uncastVarBody X sxk N B) s = stepStmts (rmsVarLoopBody X sxk N B) s := by
-  have hb : rmsVarLoopBody X sxk N B =
-      (rmsVarLoopBody X sxk N B).take 3 ++
-      [.assign .real [B] "xf" (.castFloat .real .real (.ref .real [B] "x"))] ++
-      (rmsVarLoopBody X sxk N B).drop 4 := rfl
-  conv_rhs => rw [hb]
-  simp only [uncastVarBody, ProgramRewrite.append, cast_exec]
+alias body_exec := VeriTile.Bench.Repairs.RmsnormImplementation.Source.uncast_var_run
 
 theorem body_safe (bounds : RegionBounds) (X : RegionName) (sxk N B : Nat) (s : BlockState) :
     Stmt.TraceSafeListR .triv bounds (uncastVarBody X sxk N B) s ↔

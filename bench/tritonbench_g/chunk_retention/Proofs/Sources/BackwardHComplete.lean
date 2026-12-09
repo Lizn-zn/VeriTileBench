@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.BackwardHSource
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.BackwardHSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel
@@ -26,36 +27,37 @@ theorem loopExecution (M : Algebra α) (D : DotPrimitive α) (c : Shape)
     ∃ t, step (engine (withDot M D)) (loopStmt c scale terminal) current=some t ∧
       Context M c initial t ∧ HasCarry c (trajectory M D c initial scale terminal c.chunks).1 t ∧
       t.mem=(written M D c initial scale terminal).mem := by
-  let I := fun n t => Context M c initial t ∧
-    HasCarry c (trajectory M D c initial scale terminal n).1 t ∧
-    t.mem=(trajectory M D c initial scale terminal n).2.mem
-  have advance : ∀ n, n<c.chunks → ∀ t, I n t → ∃ u,
-      run (engine (withDot M D)) (parts c scale terminal).body
-        (t.setReg "__rev_i_t" .int [] (fun _ => (1-(c.chunks : Int))+(n : Int)))=some u ∧ I (n+1) u := by
-    intro n hn t reached
-    let carry := (trajectory M D c initial scale terminal n).1
-    let next := bodyExecution M D c scale terminal initial t n carry reached.1 reached.2.1 hn
-    refine ⟨next.val,?_,bodyContext M D c scale terminal initial t n carry reached.1 reached.2.1 hn,?_,?_⟩
-    · simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using next.property
-    · exact bodyCarry M D c scale terminal initial t n carry reached.1 reached.2.1 hn
-    · rw [bodyMemory]
-      simp only [trajectory,KernelFold.sequenceValue,advance,stored,masked_scatter_memory,reached.2.2]
-      rfl
-  obtain ⟨t,ran,done⟩ := VeriTile.Bench.Repairs.ChunkLinearAttn.SignedRange.clock
-    (engine (withDot M D)) "__rev_i_t" (parts c scale terminal).body
-    (1-(c.chunks : Int)) c.chunks I advance 0 (Nat.zero_le _) current ⟨ctx,ha,hm⟩
-  refine ⟨t,?_,done⟩
-  have first : (intParts c scale terminal).start =
-      .sub .int .nil (.constInt 0) (.sub .int .nil (.constInt (Int.ofNat c.chunks)) (.constInt 1)) := rfl
-  have last : (intParts c scale terminal).stop = .constInt 1 := rfl
-  have stride : (intParts c scale terminal).stride = .constNat 1 := rfl
-  simp only [loopStmt,step,first,last,stride,evalOp_unfold,Option.bind,Option.bind_some,numeric,bop]
-  change rangeInt (engine (withDot M D)) "__rev_i_t" (0-((c.chunks : Int)-1)) 1 1
-    (intParts c scale terminal).body current=some t
-  have beginEq : (0 : Int)-((c.chunks : Int)-1)=(1-(c.chunks : Int))+(0 : Nat) := by omega
-  have endEq : (1-(c.chunks : Int))+(c.chunks : Int)=1 := by omega
-  rw [beginEq]
-  simpa only [endEq] using ran
+  inline_lets =>
+    let I := fun n t => Context M c initial t ∧
+      HasCarry c (trajectory M D c initial scale terminal n).1 t ∧
+      t.mem=(trajectory M D c initial scale terminal n).2.mem
+    have advance : ∀ n, n<c.chunks → ∀ t, I n t → ∃ u,
+        run (engine (withDot M D)) (parts c scale terminal).body
+          (t.setReg "__rev_i_t" .int [] (fun _ => (1-(c.chunks : Int))+(n : Int)))=some u ∧ I (n+1) u := by
+      intro n hn t reached
+      let carry := (trajectory M D c initial scale terminal n).1
+      let next := bodyExecution M D c scale terminal initial t n carry reached.1 reached.2.1 hn
+      refine ⟨next.val,?_,bodyContext M D c scale terminal initial t n carry reached.1 reached.2.1 hn,?_,?_⟩
+      · simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using next.property
+      · exact bodyCarry M D c scale terminal initial t n carry reached.1 reached.2.1 hn
+      · rw [bodyMemory]
+        simp only [trajectory,KernelFold.sequenceValue,advance,stored,masked_scatter_memory,reached.2.2]
+        rfl
+    obtain ⟨t,ran,done⟩ := VeriTile.Bench.Repairs.ChunkLinearAttn.SignedRange.clock
+      (engine (withDot M D)) "__rev_i_t" (parts c scale terminal).body
+      (1-(c.chunks : Int)) c.chunks I advance 0 (Nat.zero_le _) current ⟨ctx,ha,hm⟩
+    refine ⟨t,?_,done⟩
+    have first : (intParts c scale terminal).start =
+        .sub .int .nil (.constInt 0) (.sub .int .nil (.constInt (Int.ofNat c.chunks)) (.constInt 1)) := rfl
+    have last : (intParts c scale terminal).stop = .constInt 1 := rfl
+    have stride : (intParts c scale terminal).stride = .constNat 1 := rfl
+    simp only [loopStmt,step,first,last,stride,evalOp_unfold,Option.bind,Option.bind_some,numeric,bop]
+    change rangeInt (engine (withDot M D)) "__rev_i_t" (0-((c.chunks : Int)-1)) 1 1
+      (intParts c scale terminal).body current=some t
+    have beginEq : (0 : Int)-((c.chunks : Int)-1)=(1-(c.chunks : Int))+(0 : Nat) := by omega
+    have endEq : (1-(c.chunks : Int))+(c.chunks : Int)=1 := by omega
+    rw [beginEq]
+    simpa only [endEq] using ran
 
 theorem source_parts (c : Shape) (scale : ℝ) (terminal : Bool) :
     (kernel c scale terminal).surfaceBody=(parts c scale terminal).before ++
@@ -65,14 +67,15 @@ theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : Shape)
     (scale : ℝ) (terminal : Bool) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c scale terminal) s=some t ∧
       t.mem=(written M D c s scale terminal).mem := by
-  let start := entryExecution M D c scale terminal s
-  have hc := entryContext M D c scale terminal s
-  have hm : start.val.mem=s.mem := by cases terminal <;> simp [start,entryExecution]
-  obtain ⟨t,ht,_,_,hmem⟩ := loopExecution M D c scale terminal s start.val hc.1 hc.2 hm
-  refine ⟨t,?_,hmem⟩
-  change run (engine (withDot M D)) (kernel c scale terminal).surfaceBody s=some t
-  rw [source_parts,run_append,start.property]
-  simpa only [Option.bind_some,run,ht,Option.bind,bind,pure] using (rfl : some t=some t)
+  inline_lets =>
+    let start := entryExecution M D c scale terminal s
+    have hc := entryContext M D c scale terminal s
+    have hm : start.val.mem=s.mem := by cases terminal <;> simp [start,entryExecution]
+    obtain ⟨t,ht,_,_,hmem⟩ := loopExecution M D c scale terminal s start.val hc.1 hc.2 hm
+    refine ⟨t,?_,hmem⟩
+    change run (engine (withDot M D)) (kernel c scale terminal).surfaceBody s=some t
+    rw [source_parts,run_append,start.property]
+    simpa only [Option.bind_some,run,ht,Option.bind,bind,pure] using (rfl : some t=some t)
 
 theorem stored_read (M : Algebra α) (c : Shape) (initial current : State α)
     (n : Nat) (carry : Index c → α) (i : Index c) (hi : active c initial i) :

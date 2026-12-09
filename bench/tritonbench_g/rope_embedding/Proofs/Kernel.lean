@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rope_embedding.Proofs.Bridge
 import bench.tritonbench_g.rope_embedding.Proofs.NativeGraph
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.RopeEmbedding.Kernel
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -27,42 +28,43 @@ theorem executes {α : Type} [Inhabited α] (op : Operations α) (r : Request)
       Post r row group s final (fun h c => scalarResult op r back
         (fun o => (s.mem "Q" o).read .real) (fun o => (s.mem "C" o).read .real)
         (fun o => (s.mem "S" o).read .real) row h c) := by
-  have gh := group_head r group hg
-  obtain ⟨final,he,hv,hf⟩ := Source.complete_correctness op.backend (parameters r) back
-    (programState s row group) (by simpa [programState,parameters] using Nat.le_of_lt gh)
-  refine ⟨final,he,⟨?_,?_⟩⟩
-  · intro h c hlo hhi hc
-    let j := if c<r.half then c else c-r.half
-    have hj : j<r.half := by dsimp [j]; split <;> omega
-    let i : Lane r := (⟨j,lt_of_lt_of_le hj (block_covers r)⟩,PUnit.unit)
-    let side := decide (r.half≤c)
-    let l : Location r := (row,group,h,side,i)
-    have col : column l=c := by
-      by_cases h : c<r.half
-      · simp [column,l,lane,RopeEmbedding.side,side,i,j,h,show ¬r.half≤c from by omega]
-      · simp [column,l,lane,RopeEmbedding.side,side,i,j,h,show r.half≤c from by omega]
-    have eq := hv h (by simpa [programState] using hlo)
-      (by simpa [programState,parameters] using hhi) side i hj
-    have sourceEq : final.mem "Q" (r.offset row h (column l))=
-        .mk .real (sourceValue op r back s l) := by
-      simpa only [sourceValue,programState,source_offset,column,
-        RopeEmbedding.row,RopeEmbedding.group,head,RopeEmbedding.side,side,l,lane,↓reduceIte] using eq
-    have act : active l := ⟨hr,lt_of_lt_of_le hhi (min_le_right _ _),hj⟩
-    rw [source_value op r back s l act] at sourceEq
-    simpa only [col,RopeEmbedding.row,head,l] using sourceEq
-  · intro region o outside
-    apply hf region o
-    by_cases hregion : region="Q"
-    · right
-      intro h hlo hhi side i hi equal
-      apply outside
-      refine ⟨hregion,h,i.1.val+if side then r.half else 0,?_,?_,?_,?_⟩
-      · simpa [programState] using hlo
-      · simpa [programState,parameters] using hhi
-      · change i.1.val<r.half at hi
-        cases side <;> simp only [Bool.false_eq_true,↓reduceIte] <;> omega
-      · simpa [programState,source_offset] using equal
-    · exact Or.inl hregion
+  inline_lets =>
+    have gh := group_head r group hg
+    obtain ⟨final,he,hv,hf⟩ := Source.complete_correctness op.backend (parameters r) back
+      (programState s row group) (by simpa [programState,parameters] using Nat.le_of_lt gh)
+    refine ⟨final,he,⟨?_,?_⟩⟩
+    · intro h c hlo hhi hc
+      let j := if c<r.half then c else c-r.half
+      have hj : j<r.half := by dsimp [j]; split <;> omega
+      let i : Lane r := (⟨j,lt_of_lt_of_le hj (block_covers r)⟩,PUnit.unit)
+      let side := decide (r.half≤c)
+      let l : Location r := (row,group,h,side,i)
+      have col : column l=c := by
+        by_cases h : c<r.half
+        · simp [column,l,lane,RopeEmbedding.side,side,i,j,h,show ¬r.half≤c from by omega]
+        · simp [column,l,lane,RopeEmbedding.side,side,i,j,h,show r.half≤c from by omega]
+      have eq := hv h (by simpa [programState] using hlo)
+        (by simpa [programState,parameters] using hhi) side i hj
+      have sourceEq : final.mem "Q" (r.offset row h (column l))=
+          .mk .real (sourceValue op r back s l) := by
+        simpa only [sourceValue,programState,source_offset,column,
+          RopeEmbedding.row,RopeEmbedding.group,head,RopeEmbedding.side,side,l,lane,↓reduceIte] using eq
+      have act : active l := ⟨hr,lt_of_lt_of_le hhi (min_le_right _ _),hj⟩
+      rw [source_value op r back s l act] at sourceEq
+      simpa only [col,RopeEmbedding.row,head,l] using sourceEq
+    · intro region o outside
+      apply hf region o
+      by_cases hregion : region="Q"
+      · right
+        intro h hlo hhi side i hi equal
+        apply outside
+        refine ⟨hregion,h,i.1.val+if side then r.half else 0,?_,?_,?_,?_⟩
+        · simpa [programState] using hlo
+        · simpa [programState,parameters] using hhi
+        · change i.1.val<r.half at hi
+          cases side <;> simp only [Bool.false_eq_true,↓reduceIte] <;> omega
+        · simpa [programState,source_offset] using equal
+      · exact Or.inl hregion
 
 /-- The written set excludes an odd final channel. -/
 theorem tail_not_written (r : Request) (row group h c : Nat)

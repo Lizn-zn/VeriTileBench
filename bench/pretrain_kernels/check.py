@@ -18,12 +18,7 @@ BENCH = Path(__file__).resolve().parent
 ROOT = BENCH.parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.library_source import library_root, project_source
-
-REQUIRED = (
-    'Kernels.lean', 'IO.lean', 'Contract.lean', 'Correct.lean', 'FPEquiv.lean',
-    'Proofs/Backend.lean', 'Misc/Validation.lean',
-)
-
+from scripts.bench.fp_task_format import REQUIRED, Report, check_task, load_metadata, shared_closure
 
 def inspect():
     manifest = json.loads((BENCH / 'manifest.json').read_text())
@@ -38,50 +33,30 @@ def inspect():
     assert {p.name for p in (BENCH / 'tasks').iterdir() if p.is_dir()} == set(ids)
     assert not (BENCH / 'Shared').exists()
     pending, drafts = [], []
+    report = Report()
     for ident in ids:
         directory = BENCH / 'tasks' / ident
-        metadata = json.loads((directory / 'task.json').read_text())
-        assert metadata['id'] == ident and metadata['self_contained'], ident
-        assert metadata['proof_status'] == 'UNSOLVED', ident
-        assert metadata['numerical_admission'] == 'NONE', ident
-        paths = sorted(directory.rglob('*.lean'))
-        assert not any(p.is_symlink() for p in directory.rglob('*')), ident
-        for path in paths:
-            source = path.read_text()
-            assert not re.search(r'\b(sorry|axiom|admit)\b', source), path
-            for module in re.findall(r'^import\s+(\S+)', source, re.M):
-                assert module.startswith(('VeriTile.', 'Mathlib.', 'bench.pretrain_kernels.tasks.')), (path, module)
-                if module.startswith('bench.'):
-                    assert module.startswith(f'bench.pretrain_kernels.tasks.{ident}.'), (path, module)
-                    assert (ROOT / (module.replace('.', '/') + '.lean')).is_file(), (path, module)
-                if path.name in ('Correct.lean', 'FPEquiv.lean') or 'Proofs' in path.parts:
-                    assert '.Misc.' not in module, (path, module)
-                if 'Proofs' in path.parts:
-                    assert not module.endswith(('.Correct', '.FPEquiv')), (path, module)
+        metadata = load_metadata(directory)
         missing = [name for name in REQUIRED if not (directory / name).is_file()]
         if missing:
-            assert metadata['conversion_status'] == 'PENDING', (ident, missing)
+            if metadata.get('conversion_status') != 'PENDING':
+                report.add('task.json: conversion_status', f'{ident}: missing {missing}')
             pending.append(ident)
             continue
-        assert metadata['conversion_status'] == 'LEAN_DRAFT', ident
-        assert len(paths) == len(REQUIRED), ident
+        check_task(ROOT, 'pretrain_kernels', 'VeriTile.Bench.PretrainKernels', ident, metadata, report)
+        if metadata.get('proof_status') != 'UNSOLVED' or metadata.get('numerical_admission') != 'NONE':
+            report.add('task.json: proof_status/numerical_admission', ident)
+        if metadata.get('conversion_status') != 'LEAN_DRAFT':
+            report.add('task.json: conversion_status', ident)
         kernel = (directory / 'Kernels.lean').read_text()
-        assert kernel.count('triton {') == (3 if metadata.get('real_projection_status') == 'PENDING_FINITE_CONNECTION' else 2), ident
-        assert 'def original : ComputeKernel' in kernel, ident
-        assert 'def candidate : ComputeKernel' in kernel, ident
-        assert not re.search(r'List\.(take|drop)|\.surfaceBody\.(map|filter)', kernel), ident
-        real = (directory / 'Correct.lean').read_text()
-        assert 'Spec.Real (' in real, ident
-        assert '⊨ fun' in real or '.ImplementsOn Contract.Allowed' in real, ident
-        fp = (directory / 'FPEquiv.lean').read_text()
-        assert re.search(r'original (?:decode )?M Allowed D ≡\[R\] candidate (?:decode )?N Allowed D', fp), ident
-        io = (directory / 'IO.lean').read_text()
-        assert 'core.Ctx ≃ Inputs' in io, ident
-        assert 'LogicalScheduledKernelIO Inputs OutputIndex' in io, ident
-        assert 'ProgramIO α α' in io, ident
+        blocks = 3 if metadata.get('real_projection_status') == 'PENDING_FINITE_CONNECTION' else 2
+        if kernel.count('triton {') != blocks:
+            report.add('kernels: triton block count', f'{ident}: expected {blocks}')
         drafts.append(ident)
-    return {'catalog': len(ids), 'lean_drafts': len(drafts),
-            'pending': len(pending), 'lean_modules': len(drafts) * len(REQUIRED)}, pending
+    summary = report.summary()
+    counts = {'catalog': len(ids), 'lean_drafts': len(drafts), 'pending': len(pending),
+              **{k: summary[k] for k in ('proved', 'refuted', 'open', 'violations')}}
+    return counts, pending, report
 
 
 def digest(path):
@@ -91,7 +66,9 @@ def digest(path):
 def evidence():
     paths = sorted(p for p in BENCH.rglob('*') if p.is_file()
                    and p.name != 'validation.json' and '__pycache__' not in p.parts)
-    paths += [ROOT / 'VeriTile/Triton/Float/GuardedProgramIO.lean',
+    paths += shared_closure(ROOT, sorted((BENCH / 'tasks').rglob('*.lean')))
+    paths += [ROOT / 'VeriTile/Triton/Float/ProgramIO.lean',
+              ROOT / 'VeriTile/Triton/Float/ProgramEquivalenceSyntax.lean',
               ROOT / 'VeriTile/Triton/Memory/LogicalScheduledKernelIO.lean']
     return {str(p.relative_to(ROOT)): digest(project_source(ROOT, p.relative_to(ROOT).as_posix())) for p in paths}
 
@@ -101,7 +78,7 @@ def imports(path):
 
 
 def compile_tasks(lean, library, output, ids, jobs, resume, joint):
-    """Each task builds with its own products and only the base library visible."""
+    """Each task builds with its own products, the shared bench modules and the library."""
     assert library.is_dir(), library
     for collection in ('bug_detection', 'pretrain_kernels'):
         assert not (library / 'bench' / collection).exists(), library
@@ -110,7 +87,8 @@ def compile_tasks(lean, library, output, ids, jobs, resume, joint):
 
     def build(paths, destination, reuse=True):
         env = os.environ.copy()
-        env['LEAN_PATH'] = os.pathsep.join([str(destination), str(library), *filter(None, [env.get('LEAN_PATH')])])
+        env['LEAN_PATH'] = os.pathsep.join([str(destination), str(library),
+                                            *filter(None, [env.get('LEAN_PATH')])])
         env['LEAN_NUM_THREADS'] = '1'
         pending = {str(p.relative_to(ROOT).with_suffix('')).replace('/', '.'): p for p in paths}
         dirty = set()
@@ -145,11 +123,20 @@ def compile_tasks(lean, library, output, ids, jobs, resume, joint):
                 count += 1
         return count
 
+    # Shared bench modules build once; each task sees only its own products,
+    # these and the library.
+    task_paths = {ident: sorted((BENCH / 'tasks' / ident).rglob('*.lean')) for ident in ids}
+    shared = run / 'shared'
+    count = build(shared_closure(ROOT, [p for paths in task_paths.values() for p in paths]), shared)
     products = {ident: run / 'tasks' / ident for ident in ids}
-    count, errors = 0, []
+    errors = []
+    # Lean resolves every `bench.*` module under the first search root that
+    # contains `bench/`, so each task root receives a copy of the shared products.
+    for destination in products.values():
+        shutil.copytree(shared, destination, dirs_exist_ok=True)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {pool.submit(build, sorted((BENCH / 'tasks' / ident).rglob('*.lean')),
-                               products[ident]): ident for ident in ids}
+        futures = {pool.submit(build, task_paths[ident], products[ident]): ident
+                   for ident in ids}
         for future in as_completed(futures):
             ident = futures[future]
             try:
@@ -162,7 +149,7 @@ def compile_tasks(lean, library, output, ids, jobs, resume, joint):
         raise RuntimeError('\n\n'.join(errors))
     if joint:
         aggregate = run / 'aggregate'
-        for product in products.values():
+        for product in [shared, *products.values()]:
             shutil.copytree(product, aggregate, dirs_exist_ok=True)
         count += build([BENCH / 'All.lean', BENCH / 'Validation.lean'], aggregate, reuse=False)
     return count
@@ -179,10 +166,19 @@ def main():
     parser.add_argument('--resume', action='store_true', help='reuse unchanged development products')
     parser.add_argument('--record', action='store_true', help='record a complete independent and joint build')
     parser.add_argument('--verify-record', action='store_true')
+    parser.add_argument('--allow-violations', action='store_true',
+                        help='report format violations without failing (compilation still refuses)')
     args = parser.parse_args()
     assert not args.record or args.lean, '--record requires a full Lean compilation'
-    counts, pending = inspect()
+    counts, pending, report = inspect()
     print(json.dumps(counts, indent=2))
+    if not report.ok():
+        report.print_violations()
+        # A selected build may proceed when none of the selected tasks breaks a rule.
+        selected_clean = bool(args.task) and not (set(args.task) & report.tasks_with_violations())
+        if not selected_clean and (args.lean or not args.allow_violations):
+            print('Format violations found; see the list above.', file=sys.stderr)
+            return 1
     if pending and not args.allow_incomplete:
         print(f'Incomplete import: {len(pending)} entries are missing Lean modules.', file=sys.stderr)
         return 1

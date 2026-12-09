@@ -1,5 +1,6 @@
 import bench.tritonbench_g.softmax_optimize.Proofs.OutputProperties
 import bench.tritonbench_g.softmax_optimize.Proofs.Mathematical_RealLoopFrame
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.SoftmaxOptimize.SecondPass
 open VeriTile.Triton
@@ -101,45 +102,46 @@ theorem advance (mode : Mode) (Y X : RegionName) (N B count : Nat) (shift total 
     (safe : ∀ i : TileIndex [B], active mode N (count * B + i.1.val) → count * B + i.1.val < N) :
     Invariant Y X N B shift total initial (count + 1)
       (result mode current Y X N B (count * B) initial.pid shift total) := by
-  have hmeta := metadata_kept mode current Y X N B (count * B) initial.pid shift total
-  have hkeep := keeps mode current Y X N B (count * B) initial.pid shift total
-  have hframe : RowFrame Y N initial
-      (result mode current Y X N B (count * B) initial.pid shift total) := by
-    intro region address outside
-    rw [frame mode current Y X N B (count * B) initial.pid shift total region address]
-    · exact h.frame region address outside
-    · intro i hi he
-      have hiN := safe i hi
-      rcases outside with hr | hlo | hhi
-      · exact hr he.1.symm
-      · omega
-      · omega
-  refine ⟨⟨hmeta.1.trans h.pids, hmeta.2.1.trans h.numPids, hmeta.2.2.trans h.undef,
-    ?_, ?_, ?_, ?_, hframe⟩, ?_⟩
-  · rw [hkeep _ _ _ (by simp [kept])]; exact h.pidReg
-  · rw [hkeep _ _ _ (by simp [kept])]; exact h.previousReg
-  · rw [hkeep _ _ _ (by simp [kept])]; exact h.m
-  · rw [hkeep _ _ _ (by simp [kept])]; exact h.z
-  · intro j hj
-    by_cases hold : j.val < count * B
-    · have hf := frame mode current Y X N B (count * B) initial.pid shift total Y
-        (initial.pid * N + j.val) (by intro i _ he; omega)
-      unfold BlockState.readMem
-      rw [hf]
-      exact h.written j hold
-    · have hbase : count * B ≤ j.val := by omega
-      let i : TileIndex [B] := (⟨j.val - count * B, by
-        have hbound := hj
-        rw [Nat.add_mul, Nat.one_mul] at hbound
-        omega⟩, PUnit.unit)
-      have hi : count * B + i.1.val = j.val := by dsimp [i]; omega
-      have ha : active mode N (count * B + i.1.val) := by
-        cases mode
-        · exact True.intro
-        · simpa only [active, hi] using j.isLt
-      have hs := stores mode current Y X N B (count * B) initial.pid shift total i ha
-      rw [hi, h.toStable.input hYX] at hs
-      exact hs
+  inline_lets =>
+    have hmeta := metadata_kept mode current Y X N B (count * B) initial.pid shift total
+    have hkeep := keeps mode current Y X N B (count * B) initial.pid shift total
+    have hframe : RowFrame Y N initial
+        (result mode current Y X N B (count * B) initial.pid shift total) := by
+      intro region address outside
+      rw [frame mode current Y X N B (count * B) initial.pid shift total region address]
+      · exact h.frame region address outside
+      · intro i hi he
+        have hiN := safe i hi
+        rcases outside with hr | hlo | hhi
+        · exact hr he.1.symm
+        · omega
+        · omega
+    refine ⟨⟨hmeta.1.trans h.pids, hmeta.2.1.trans h.numPids, hmeta.2.2.trans h.undef,
+      ?_, ?_, ?_, ?_, hframe⟩, ?_⟩
+    · rw [hkeep _ _ _ (by simp [kept])]; exact h.pidReg
+    · rw [hkeep _ _ _ (by simp [kept])]; exact h.previousReg
+    · rw [hkeep _ _ _ (by simp [kept])]; exact h.m
+    · rw [hkeep _ _ _ (by simp [kept])]; exact h.z
+    · intro j hj
+      by_cases hold : j.val < count * B
+      · have hf := frame mode current Y X N B (count * B) initial.pid shift total Y
+          (initial.pid * N + j.val) (by intro i _ he; omega)
+        unfold BlockState.readMem
+        rw [hf]
+        exact h.written j hold
+      · have hbase : count * B ≤ j.val := by omega
+        let i : TileIndex [B] := (⟨j.val - count * B, by
+          have hbound := hj
+          rw [Nat.add_mul, Nat.one_mul] at hbound
+          omega⟩, PUnit.unit)
+        have hi : count * B + i.1.val = j.val := by dsimp [i]; omega
+        have ha : active mode N (count * B + i.1.val) := by
+          cases mode
+          · exact True.intro
+          · simpa only [active, hi] using j.isLt
+        have hs := stores mode current Y X N B (count * B) initial.pid shift total i ha
+        rw [hi, h.toStable.input hYX] at hs
+        exact hs
 
 theorem full_step (Y X : RegionName) (N B count : Nat) (shift total : ℝ)
     (initial current : BlockState) (hYX : Y ≠ X) (hN : 0 < N)

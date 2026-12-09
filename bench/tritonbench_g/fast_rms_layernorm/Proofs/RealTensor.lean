@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fast_rms_layernorm.Proofs.KernelFrame
 import bench.tritonbench_g.fast_rms_layernorm.Proofs.RealEndToEnd
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FastRmsLayernorm.RealTensor
 open VeriTile.Triton KernelTensor KernelStorage
@@ -61,57 +62,58 @@ theorem backward {β : Type} (h : Call) (storage : Placement h .backward)
       (∀ j : Fin h.cols,read (final ("dw",j.val))=
         RealReference.weightGradient h.eps (rowValues h logical "x") (rowValues h logical "dx") j) ∧
       Frame h .backward initial final := by
-  dsimp only
-  let initial:=lift storage heap decode other
-  by_cases empty : h.rows=0
-  · refine ⟨zeroWeight h (.real 0) initial,by simp [backwardRun,empty,initial],?_,?_,zeroWeight_frame h (.real 0) initial⟩
-    · intro i;have hi:=i.isLt;omega
+  inline_lets =>
+    dsimp only
+    let initial:=lift storage heap decode other
+    by_cases empty : h.rows=0
+    · refine ⟨zeroWeight h (.real 0) initial,by simp [backwardRun,empty,initial],?_,?_,zeroWeight_frame h (.real 0) initial⟩
+      · intro i;have hi:=i.isLt;omega
+      · intro j
+        have cell : zeroWeight h (.real 0) initial ("dw",j.val)=MemCell.real 0 := by simp [zeroWeight,j.isLt]
+        rw [cell]
+        change 0=RealReference.weightGradient h.eps (rowValues h logical "x") (rowValues h logical "dx") j
+        symm
+        apply Finset.sum_eq_zero
+        intro i _
+        have hi:=i.isLt
+        omega
+    have lr (role : RegionName) (hr : role∈inputs .backward) (off : Nat) (hi : off<cells h role) :
+        read (initial (role,off))=logical role off :=
+      logical_read h .backward storage tensors binding heap decode read logical reads other role hr off hi
+    have data (role : RegionName) (hr : role="x" ∨ role="dx") :
+        RealSequence.data h initial role=rowValues h logical role := by
+      funext row j
+      apply lr role (by rcases hr with rfl|rfl <;> simp [inputs])
+      rcases hr with rfl|rfl <;> simpa [cells] using Native.offset_bound h row.val j.val row.isLt j.isLt
+    have inv (row : Fin h.rows) : read (initial ("r",row.val))=RealReference.inv h.eps (RealSequence.data h initial "x" row) := by
+      rw [lr "r" (by simp [inputs]) row.val (by simpa [cells] using row.isLt),saved,data "x" (Or.inl rfl)]
+    obtain ⟨final,run,dx,dw,frame⟩:=RealSequence.complete h initial
+    refine ⟨final,by simpa only [backwardRun,if_neg empty] using run,?_,?_,backward_frame h initial final frame⟩
+    · intro row j
+      have got:=dx row j
+      unfold RealGridBackward.expected at got
+      rw [lr "r" (by simp [inputs]) row.val (by simpa [cells] using row.isLt),saved] at got
+      apply got.trans
+      apply RealReads.gradient_agrees
+      · intro k hk
+        apply lr "x" (by simp [inputs])
+        simpa [cells] using Native.offset_bound h row.val k.val row.isLt hk
+      · intro k hk
+        simpa [RealGridBackward.raw,weightValues] using lr "w" (by simp [inputs]) k.val (by simpa [cells] using hk)
+      · intro k hk
+        apply lr "dx" (by simp [inputs])
+        simpa [cells] using Native.offset_bound h row.val k.val row.isLt hk
     · intro j
-      have cell : zeroWeight h (.real 0) initial ("dw",j.val)=MemCell.real 0 := by simp [zeroWeight,j.isLt]
-      rw [cell]
-      change 0=RealReference.weightGradient h.eps (rowValues h logical "x") (rowValues h logical "dx") j
-      symm
-      apply Finset.sum_eq_zero
-      intro i _
-      have hi:=i.isLt
-      omega
-  have lr (role : RegionName) (hr : role∈inputs .backward) (off : Nat) (hi : off<cells h role) :
-      read (initial (role,off))=logical role off :=
-    logical_read h .backward storage tensors binding heap decode read logical reads other role hr off hi
-  have data (role : RegionName) (hr : role="x" ∨ role="dx") :
-      RealSequence.data h initial role=rowValues h logical role := by
-    funext row j
-    apply lr role (by rcases hr with rfl|rfl <;> simp [inputs])
-    rcases hr with rfl|rfl <;> simpa [cells] using Native.offset_bound h row.val j.val row.isLt j.isLt
-  have inv (row : Fin h.rows) : read (initial ("r",row.val))=RealReference.inv h.eps (RealSequence.data h initial "x" row) := by
-    rw [lr "r" (by simp [inputs]) row.val (by simpa [cells] using row.isLt),saved,data "x" (Or.inl rfl)]
-  obtain ⟨final,run,dx,dw,frame⟩:=RealSequence.complete h initial
-  refine ⟨final,by simpa only [backwardRun,if_neg empty] using run,?_,?_,backward_frame h initial final frame⟩
-  · intro row j
-    have got:=dx row j
-    unfold RealGridBackward.expected at got
-    rw [lr "r" (by simp [inputs]) row.val (by simpa [cells] using row.isLt),saved] at got
-    apply got.trans
-    apply RealReads.gradient_agrees
-    · intro k hk
-      apply lr "x" (by simp [inputs])
-      simpa [cells] using Native.offset_bound h row.val k.val row.isLt hk
-    · intro k hk
-      simpa [RealGridBackward.raw,weightValues] using lr "w" (by simp [inputs]) k.val (by simpa [cells] using hk)
-    · intro k hk
-      apply lr "dx" (by simp [inputs])
-      simpa [cells] using Native.offset_bound h row.val k.val row.isLt hk
-  · intro j
-    let pid:=Geometry.owner h j
-    let lane : RealGridWeight.Output h pid:=⟨Geometry.lane j,by simpa [pid,Geometry.covered] using j.isLt⟩
-    have value:=dw pid lane
-    have formula:=RealSequence.weight_formula h initial inv pid lane
-    rw [data "x" (Or.inl rfl),data "dx" (Or.inr rfl)] at formula
-    have indexEq : (⟨Geometry.column pid.val lane.val,lane.property⟩:Fin h.cols)=j := Fin.ext (Geometry.covered h j)
-    rw [indexEq] at formula
-    have addrEq : RealGridWeight.address h pid lane=(("dw":RegionName),j.val) := Prod.ext rfl (Geometry.covered h j)
-    rw [addrEq] at value
-    exact value.trans formula
+      let pid:=Geometry.owner h j
+      let lane : RealGridWeight.Output h pid:=⟨Geometry.lane j,by simpa [pid,Geometry.covered] using j.isLt⟩
+      have value:=dw pid lane
+      have formula:=RealSequence.weight_formula h initial inv pid lane
+      rw [data "x" (Or.inl rfl),data "dx" (Or.inr rfl)] at formula
+      have indexEq : (⟨Geometry.column pid.val lane.val,lane.property⟩:Fin h.cols)=j := Fin.ext (Geometry.covered h j)
+      rw [indexEq] at formula
+      have addrEq : RealGridWeight.address h pid lane=(("dw":RegionName),j.val) := Prod.ext rfl (Geometry.covered h j)
+      rw [addrEq] at value
+      exact value.trans formula
 
 #axiomsClean forward
 #axiomsClean backward

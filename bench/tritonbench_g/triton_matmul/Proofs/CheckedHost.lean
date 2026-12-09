@@ -30,12 +30,12 @@ theorem source_inputs {α : Type} [Inhabited α] (read : Read) (decode : TensorB
   · intro r k
     have hi : r.val*columns a.metadata+k.val<a.metadata.numel := by
       rw [matrix_numel a.metadata h.rank.1]
-      exact linear_bound _ _ _ _ r.isLt k.isLt
+      exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt r.isLt k.isLt
     simpa only [Repair.inputA,request,left,Nat.mul_one] using logical_left read decode a b la h s bound _ hi
   · intro k col
     have hi : k.val*columns b.metadata+col.val<b.metadata.numel := by
       rw [matrix_numel b.metadata h.rank.2,←h.inner]
-      exact linear_bound _ _ _ _ k.isLt col.isLt
+      exact VeriTile.Bench.Lemmas.IndexBounds.row_major_lt k.isLt col.isLt
     simpa only [Repair.inputB,request,right,Nat.mul_one] using logical_right read decode a b lb h s bound _ hi
 
 structure Post {α : Type} (a b c : Tensor) (before final : State α)
@@ -89,7 +89,7 @@ theorem correct {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α) (Q :
       · exact ne hr
       · have size := output_numel a b c allocation.metadata
         obtain ⟨row,hr,col,hcol,rfl⟩ := ho
-        have ho := linear_bound row col (rows a.metadata) (columns b.metadata) hr hcol
+        have ho := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (a := row) (b := col) (n := (rows a.metadata)) (m := (columns b.metadata)) hr hcol
         have pos : 1≤columns b.metadata := by change col<columns b.metadata at hcol; omega
         simp only [outputOffset,request,max_eq_left pos] at large
         rw [size] at large

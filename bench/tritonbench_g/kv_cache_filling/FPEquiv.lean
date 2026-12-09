@@ -1,29 +1,62 @@
-import bench.tritonbench_g.kv_cache_filling.Proofs.QuantNative
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.kv_cache_filling.Proofs.IONative
 
-namespace VeriTile.Bench.Repairs.KvCacheFilling.FPEquiv
-open VeriTile.Triton FP.Structural
+/-! Public rounded-real FP equivalence for one program of each KV-cache filling job and
+its index-commuted candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.KvCacheFilling.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
-local instance pairWordInhabited : Inhabited NativeProfile.Word := ⟨FP.Value.zero .fp32⟩
+set_option autoImplicit false
 
-/-- Every scheduled copy/INT4/INT8 job compares the two actual complete source
-versions. Only the existing integer address product changes; FP32 primitives,
-ordered reductions, quantization/packing, decoded inputs and all outputs stay
-fixed. Both source runs are safe and successful, with exact exterior frames. -/
-specification kernel_native (a : NativeProfile.Arithmetic) (reductions : QuantNative.Reductions)
-    (r : Request) (d : Domain r) :
-    ∀ j ∈ jobs r, ∀ pid,
-      Interface.original (QuantNative.ops a reductions) r j pid ≡[[]]
-        Interface.indexCommuted (QuantNative.ops a reductions) r j pid := by
-  intro j _ pid
-  exact ProgramIO.Implementation.of_equivalentOn
-    (Interface.candidate (QuantNative.ops a reductions) r j pid)
-    (Interface.equivalent (QuantNative.ops a reductions) r d j pid)
+/-- Placeholder quantization primitives; only the memory layout and program ids
+are used. -/
+private def anyOps : QuantProfile.Ops Ext :=
+  ⟨fun _ => default, fun _ _ => default, fun _ _ => default, fun _ _ => default,
+    fun _ _ => default, fun _ _ => default, fun _ _ => Bool.false, fun _ => 0,
+    fun _ _ => default, fun _ _ => default⟩
 
-#print_fp_assumptions kernel_native
-#axiomsClean kernel_native
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- Program `pid` of a filling job. -/
+def launch (version : Bool) (r : Request) (pid : Nat) : KernelLaunch :=
+  .ofJobs (Shared.kernel version r) [Interface.invocation anyOps r version pid]
+
+namespace IO.FP
+/-- The source rows and destination metadata of job `j`, and the cache cells,
+quantized payloads and metadata it writes. -/
+def io (r : Request) (j : Job) (pid : Nat) : ProgramIO Ext Ext :=
+  windows (Interface.programIO anyOps r j Bool.false pid)
+
+/-- The existing request domain; the job is one of the request's jobs. -/
+def admissible (r : Request) (j : Job) (pid : Nat) (_xs : (io r j pid).Inputs) : Prop :=
+  Domain r ∧ j ∈ jobs r
+end IO.FP
+
+section
+variable (r : Request) (j : Job) (pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io r j pid) (IO.FP.admissible r j pid) where
+  launches := fun _ => [launch Bool.false r pid]
+  outputPrecision := ((IO.FP.io r j pid).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer address product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io r j pid) (IO.FP.admissible r j pid) where
+  launches := fun _ => [launch Bool.true r pid]
+  outputPrecision := ((IO.FP.io r j pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original r j pid ≡[R] candidate r j pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem r j pid R
+
 end
-end VeriTile.Bench.Repairs.KvCacheFilling.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.KvCacheFilling.RoundedFP

@@ -1,6 +1,7 @@
 import bench.tritonbench_g.rotary_transform_ops.IO
 import bench.tritonbench_g.rotary_transform_ops.Proofs.KernelEndpoints
 import bench.tritonbench_g.rotary_transform_ops.Proofs.Bounds
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RotaryTransformOps.IOFacts
 open VeriTile.Triton FP.Structural Interface
@@ -43,12 +44,13 @@ theorem suffix (p : Ops α) (c : Config) (cu64 off64 : Bool) (observe : α → �
     (vals : Inputs α c.shape) (ready : Ready c vals) (u : State α)
     (hin : (io p c cu64 off64 observe).InputBinding vals u) :
     KernelEndpoints.TailReady c u := by
-  intro token head col hn hh hd tail
-  let i : Fin (Host.size c.shape) := ⟨_,Host.address_bound _ token head col hn hh hd⟩
-  have mask : 2*c.shape.half ≤ i.val%c.shape.width := by
-    simpa only [i,Host.address_mod c.shape token head col hd] using tail
-  exact (hin (5 : Fin 6) (i,()) mask).trans
-    ((ready.2.2 i mask).trans (hin (0 : Fin 6) (i,()) trivial).symm)
+  inline_lets =>
+    intro token head col hn hh hd tail
+    let i : Fin (Host.size c.shape) := ⟨_,Host.address_bound _ token head col hn hh hd⟩
+    have mask : 2*c.shape.half ≤ i.val%c.shape.width := by
+      simpa only [i,Host.address_mod c.shape token head col hd] using tail
+    exact (hin (5 : Fin 6) (i,()) mask).trans
+      ((ready.2.2 i mask).trans (hin (0 : Fin 6) (i,()) trivial).symm)
 
 theorem input_value (p : Ops α) (c : Config) (cu64 off64 : Bool) (observe : α → α)
     (vals : Inputs α c.shape) (u : State α)

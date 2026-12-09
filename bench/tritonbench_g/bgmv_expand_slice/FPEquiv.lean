@@ -1,28 +1,62 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.bgmv_expand_slice.Proofs.PairIO
 
-/-! Complete signed-source output-first equivalence. The shared strict FP32
-software addition certificate covers all words. Other local operations and the
-FP16 reduction plan are fixed identically in both actual programs. The theorem
-makes no hardware-conformance claim. -/
-namespace VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.Equivalence
-open VeriTile Triton FP.Structural Direct Direct.FPValues
+/-! Public rounded-real FP equivalence for the signed-index sliced BGMV expand
+kernel and its output-first candidate over every batch/output-row program.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked
+open Direct
+open Direct.FPValues
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original {A : Type} (M : Algebra A) (R : Reduction A) (h : Call) :=
-  ProgramIO.Implementation.original (PublicIO.sourceIO M R id h) PublicIO.Valid
-abbrev outputFirst {A : Type} (M : Algebra A) (R : Reduction A) (h : Call) :=
-  ProgramIO.Implementation.ofVariant (PairIO.candidate M R h) PublicIO.Valid
+/-- A placeholder reduction backend; only the schedule's program ids are used. -/
+private def anyReduction : Reduction Ext := ⟨fun _ _ _ _ _ _ _ => defaultValue _⟩
 
-/-- Strict all-word instance of the primary pair. This has no finite-value
-restriction and no experimental numerical rule. -/
-specification output_first_strict (M : Algebra (FP.Value .fp32))
-    (cfg : FP.Config) (R : Reduction (FP.Value .fp32)) (h : Call) :
-    original (PairIO.strictAlgebra M cfg) R h ≡[[]]
-      outputFirst (PairIO.strictAlgebra M cfg) R h := by
-  exact ProgramIO.Implementation.of_equivalentOn (PairIO.candidate _ R h)
-    (PairIO.equivalent _ R h (PairIO.strict_addition M cfg))
+/-- The source call's programs, launched together. -/
+def jobs (h : Call) (xs : PublicIO.Inputs Ext h) : List (Invocation Ext) :=
+  (PublicIO.sourceIO Exact.back anyReduction id h).schedule xs
 
-#axiomsClean output_first_strict
+namespace IO.FP
+/-- Activations, gathered FP16 weights, the optional previous output and signed
+adapter indices; the output slice of `Y`. -/
+def io (h : Call) : ProgramIO Ext Ext :=
+  windows (PublicIO.sourceIO Exact.back anyReduction id h)
+
+/-- The existing condition: every adapter index is `-1` or nonnegative. -/
+def admissible (h : Call) (xs : (io h).Inputs) : Prop :=
+  PublicIO.Valid xs
+end IO.FP
+
+section
+variable (h : Call)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io h) (IO.FP.admissible h) where
+  launches := fun xs => [.ofJobs (Surface.source h) (jobs h xs)]
+  outputPrecision := ((IO.FP.io h).outputs.map (·.dtype))
+
+/-- The candidate writes the output-first form. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io h) (IO.FP.admissible h) where
+  launches := fun xs => [.ofJobs (Kernels.outputFirst h) (jobs h xs)]
+  outputPrecision := ((IO.FP.io h).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original h ≡[R] candidate h
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem h R
+
 end
-end VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.Equivalence
+
+end
+end VeriTile.Bench.Repairs.BgmvExpandSlicePhysicalTileChecked.RoundedFP

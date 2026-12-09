@@ -1,6 +1,7 @@
 import bench.tritonbench_g.rms_norm_triton.Proofs.SourceSafety
 import bench.tritonbench_g.rms_norm_triton.Proofs.Mathematical_WholeMath
 import bench.tritonbench_g.rms_norm_triton.Proofs.Mathematical_Observed
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RmsNormTriton.GridPublic
 open VeriTile.Triton FP.Structural FP.ProfiledRewrite
@@ -12,23 +13,24 @@ private theorem whole_frame {α β : Type} (M : Algebra β) (encode : α → β)
     (xs : (io M encode observe c eps rows epsilon).Inputs) (s t : State β)
     (frame : ∀ r a,r≠c.Y ∨ c.M*c.N≤a → t.mem r a=s.mem r a) :
     (io M encode observe c eps rows epsilon).Frame xs s t := by
-  intro r a outside
-  apply frame
-  by_cases same : r=c.Y
-  · right
-    by_contra h
-    have small : a<c.M*c.N := by omega
-    have pos : 0<c.N := by
+  inline_lets =>
+    intro r a outside
+    apply frame
+    by_cases same : r=c.Y
+    · right
       by_contra h
-      have zero : c.N=0 := by omega
-      simp [zero] at small
-    let row : Fin c.M := ⟨a/c.N,(Nat.div_lt_iff_lt_mul pos).2 small⟩
-    let col : Fin c.N := ⟨a%c.N,Nat.mod_lt a pos⟩
-    have eq : a=row.val*c.N+col.val := by
-      dsimp [row,col]
-      simpa [Nat.mul_comm,Nat.add_comm] using (Nat.mod_add_div a c.N).symm
-    exact (outside.1 0 (row,col,()) trivial).elim (fun ne => ne same) (fun ne => ne eq)
-  · exact Or.inl same
+      have small : a<c.M*c.N := by omega
+      have pos : 0<c.N := by
+        by_contra h
+        have zero : c.N=0 := by omega
+        simp [zero] at small
+      let row : Fin c.M := ⟨a/c.N,(Nat.div_lt_iff_lt_mul pos).2 small⟩
+      let col : Fin c.N := ⟨a%c.N,Nat.mod_lt a pos⟩
+      have eq : a=row.val*c.N+col.val := by
+        dsimp [row,col]
+        simpa [Nat.mul_comm,Nat.add_comm] using (Nat.mod_add_div a c.N).symm
+      exact (outside.1 0 (row,col,()) trivial).elim (fun ne => ne same) (fun ne => ne eq)
+    · exact Or.inl same
 
 private theorem schedule_safe {α β : Type} [Inhabited β] (M : Algebra β)
     (encode : α → β) (observe : Nat → β → α) (c : Layout) (eps : ℝ) (epsilon : β)

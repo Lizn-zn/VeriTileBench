@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fp4_to_bf16.IO
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_FPContract
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Fp4ToBf16.ConversionIO
 open VeriTile.Triton FP.Structural
@@ -66,50 +67,51 @@ theorem program_memory (rest : Algebra Word) (h : Input) (values : Inputs A h)
       if live : r=h.output ∧ offset<h.shape.count*2 ∧ offset/1024=pid then
         .mk .bf16 (embed ⟨Bits.expectedBits (nibble values ⟨offset,live.2.1⟩)⟩)
       else s.mem r offset := by
-  have bytes : ∀ i : Fin (Host.parameters h).block,
-      inputOffset (Host.parameters h) (programState h pid s) i.val<(Host.parameters h).count →
-      ((programState h pid s).mem (Host.parameters h).input
-        (inputOffset (Host.parameters h) (programState h pid s) i.val)).read .nat<256 := by
-    intro i live
-    change (s.mem h.input (pid*512+i.val)).read .nat<256
-    rw [reads ⟨pid*512+i.val,live⟩]
-    exact domain _
-  rw [read_execution_memory rest _ _ bytes]
-  by_cases here : r=h.output ∧ offset<h.shape.count*2 ∧ offset/1024=pid
-  · obtain ⟨hr,hn,hp⟩ := here
-    subst r
-    let j : TileIndex [(Host.parameters h).block*2] :=
-      (⟨offset%1024,by dsimp [Host.parameters];omega⟩,PUnit.unit)
-    have off : outputOffset (Host.parameters h) (programState h pid s) j=offset := by
-      dsimp [outputOffset,Host.parameters,programState,j];omega
-    have active : FPValue.active (Host.parameters h) (programState h pid s) j := by
-      change outputOffset (Host.parameters h) (programState h pid s) j<h.shape.count*2
-      rw [off];exact hn
-    have value := readback (Host.parameters h) (programState h pid s) j active
-    rw [off] at value
-    change (written (Host.parameters h) (programState h pid s)).mem h.output offset=_ at value
-    rw [value]
-    have parent : pid*512+j.1.val/2=offset/2 := by dsimp [j];omega
-    have parity : j.1.val%2=offset%2 := by dsimp [j];omega
-    simp only [expectedValue,initialNibble,inputOffset,Host.parameters,programState,
-      ↓reduceIte,parent,parity]
-    have hb := reads ⟨offset/2,by omega⟩
-    simp only [hb]
-    simp only [hp,hn,and_self,dite_true,nibble]
-  · have untouched : r≠(Host.parameters h).output ∨
-        ∀ j : TileIndex [(Host.parameters h).block*2],
-          active (Host.parameters h) (programState h pid s) j →
-          offset≠outputOffset (Host.parameters h) (programState h pid s) j := by
-      by_cases hr : r=h.output
-      · right
-        intro j live off
-        have bound := j.1.isLt
-        dsimp [active,outputOffset,Host.parameters,programState] at live off bound
-        apply here
-        exact ⟨hr,by omega,by omega⟩
-      · exact Or.inl hr
-    rw [frame _ _ _ _ untouched]
-    simp only [here,dite_false,programState]
+  inline_lets =>
+    have bytes : ∀ i : Fin (Host.parameters h).block,
+        inputOffset (Host.parameters h) (programState h pid s) i.val<(Host.parameters h).count →
+        ((programState h pid s).mem (Host.parameters h).input
+          (inputOffset (Host.parameters h) (programState h pid s) i.val)).read .nat<256 := by
+      intro i live
+      change (s.mem h.input (pid*512+i.val)).read .nat<256
+      rw [reads ⟨pid*512+i.val,live⟩]
+      exact domain _
+    rw [read_execution_memory rest _ _ bytes]
+    by_cases here : r=h.output ∧ offset<h.shape.count*2 ∧ offset/1024=pid
+    · obtain ⟨hr,hn,hp⟩ := here
+      subst r
+      let j : TileIndex [(Host.parameters h).block*2] :=
+        (⟨offset%1024,by dsimp [Host.parameters];omega⟩,PUnit.unit)
+      have off : outputOffset (Host.parameters h) (programState h pid s) j=offset := by
+        dsimp [outputOffset,Host.parameters,programState,j];omega
+      have active : FPValue.active (Host.parameters h) (programState h pid s) j := by
+        change outputOffset (Host.parameters h) (programState h pid s) j<h.shape.count*2
+        rw [off];exact hn
+      have value := readback (Host.parameters h) (programState h pid s) j active
+      rw [off] at value
+      change (written (Host.parameters h) (programState h pid s)).mem h.output offset=_ at value
+      rw [value]
+      have parent : pid*512+j.1.val/2=offset/2 := by dsimp [j];omega
+      have parity : j.1.val%2=offset%2 := by dsimp [j];omega
+      simp only [expectedValue,initialNibble,inputOffset,Host.parameters,programState,
+        ↓reduceIte,parent,parity]
+      have hb := reads ⟨offset/2,by omega⟩
+      simp only [hb]
+      simp only [hp,hn,and_self,dite_true,nibble]
+    · have untouched : r≠(Host.parameters h).output ∨
+          ∀ j : TileIndex [(Host.parameters h).block*2],
+            active (Host.parameters h) (programState h pid s) j →
+            offset≠outputOffset (Host.parameters h) (programState h pid s) j := by
+        by_cases hr : r=h.output
+        · right
+          intro j live off
+          have bound := j.1.isLt
+          dsimp [active,outputOffset,Host.parameters,programState] at live off bound
+          apply here
+          exact ⟨hr,by omega,by omega⟩
+        · exact Or.inl hr
+      rw [frame _ _ _ _ untouched]
+      simp only [here,dite_false,programState]
 
 #axiomsClean program_memory
 end

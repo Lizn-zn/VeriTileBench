@@ -1,6 +1,7 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IOExecution
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IOMath
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.IOSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulDequantizeInt4.IOReal
 open VeriTile.Triton FP.Structural
@@ -45,43 +46,44 @@ theorem single (c : RawKernel.Layout) (valid : c.Valid) (i : Fin 17)
         (fun j : Grid.Index (params c.call i)=>Cell.mk .fp16
           (Real.mathematical c.call (IOMath.input c x) j.1.val j.2.val))
         (Geometry.Owns (Grid.geometry (params c.call i)) pid) current final := by
-  let p := params c.call i
-  let s := atProgram current pid
-  have hs : (IOData.program ℝ c (jobs c i)).InputBinding x s :=
-    IOExecution.binding_preserved c (jobs c i) x initial s binding outside
-  have writable : ∀ a b,active p s a → active p s b →
-      outputOffset p s a=outputOffset p s b → a=b := by
-    intro a b ha hb same
-    apply Geometry.offset_injective (Grid.geometry p) (geometry_valid c.call (c.valid valid) i) pid a b ha hb
-    simpa only [s,KernelReal.offset_at] using same
-  obtain ⟨final,executed,values,frame⟩ := correctness KernelReal.scalar KernelReal.dot p s writable
-  refine ⟨final,executed,?_,?_⟩
-  · intro j owns
-    obtain ⟨lane,hr,hc⟩ := owns
-    change Geometry.outRow (Grid.geometry p) pid lane=j.1.val at hr
-    change Geometry.outColumn (Grid.geometry p) pid lane=j.2.val at hc
-    have live : active p s lane := Geometry.owns_active (Grid.geometry p) pid j lane hr hc
-    have address : outputOffset p s lane=Geometry.address (Grid.geometry p) j := by
-      rw [show s=atProgram current pid from rfl,KernelReal.offset_at]
-      simp only [Geometry.offset,Geometry.address,hr,hc]
-    rw [←address]
-    change final.mem p.output (outputOffset p s lane)=_
-    rw [values lane live,IOMath.output c valid i (jobs c i) x packed s hs lane live]
-    change Cell.mk .fp16 (Real.mathematical c.call (IOMath.input c x)
-      (Geometry.outRow (Grid.geometry p) pid lane) (Geometry.outColumn (Grid.geometry p) pid lane))=_
-    rw [hr,hc]
-  · intro region offset miss
-    apply frame region offset
-    rcases miss with miss|miss
-    · exact Or.inl miss
-    · right
-      intro lane live
-      let j := Geometry.index (Grid.geometry p) pid lane live
-      have owns : Geometry.Owns (Grid.geometry p) pid j := ⟨lane,rfl,rfl⟩
-      have address : outputOffset p s lane=Geometry.address (Grid.geometry p) j :=
-        KernelReal.offset_at p current pid lane
-      rw [address]
-      exact miss j owns
+  inline_lets =>
+    let p := params c.call i
+    let s := atProgram current pid
+    have hs : (IOData.program ℝ c (jobs c i)).InputBinding x s :=
+      IOExecution.binding_preserved c (jobs c i) x initial s binding outside
+    have writable : ∀ a b,active p s a → active p s b →
+        outputOffset p s a=outputOffset p s b → a=b := by
+      intro a b ha hb same
+      apply Geometry.offset_injective (Grid.geometry p) (geometry_valid c.call (c.valid valid) i) pid a b ha hb
+      simpa only [s,KernelReal.offset_at] using same
+    obtain ⟨final,executed,values,frame⟩ := correctness KernelReal.scalar KernelReal.dot p s writable
+    refine ⟨final,executed,?_,?_⟩
+    · intro j owns
+      obtain ⟨lane,hr,hc⟩ := owns
+      change Geometry.outRow (Grid.geometry p) pid lane=j.1.val at hr
+      change Geometry.outColumn (Grid.geometry p) pid lane=j.2.val at hc
+      have live : active p s lane := Geometry.owns_active (Grid.geometry p) pid j lane hr hc
+      have address : outputOffset p s lane=Geometry.address (Grid.geometry p) j := by
+        rw [show s=atProgram current pid from rfl,KernelReal.offset_at]
+        simp only [Geometry.offset,Geometry.address,hr,hc]
+      rw [←address]
+      change final.mem p.output (outputOffset p s lane)=_
+      rw [values lane live,IOMath.output c valid i (jobs c i) x packed s hs lane live]
+      change Cell.mk .fp16 (Real.mathematical c.call (IOMath.input c x)
+        (Geometry.outRow (Grid.geometry p) pid lane) (Geometry.outColumn (Grid.geometry p) pid lane))=_
+      rw [hr,hc]
+    · intro region offset miss
+      apply frame region offset
+      rcases miss with miss|miss
+      · exact Or.inl miss
+      · right
+        intro lane live
+        let j := Geometry.index (Grid.geometry p) pid lane live
+        have owns : Geometry.Owns (Grid.geometry p) pid j := ⟨lane,rfl,rfl⟩
+        have address : outputOffset p s lane=Geometry.address (Grid.geometry p) j :=
+          KernelReal.offset_at p current pid lane
+        rw [address]
+        exact miss j owns
 
 theorem implements (c : RawKernel.Layout) (valid : c.Valid) (i : Fin 17) :
     (IOData.program ℝ c (jobs c i)).ImplementsOn (IOData.packedInt32 c) (IOMath.formula c) := by

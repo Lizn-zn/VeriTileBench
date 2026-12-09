@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.SplitGeometry
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.InterGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.SplitGrid
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
@@ -48,13 +49,14 @@ def frames (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ _ => 0
 theorem footprint_tile (c : Shape) (q : GridIndex (grid c)) (cell : RegionName×Nat)
     (hc : RealSplitExecution.footprint (layout c) (launchIndex c q) "scratch" cell) :
     cell.1="scratch" ∧ ∃ i : TileIndex [16,16], active c (launchIndex c q) i ∧ cell.2=address c (launchIndex c q) i := by
-  rcases hc with ⟨hen,hr,j,hj,i,hi,he⟩
-  have hj16 : j<16 := Nat.lt_of_lt_of_le hj (Nat.min_le_left _ _)
-  let ij : TileIndex [16,16] := (i.1,⟨j,hj16⟩,⟨⟩)
-  refine ⟨hr,ij,hi,?_⟩
-  change cell.2=RealSplitMath.outputAddress (layout c) (launchIndex c q) ij.1.val ij.2.1.val at he
-  rw [source_address c _ rfl] at he
-  exact he
+  inline_lets =>
+    rcases hc with ⟨hen,hr,j,hj,i,hi,he⟩
+    have hj16 : j<16 := Nat.lt_of_lt_of_le hj (Nat.min_le_left _ _)
+    let ij : TileIndex [16,16] := (i.1,⟨j,hj16⟩,⟨⟩)
+    refine ⟨hr,ij,hi,?_⟩
+    change cell.2=RealSplitMath.outputAddress (layout c) (launchIndex c q) ij.1.val ij.2.1.val at he
+    rw [source_address c _ rfl] at he
+    exact he
 
 theorem disjoint (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ _ => 0) :
     Kernel.GridWritesDisjoint (frames c scale s hu) := by
@@ -78,34 +80,35 @@ theorem readback_streamed (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.und
     (hc : t.val/c.BT*c.BT+t.val%c.BT/16*16+j.val<c.T) :
     (result c scale s hu).readMem "scratch" (((f.val*c.heads+h.val)*c.T+t.val)*16+j.val)=
       tileValue c (InterGrid.inputs s) scale f.val h.val t.val j.val := by
-  let q := owner c f h t
-  let i := ownerLane c t j
-  have hrow : rowStart (layout c) (launchIndex c q)+i.1.val=t.val := owner_row c f h t j
-  have ht := t.isLt
-  have hen : enabled (layout c) (launchIndex c q) := by unfold enabled; change _<c.T; omega
-  have hi : rowActive (layout c) (launchIndex c q) i.1.val := by unfold rowActive; rw [hrow]; exact ht
-  have hjc : j.val<columns (layout c) (launchIndex c q) := by
-    have hj := j.isLt
-    simp only [q,owner_launch,columns,layout]
-    omega
-  have hv := (perProgram c scale s hu q).choose_spec.2.1 hen j.val hjc i.1 hi
-  change (frames c scale s hu q).final.readMem _ _ = _ at hv
-  have hw : (frames c scale s hu q).writes ("scratch",
-      RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val j.val) :=
-    ⟨hen,rfl,j.val,hjc,(i.1,⟨⟩),hi,rfl⟩
-  have hm := Kernel.mergeFrames_mem_written (disjoint c scale s hu) q _ _ hw
-  have hv' : (result c scale s hu).readMem "scratch"
-      (RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val j.val)=
-      RealSplitMath.expected (layout c) (launchIndex c q) (Logical.splitInputs (InterGrid.inputs s)) scale i.1.val j.val := by
-    unfold result BlockState.readMem
-    rw [hm]
-    exact hv
-  change (result c scale s hu).readMem "scratch"
-      (RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val)=_ at hv'
-  rw [source_address c _ rfl] at hv'
-  dsimp only [q,i] at hv'
-  rw [owner_address] at hv'
-  simpa only [owner_launch,ownerLane,tileValue] using hv'
+  inline_lets =>
+    let q := owner c f h t
+    let i := ownerLane c t j
+    have hrow : rowStart (layout c) (launchIndex c q)+i.1.val=t.val := owner_row c f h t j
+    have ht := t.isLt
+    have hen : enabled (layout c) (launchIndex c q) := by unfold enabled; change _<c.T; omega
+    have hi : rowActive (layout c) (launchIndex c q) i.1.val := by unfold rowActive; rw [hrow]; exact ht
+    have hjc : j.val<columns (layout c) (launchIndex c q) := by
+      have hj := j.isLt
+      simp only [q,owner_launch,columns,layout]
+      omega
+    have hv := (perProgram c scale s hu q).choose_spec.2.1 hen j.val hjc i.1 hi
+    change (frames c scale s hu q).final.readMem _ _ = _ at hv
+    have hw : (frames c scale s hu q).writes ("scratch",
+        RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val j.val) :=
+      ⟨hen,rfl,j.val,hjc,(i.1,⟨⟩),hi,rfl⟩
+    have hm := Kernel.mergeFrames_mem_written (disjoint c scale s hu) q _ _ hw
+    have hv' : (result c scale s hu).readMem "scratch"
+        (RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val j.val)=
+        RealSplitMath.expected (layout c) (launchIndex c q) (Logical.splitInputs (InterGrid.inputs s)) scale i.1.val j.val := by
+      unfold result BlockState.readMem
+      rw [hm]
+      exact hv
+    change (result c scale s hu).readMem "scratch"
+        (RealSplitMath.outputAddress (layout c) (launchIndex c q) i.1.val i.2.1.val)=_ at hv'
+    rw [source_address c _ rfl] at hv'
+    dsimp only [q,i] at hv'
+    rw [owner_address] at hv'
+    simpa only [owner_launch,ownerLane,tileValue] using hv'
 
 theorem unwritten (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=fun _ _ => 0)
     (r : RegionName) (off : Nat)

@@ -1,28 +1,61 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Algorithm
 import bench.tritonbench_g.bmm_chunk_bwd.Proofs.KernelRewrite
+import bench.tritonbench_g.bmm_chunk_bwd.IO
 
-namespace VeriTile.Bench.Repairs.BmmChunkBwd.FPEquiv
-open VeriTile Triton FP.ProfiledRewrite
+/-! Public rounded-real FP equivalence for the complete chunked-BMM backward grid and its
+index-commuted candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.BmmChunkBwd.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open VeriTile.Bench.TritonBenchG.BmmChunkBwd
 open scoped VeriTile.Spec
+noncomputable section
+set_option autoImplicit false
 
-/-- Exact integer head-index commutation; no floating numerical rewrite law. -/
-def assumptions : Spec.Assumptions FP.GuardedFragment := []
-def original (h : HostCall) (choice : Fin 9) : Program := KernelRewrite.program (Kernels.fp32Source h (tuning choice))
-def candidate (h : HostCall) (choice : Fin 9) : Program := KernelRewrite.program (Kernels.indexCommuted h (tuning choice))
+/-- Every program of the complete grid, with the existing program ids and fresh
+registers. -/
+def launch (kernel : ComputeKernel) (h : HostCall) (c : Tuning) : KernelLaunch :=
+  .ofPrepared kernel ((PublicIO.jobs h c).map (PublicIO.invocation h c))
 
-/-- The complete source programs are equivalent for an arbitrary floating
-algebra, including execution failure. The candidate only commutes the integer
-product in pid_h; all floating operations, masks, loops and stores remain in
-that full program context. -/
-specification bmm_chunk_bwd_equiv (h : HostCall) (choice : Fin 9) :
-    original h choice ≡[assumptions] candidate h choice :=
-  KernelRewrite.equivalent h (tuning choice)
+namespace IO.FP
+/-- The Dout, A and residual input arrays and the strided output of the existing
+Algorithm IO (its windows already span the grid and do not depend on the program
+ids); Dout and A are FP32, the residual and output use the call's dtypes. -/
+def io (h : HostCall) (c : Tuning) : ProgramIO Ext Ext :=
+  ofAlgorithmAt (PublicIO.memory h c) (fun _ => 0)
+    (fun i => if i.val = 2 then h.residualDType else .fp32) (fun _ => h.outputDType)
 
-#print_fp_assumptions bmm_chunk_bwd_equiv
-#stmtSurfaceSubset bmm_chunk_bwd_equiv ⊆
-  [HostCall,TypedSource.HostCall,original,candidate,assumptions,Spec.Equiv,
-   Program,instProgramSyntaxProgram]
-#axiomsClean bmm_chunk_bwd_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
-end VeriTile.Bench.Repairs.BmmChunkBwd.FPEquiv
+/-- No condition on the inputs. -/
+def admissible (h : HostCall) (c : Tuning) (_xs : (io h c).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (h : HostCall) (choice : Fin 9)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io h (tuning choice)) (IO.FP.admissible h (tuning choice)) where
+  launches := fun _ => [launch (Kernels.fp32Source h (tuning choice)) h (tuning choice)]
+  outputPrecision := ((IO.FP.io h (tuning choice)).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer head-index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io h (tuning choice)) (IO.FP.admissible h (tuning choice)) where
+  launches := fun _ => [launch (Kernels.indexCommuted h (tuning choice)) h (tuning choice)]
+  outputPrecision := ((IO.FP.io h (tuning choice)).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original h choice ≡[R] candidate h choice
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem h choice R
+
+end
+
+end
+end VeriTile.Bench.Repairs.BmmChunkBwd.RoundedFP

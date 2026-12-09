@@ -2,6 +2,10 @@ import bench.tritonbench_g.triton_matmul.Proofs.SourceCounts
 import bench.tritonbench_g.triton_matmul.Proofs.SourceControlExecution
 import bench.tritonbench_g.triton_matmul.Proofs.SourceArithmetic
 import bench.tritonbench_g.triton_matmul.Proofs.Mathematical_FPReference
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.SourceControl
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.TritonMatmul.FPValue
@@ -32,21 +36,11 @@ theorem wide_ceil (x b : Nat) :
   · have hi : ((x%b : Nat) : Int)≠0 := by exact_mod_cast hz
     simp only [ceilCount,hz,hi,↓reduceIte,Int.natCast_add,Int.natCast_ediv,Int.natCast_one]
 
-theorem wide_div (x b : Nat) :
-    (if (x : Int)<0 then -(-(x : Int)/(b : Int)) else (x : Int)/(b : Int))=(x/b : Nat) := by
-  simp only [not_lt.mpr (Int.natCast_nonneg x),↓reduceIte,Int.natCast_ediv]
+alias wide_div := VeriTile.Bench.Lemmas.IntCast.signed_div_eq_nat
 
-theorem wide_mod (x b : Nat) :
-    (x : Int)-(if (x : Int)<0 then -((b : Int)*(-(x : Int)/(b : Int)))
-      else (b : Int)*((x : Int)/(b : Int)))=(x%b : Nat) := by
-  simp only [not_lt.mpr (Int.natCast_nonneg x),↓reduceIte]
-  rw [←Int.emod_def,←Int.natCast_emod]
+alias wide_mod := VeriTile.Bench.Lemmas.IntCast.signed_mod_eq_nat
 
-theorem wide_min (x y : Nat) :
-    (if (x : Int)<(y : Int) then (x : Int) else (y : Int))=(min x y : Nat) := by
-  by_cases h:x<y
-  · simp [h,show (x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_left (Nat.le_of_lt h)]
-  · simp [h,show ¬(x : Int)<(y : Int) by exact_mod_cast h,Nat.min_eq_right (Nat.le_of_not_gt h)]
+alias wide_min := VeriTile.Bench.Lemmas.IntCast.signed_min_eq_nat
 
 theorem prelude_group_programs {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α)
     (p : Parameters) (st : Storage) (s : State α) :

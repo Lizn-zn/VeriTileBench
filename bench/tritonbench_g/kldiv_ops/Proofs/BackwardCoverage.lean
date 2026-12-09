@@ -1,4 +1,5 @@
 import bench.tritonbench_g.kldiv_ops.Proofs.Coverage
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.KldivOps.Backward
 open VeriTile.Triton FP.Structural
@@ -11,21 +12,22 @@ set_option maxHeartbeats 8000000
     (lo : start≤col) (hi : col<start+p.block) (active : col<p.cols) :
     chunkMemory M p flag row start mem p.O (row*p.cols+col)=
       .mk .real (scalar M flag ((mem p.T (row*p.cols+col)).read .real)) := by
-  let j : TileIndex [p.block] := (⟨col-start,by omega⟩,PUnit.unit)
-  have hj : start+j.1.val=col := by dsimp [j]; omega
-  unfold chunkMemory writeMemory
-  have hm := VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs.masked_scatter_memory
-    (TileShape.allIndices [p.block]) (fun j => start+j.1.val<p.cols) p.O
-    (fun j => row*p.cols+(start+j.1.val))
-    (fun j => .mk .real (scalar M flag ((mem p.T (row*p.cols+(start+j.1.val))).read .real))) (memoryState mem)
-  dsimp only [memoryState] at hm
-  rw [←hm]
-  have h := State.masked_scatter_readback p.O
-    (fun j : TileIndex [p.block] => row*p.cols+(start+j.1.val))
-    (fun j => .mk .real (scalar M flag ((mem p.T (row*p.cols+(start+j.1.val))).read .real)))
-    (fun j => start+j.1.val<p.cols) (memoryState mem) j (by simpa only [hj] using active)
-    (Program.lane_injective p row start)
-  simpa only [hj] using h
+   inline_lets =>
+    let j : TileIndex [p.block] := (⟨col-start,by omega⟩,PUnit.unit)
+    have hj : start+j.1.val=col := by dsimp [j]; omega
+    unfold chunkMemory writeMemory
+    have hm := VeriTile.Bench.TritonBenchG.VectorAddition.ValueProofs.masked_scatter_memory
+      (TileShape.allIndices [p.block]) (fun j => start+j.1.val<p.cols) p.O
+      (fun j => row*p.cols+(start+j.1.val))
+      (fun j => .mk .real (scalar M flag ((mem p.T (row*p.cols+(start+j.1.val))).read .real))) (memoryState mem)
+    dsimp only [memoryState] at hm
+    rw [←hm]
+    have h := State.masked_scatter_readback p.O
+      (fun j : TileIndex [p.block] => row*p.cols+(start+j.1.val))
+      (fun j => .mk .real (scalar M flag ((mem p.T (row*p.cols+(start+j.1.val))).read .real)))
+      (fun j => start+j.1.val<p.cols) (memoryState mem) j (by simpa only [hj] using active)
+      (Program.lane_injective p row start)
+    simpa only [hj] using h
 
 theorem chunk_frame {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters) (flag : Bool)
     (row start : Nat) (mem : Memory α) (r : RegionName) (i : Nat)

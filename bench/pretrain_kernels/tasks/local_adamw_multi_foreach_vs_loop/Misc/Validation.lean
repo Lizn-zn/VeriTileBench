@@ -1,5 +1,5 @@
 import bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.Correct
-import bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.FPEquiv
+import bench.pretrain_kernels.tasks.local_adamw_multi_foreach_vs_loop.Proofs.FPEquiv
 
 namespace VeriTile.Bench.PretrainKernels.local_adamw_multi_foreach_vs_loop
 open VeriTile Triton
@@ -12,5 +12,7 @@ example : correctnessProblem = Spec.Real (IO.realIO ⊨ Contract.output) := rfl
 example : IO.core.nIn = 2 := rfl
 example : IO.core.oarity (0 : Fin 1) = 16384 := rfl
 example : IO.inputs.symm ∘ IO.inputs = id := Equiv.symm_comp_self _
+/-- The headline proves the catalog goal `equivalenceProblem`. -/
+example (R : Rules) : equivalenceProblem R := equivalence R
 end
 end VeriTile.Bench.PretrainKernels.local_adamw_multi_foreach_vs_loop

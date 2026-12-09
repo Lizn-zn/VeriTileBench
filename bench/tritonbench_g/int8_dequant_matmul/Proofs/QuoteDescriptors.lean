@@ -1,4 +1,5 @@
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.QuoteExecution
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Int8DequantMatmul.ScalarCast.Quote
 open VeriTile.Triton FP.Structural
@@ -47,24 +48,25 @@ theorem fullResult (q : IntegerModel I F H) [Inhabited (Sum F H)]
     (divisor : F) (hasDivisor : initial.regs .real [] "divfactor"=some (fun _=>.inl divisor)) :
     ∃ final, execute (floating q) q s.M s.N (source s c bias) initial=some final ∧
       Result q s c bias (preludeExecution (floating q) q s c bias initial).val divisor final := by
-  let base:=(preludeExecution (floating q) q s c bias initial).val
-  have start:=preludeContext (floating q) q s c bias initial
-  obtain ⟨current,hloop,ctx,acc⟩:=rangeExecution (floating q) q s c bias base base 0 (steps s c)
-    (Nat.zero_le _) (fun _=>0) start.1 start.2
-  have hd : base.regs .real [] "divfactor"=some (fun _=>.inl divisor) := by
-    simpa [base,preludeExecution] using hasDivisor
-  let final:=epilogueExecution (floating q) q s c bias base current (.inl divisor) hd
-    (fun x y=>.inr (q.ops.hadd (asH q.ops x) (asH q.ops y))) rfl ctx acc
-  have descriptors:=epilogue_descriptors q s c bias base current divisor hd ctx acc
-  refine ⟨final.val,?_,⟨epilogue_value q s c bias base current divisor hd ctx acc,
-    descriptors.1,descriptors.2,epilogue_memory q s c bias base current divisor hd ctx acc⟩⟩
-  unfold execute
-  rw [source_decomposition,run_append,run_append,(preludeExecution (floating q) q s c bias initial).property]
-  change ((run (floating q) q s.M s.N [loopStatement s c bias] base).bind
-      (run (floating q) q s.M s.N (epilogue s c bias)))=some final.val
-  simp only [Nat.cast_zero] at hloop
-  simp only [run,step_loop,hloop,bind,pure,Option.bind]
-  exact final.property
+  inline_lets =>
+    let base:=(preludeExecution (floating q) q s c bias initial).val
+    have start:=preludeContext (floating q) q s c bias initial
+    obtain ⟨current,hloop,ctx,acc⟩:=rangeExecution (floating q) q s c bias base base 0 (steps s c)
+      (Nat.zero_le _) (fun _=>0) start.1 start.2
+    have hd : base.regs .real [] "divfactor"=some (fun _=>.inl divisor) := by
+      simpa [base,preludeExecution] using hasDivisor
+    let final:=epilogueExecution (floating q) q s c bias base current (.inl divisor) hd
+      (fun x y=>.inr (q.ops.hadd (asH q.ops x) (asH q.ops y))) rfl ctx acc
+    have descriptors:=epilogue_descriptors q s c bias base current divisor hd ctx acc
+    refine ⟨final.val,?_,⟨epilogue_value q s c bias base current divisor hd ctx acc,
+      descriptors.1,descriptors.2,epilogue_memory q s c bias base current divisor hd ctx acc⟩⟩
+    unfold execute
+    rw [source_decomposition,run_append,run_append,(preludeExecution (floating q) q s c bias initial).property]
+    change ((run (floating q) q s.M s.N [loopStatement s c bias] base).bind
+        (run (floating q) q s.M s.N (epilogue s c bias)))=some final.val
+    simp only [Nat.cast_zero] at hloop
+    simp only [run,step_loop,hloop,bind,pure,Option.bind]
+    exact final.property
 
 #axiomsClean epilogue_descriptors
 #axiomsClean fullResult

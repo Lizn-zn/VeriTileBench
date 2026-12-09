@@ -46,9 +46,7 @@ theorem frame (s : BlockState) (Out : RegionName) (B NK base startN : Nat)
         simp [BlockState.writeMem, hn]
       · exact ih s
 
-private theorem pointer_offset (base lane start B : Nat) :
-    ((base:Int)+((lane:Int)+(start:Int)*(B:Int))).toNat = base+start*B+lane := by
-  norm_cast <;> omega
+private alias pointer_offset := VeriTile.Bench.Lemmas.IntCast.base_lane_start_toNat
 
 theorem executes (s : BlockState) (Out : RegionName) (B NK soz soh batch head startN : Nat)
     (values : Fin B → ℝ)

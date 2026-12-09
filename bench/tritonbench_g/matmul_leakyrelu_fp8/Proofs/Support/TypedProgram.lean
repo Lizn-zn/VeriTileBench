@@ -1,5 +1,6 @@
 import bench.tritonbench_g.matmul_leakyrelu_fp8.Proofs.Support.ExecutionBody
 import bench.tritonbench_g.matmul_triton_autotune.Proofs.Sources.Mathematical_FPRange
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.Execution
 open VeriTile.Triton FP.Structural
@@ -21,14 +22,15 @@ theorem loopExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc α
     (ha : HasAcc (fun _ => M.literal (some .fp32) .real 0) current) :
     ∃ t, FP.Structural.rangeInt (backend M D) "k" 0 (trips p : Int) 1 (body p b) current = some t ∧
       Context p initial t ∧ HasAcc (accumulation M D p b initial) t := by
-  let I := fun (_ : Nat) (a : CIndex → α) (s : State α) => Context p initial s ∧ HasAcc a s
-  exact VeriTile.Bench.TritonBenchG.MatmulTritonAutotune.FPValue.nat_range_values (backend M D) "k" (body p b) (update M D p b initial)
-    I (fun a s => Context p initial s ∧ HasAcc a s) 0 (trips p) 1 _ current
-    (by
-      intro k a s h hk
-      let t := bodyExecution M D p b initial s k a h.1 h.2
-      exact ⟨t.val,t.property,bodyContext M D p b initial s k a h.1 h.2⟩)
-    (by intro n a s h; exact h) ⟨ctx,ha⟩
+  inline_lets =>
+    let I := fun (_ : Nat) (a : CIndex → α) (s : State α) => Context p initial s ∧ HasAcc a s
+    exact VeriTile.Bench.TritonBenchG.MatmulTritonAutotune.FPValue.nat_range_values (backend M D) "k" (body p b) (update M D p b initial)
+      I (fun a s => Context p initial s ∧ HasAcc a s) 0 (trips p) 1 _ current
+      (by
+        intro k a s h hk
+        let t := bodyExecution M D p b initial s k a h.1 h.2
+        exact ⟨t.val,t.property,bodyContext M D p b initial s k a h.1 h.2⟩)
+      (by intro n a s h; exact h) ⟨ctx,ha⟩
 
 def activation {α : Type} (M : Algebra α) (D : DotAcc α) (enabled : Bool) (x : α) : α :=
   if enabled then
@@ -118,36 +120,37 @@ theorem programExecution {α : Type} [Inhabited α] (M : Algebra α) (D : DotAcc
     (hw : ∀ i j, active p initial i → active p initial j → cOffset p b initial i = cOffset p b initial j → i = j) :
     ∃ final, FP.Structural.exec (backend M D) (source p b) initial = some final ∧
       final.mem = (written M D p b initial).mem ∧ Post p b initial final (outputValue M D p b initial) := by
-  let start := preludeExecution M D p b initial
-  have context := preludeContext M D p b initial
-  obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D p b initial start.val context.1 context.2
-  let finish := epilogueExecution M D p b initial mid hc ha
-  refine ⟨finish.val,?_,epilogueMemory M D p b initial mid hc ha,?_,?_⟩
-  · change run (backend M D) (source p b).surfaceBody initial = some finish.val
-    rw [source_decomposition,run_append,run_append,start.property]
-    simp only [Option.bind_some]
-    have kt : start.val.regs .int [] "k_tiles" = some (fun _ => (trips p : Int)) := context.1.kt
-    have hr : run (backend M D)
-        [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val = some mid := by
-      simpa [run,step,evalOp_unfold,kt] using hm
-    rw [hr]
-    exact finish.property
-  · intro i hi
-    rw [epilogueMemory]
-    unfold written
-    exact masked_readback_list "C" (cOffset p b initial)
-      (fun j => Cell.mk .fp16 (outputValue M D p b initial j)) (active p initial) outputIndices initial i
-      (by rw [outputIndices]; exact TileShape.allIndices_nodup _)
-      (by rw [outputIndices]; exact TileShape.mem_allIndices _ _) hi hw
-  · intro r o hh
-    rw [epilogueMemory]
-    unfold written
-    apply State.masked_scatter_frame "C" (cOffset p b initial)
-      (fun j => Cell.mk .fp16 (outputValue M D p b initial j)) (active p initial)
-      outputIndices r o _ initial
-    rcases hh with hr | ho
-    · exact Or.inl hr
-    · exact Or.inr (fun i _ hi => ho i hi)
+  inline_lets =>
+    let start := preludeExecution M D p b initial
+    have context := preludeContext M D p b initial
+    obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D p b initial start.val context.1 context.2
+    let finish := epilogueExecution M D p b initial mid hc ha
+    refine ⟨finish.val,?_,epilogueMemory M D p b initial mid hc ha,?_,?_⟩
+    · change run (backend M D) (source p b).surfaceBody initial = some finish.val
+      rw [source_decomposition,run_append,run_append,start.property]
+      simp only [Option.bind_some]
+      have kt : start.val.regs .int [] "k_tiles" = some (fun _ => (trips p : Int)) := context.1.kt
+      have hr : run (backend M D)
+          [.forRangeInt "k" (.constInt 0) (.ref .int [] "k_tiles") (.constNat 1) (body p b)] start.val = some mid := by
+        simpa [run,step,evalOp_unfold,kt] using hm
+      rw [hr]
+      exact finish.property
+    · intro i hi
+      rw [epilogueMemory]
+      unfold written
+      exact masked_readback_list "C" (cOffset p b initial)
+        (fun j => Cell.mk .fp16 (outputValue M D p b initial j)) (active p initial) outputIndices initial i
+        (by rw [outputIndices]; exact TileShape.allIndices_nodup _)
+        (by rw [outputIndices]; exact TileShape.mem_allIndices _ _) hi hw
+    · intro r o hh
+      rw [epilogueMemory]
+      unfold written
+      apply State.masked_scatter_frame "C" (cOffset p b initial)
+        (fun j => Cell.mk .fp16 (outputValue M D p b initial j)) (active p initial)
+        outputIndices r o _ initial
+      rcases hh with hr | ho
+      · exact Or.inl hr
+      · exact Or.inr (fun i _ hi => ho i hi)
 
 #guard_msgs (drop info) in
 #auditModuleAxioms

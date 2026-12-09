@@ -2,6 +2,10 @@ import bench.tritonbench_g.matmul_dequant_int4.Proofs.Sources.Mathematical_Binar
 import VeriTile.Triton.Float.FixedInteger
 import VeriTile.Triton.Float.ScalarOps
 import Mathlib.Tactic
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.TritonBenchG.MatmulDequantInt4.FPBits
 open VeriTile.Triton
 set_option maxHeartbeats 4000000
@@ -21,13 +25,7 @@ theorem signed_logical_mask (word : BitVec 32) (slot : Fin 8) :
       interval_cases i <;> decide +kernel
     simp [BitVec.getElem_and, BitVec.getElem_eq_testBit_toNat, BitVec.toNat_ofNat, hmask]
 
-theorem mask_bound (word : BitVec 32) :
-    0 ≤ (word &&& (15 : BitVec 32)).toInt ∧ (word &&& (15 : BitVec 32)).toInt ≤ 15 := by
-  have hn : (word &&& (15 : BitVec 32)).toNat ≤ 15 := by
-    simpa only [BitVec.toNat_and, BitVec.toNat_ofNat, Nat.reduceMod] using
-      (Nat.and_le_right (n := word.toNat) (m := 15))
-  rw [BitVec.toInt_eq_toNat_of_lt (by omega)]
-  omega
+alias mask_bound := VeriTile.Bench.Lemmas.IntCast.and15_toInt_bounds
 
 theorem difference_no_overflow (a b : BitVec 32) :
     (BitVec.ofInt 32 ((a &&& (15 : BitVec 32)).toInt - (b &&& (15 : BitVec 32)).toInt)).toInt =

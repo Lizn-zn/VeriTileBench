@@ -1,5 +1,7 @@
 import bench.tritonbench_g.attention_llama.Proofs.CarryLoop
 import bench.tritonbench_g.attention_llama.Proofs.Output
+import bench.support.FP.KernelReplay
+import bench.tritonbench_g.attention_llama.Proofs.Execution
 
 namespace VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.CarrySource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -10,25 +12,25 @@ set_option maxHeartbeats 4000000
 set_option maxRecDepth 30000
 set_option linter.unusedSimpArgs false
 
-theorem exec_surface (k : ComputeKernel) (s : State (Term α)) :
-    exec algebra k s=run algebra k.surfaceBody s := by cases k <;> rfl
+alias exec_surface := VeriTile.Bench.Repairs.AttentionLlamaScalarABIChecked.Source.exec_surface
 
 /-- Actual successful execution of the entire shared source, including its
 preamble, dynamic range, dtype branches, final cast and masked output store. -/
 theorem execution_of_reached (c : Config) (s : State (Term α)) (scale : Term α) (bytes : ReachedBytes c s) :
     ∃ f, exec algebra (kernel c) (bindScale s scale)=some f ∧
       f.mem=(stored c s (accumulated c s scale (count (stop c s)))).mem := by
-  obtain ⟨u,hu,hc⟩ := range_execution_of_reached c s scale bytes (count (stop c s)) 0 (by omega)
-    (entry c s scale).val (entry_context c s scale)
-  let final := finish c s u scale (count (stop c s))
-    (accumulated c s scale (count (stop c s))) hc
-  refine ⟨final.val,?_,finish_memory c s u scale _ _ hc⟩
-  rw [exec_surface,source_split,run_append,(entry c s scale).property]
-  simp only [Option.bind_some,run,step,evalOp_unfold,entry_stop,Option.bind_some]
-  change (range algebra "start_n" (0*64) (stop c s) 64 (parts c).body
-    (entry c s scale).val).bind (run algebra (parts c).after)=some final.val
-  rw [hu]
-  exact final.property
+  inline_lets =>
+    obtain ⟨u,hu,hc⟩ := range_execution_of_reached c s scale bytes (count (stop c s)) 0 (by omega)
+      (entry c s scale).val (entry_context c s scale)
+    let final := finish c s u scale (count (stop c s))
+      (accumulated c s scale (count (stop c s))) hc
+    refine ⟨final.val,?_,finish_memory c s u scale _ _ hc⟩
+    rw [exec_surface,source_split,run_append,(entry c s scale).property]
+    simp only [Option.bind_some,run,step,evalOp_unfold,entry_stop,Option.bind_some]
+    change (range algebra "start_n" (0*64) (stop c s) 64 (parts c).body
+      (entry c s scale).val).bind (run algebra (parts c).after)=some final.val
+    rw [hu]
+    exact final.property
 
 /-- Source output and complete typed-cell frame. Only active output lanes
 must be injective; masked padded addresses impose no layout condition. -/

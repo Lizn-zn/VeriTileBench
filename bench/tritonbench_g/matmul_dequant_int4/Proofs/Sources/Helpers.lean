@@ -83,7 +83,7 @@ theorem packed_weight (s : Shape) (hs : s.Valid) (a : Arithmetic α) (order : Re
   congr 1
   funext i
   have h : p*8+i.val<s.k := by
-    have bound := rowMajor_bound (s.k/8) 8 p i.val hp i.isLt
+    have bound := VeriTile.Bench.Lemmas.IndexBounds.row_major_lt (n := (s.k/8)) (m := 8) (a := p) (b := i.val) hp i.isLt
     simpa [Nat.div_mul_cancel hs.k8] using bound
   simp [quantizedTemporary,Nat.add_mod,Nat.mod_eq_of_lt h,div_coordinate n s.k _ hs.kpos h]
 

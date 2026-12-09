@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_leakyrelu_fp8.Proofs.Support.TypedReference
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.MatmulLeakyreluFp8ScalarCast.Execution
 open VeriTile.Triton FP.Structural
@@ -57,44 +58,45 @@ theorem program_projection {α : Type} [Inhabited α] (M : Algebra α) (ops : Op
       project b memory final = Source.step (sourceArithmetic ops) p b tile memory ∧
       (∀ (region : RegionName) offset, region ≠ "C" → final.mem region offset =
         (programState b memory tile scratch).mem region offset) := by
-  let start := programState b memory tile scratch
-  have pid : start.pids 0 = tile := by simp [start,programState]
-  have bound : start.pids 0 < p.tiles := by simpa [pid] using ht
-  obtain ⟨final,he,_,hv,hf⟩ := programExecution M (selectedDot ops) p b start
-    (active_injective p b layout start bound)
-  refine ⟨final,he,?_,fun region offset hr => hf region offset (Or.inl hr)⟩
-  funext point
-  by_cases written : Source.writes p b tile point
-  · obtain ⟨lane,ha,hpoint⟩ := written
-    let i : CIndex := (lane.1,lane.2,PUnit.unit)
-    have activeI : active p start i := (active_eq p start i bound).mpr (by simpa [pid,i] using ha)
-    have pp : (b.C.storage,b.C.offset+cOffset p b start i) = point :=
-      (output_point p b start i bound activeI).trans (by simpa [pid,i] using hpoint)
-    have value := hv i activeI
-    have val := output_source M ops law p b start memory (program_inputs b memory tile scratch) bound i
-    have expected : Source.step (sourceArithmetic ops) p b tile memory point =
-        ops.castHalf (Checked.activate ops p.enabled (sourceAccumulator ops p b memory tile p.kTiles i)) := by
-      rw [Source.step,CrossEntropy1.Schedule.put,if_pos (show Source.writes p b tile point from ⟨lane,ha,hpoint⟩)]
-      rw [←hpoint,Source.value_at_lane (sourceArithmetic ops) p b layout memory tile lane ha]
-      rfl
-    rw [expected,←pp]
-    simp [project,value,val,pid]
+  inline_lets =>
+    let start := programState b memory tile scratch
+    have pid : start.pids 0 = tile := by simp [start,programState]
+    have bound : start.pids 0 < p.tiles := by simpa [pid] using ht
+    obtain ⟨final,he,_,hv,hf⟩ := programExecution M (selectedDot ops) p b start
+      (active_injective p b layout start bound)
+    refine ⟨final,he,?_,fun region offset hr => hf region offset (Or.inl hr)⟩
+    funext point
+    by_cases written : Source.writes p b tile point
+    · obtain ⟨lane,ha,hpoint⟩ := written
+      let i : CIndex := (lane.1,lane.2,PUnit.unit)
+      have activeI : active p start i := (active_eq p start i bound).mpr (by simpa [pid,i] using ha)
+      have pp : (b.C.storage,b.C.offset+cOffset p b start i) = point :=
+        (output_point p b start i bound activeI).trans (by simpa [pid,i] using hpoint)
+      have value := hv i activeI
+      have val := output_source M ops law p b start memory (program_inputs b memory tile scratch) bound i
+      have expected : Source.step (sourceArithmetic ops) p b tile memory point =
+          ops.castHalf (Checked.activate ops p.enabled (sourceAccumulator ops p b memory tile p.kTiles i)) := by
+        rw [Source.step,CrossEntropy1.Schedule.put,if_pos (show Source.writes p b tile point from ⟨lane,ha,hpoint⟩)]
+        rw [←hpoint,Source.value_at_lane (sourceArithmetic ops) p b layout memory tile lane ha]
+        rfl
+      rw [expected,←pp]
+      simp [project,value,val,pid]
 
-  · rw [Source.step,CrossEntropy1.Schedule.put,if_neg written]
-    by_cases covered : point.1 = b.C.storage ∧ b.C.offset ≤ point.2
-    · have frame := hf "C" (point.2-b.C.offset) (Or.inr (by
-        intro i hi same
-        apply written
-        have pp := output_point p b start i bound hi
-        have pe : (b.C.storage,b.C.offset+cOffset p b start i) = point := by
-          apply Prod.ext covered.1.symm
-          omega
-        refine ⟨(i.1,i.2.1),?_,?_⟩
-        · simpa [pid] using (active_eq p start i bound).mp hi
-        · simpa [pid] using pp.symm.trans pe))
-      simp [project,covered,frame,start,programState,covered.1,Nat.add_sub_of_le covered.2,Cell.read_same]
-      exact congrArg memory (Prod.ext covered.1.symm rfl)
-    · simp [project,covered]
+    · rw [Source.step,CrossEntropy1.Schedule.put,if_neg written]
+      by_cases covered : point.1 = b.C.storage ∧ b.C.offset ≤ point.2
+      · have frame := hf "C" (point.2-b.C.offset) (Or.inr (by
+          intro i hi same
+          apply written
+          have pp := output_point p b start i bound hi
+          have pe : (b.C.storage,b.C.offset+cOffset p b start i) = point := by
+            apply Prod.ext covered.1.symm
+            omega
+          refine ⟨(i.1,i.2.1),?_,?_⟩
+          · simpa [pid] using (active_eq p start i bound).mp hi
+          · simpa [pid] using pp.symm.trans pe))
+        simp [project,covered,frame,start,programState,covered.1,Nat.add_sub_of_le covered.2,Cell.read_same]
+        exact congrArg memory (Prod.ext covered.1.symm rfl)
+      · simp [project,covered]
 
 /-- Full source interpreter for the grid. Every listed PID executes the shared
 readable typed quotation, then threads its projected current memory onward. -/

@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_kernel.Proofs.Engine
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionKernel.Whole001.Whole
 open VeriTile Triton FP.Structural Source
 
@@ -67,19 +71,9 @@ theorem head_decode (p : Parameters) (hz : Nat) (hhz : hz<p.batches*p.heads) :
     simp [he] at hhz
   exact ⟨pos,(Nat.div_lt_iff_lt_mul pos).mpr hhz,Nat.mod_lt _ pos⟩
 
-theorem ceil_cover (N block : Nat) (hb : 0<block) :
-    N≤(N+block-1)/block*block := by
-  have rem:=Nat.mod_lt (N+block-1) hb
-  have eqn:=Nat.div_add_mod (N+block-1) block
-  rw [Nat.mul_comm block] at eqn
-  omega
+alias ceil_cover := VeriTile.Bench.Lemmas.IndexBounds.le_ceil_div_mul
 
-theorem query_lane_bound (N block pid lane : Nat) (hb : 0<block)
-    (hp : pid<(N+block-1)/block) (hl : lane<block) : pid*block+lane<N+block := by
-  have hprod:=Nat.mul_le_mul_right block (show pid+1≤(N+block-1)/block by omega)
-  have hdiv:=Nat.div_mul_le_self (N+block-1) block
-  rw [Nat.add_mul,Nat.one_mul] at hprod
-  omega
+alias query_lane_bound := VeriTile.Bench.Lemmas.IndexBounds.block_lane_lt_padded_of_pos
 
 theorem row_program_bound (N block n : Nat) (hb : 0<block) (hn : n<N) :
     n/block<(N+block-1)/block :=
@@ -108,34 +102,20 @@ theorem within_batch (p : Parameters) (s : Strides) (layout : DenseRows p s)
   have:=layout.batch
   omega
 
-theorem block_unique (pitch x y i j : Nat) (hi : i<pitch) (hj : j<pitch)
-    (he : x*pitch+i=y*pitch+j) : x=y ∧ i=j := by
-  have hp : 0<pitch := by omega
-  have hx : (x*pitch+i)/pitch=x := by
-    rw [Nat.add_comm,Nat.add_mul_div_right _ _ hp,Nat.div_eq_of_lt hi]
-    omega
-  have hy : (y*pitch+j)/pitch=y := by
-    rw [Nat.add_comm,Nat.add_mul_div_right _ _ hp,Nat.div_eq_of_lt hj]
-    omega
-  have hxy : x=y := by
-    have h:=congrArg (fun n=>n/pitch) he
-    simpa only [hx,hy] using h
-  exact ⟨hxy,by simpa only [hxy,Nat.add_left_cancel_iff] using he⟩
 
 theorem dense_injective (p : Parameters) (s : Strides) (layout : DenseRows p s)
     (b h n d b' h' n' d' : Nat) (hh : h<p.heads) (hn : n<p.length) (hd : d<p.dim)
     (hh' : h'<p.heads) (hn' : n'<p.length) (hd' : d'<p.dim)
     (he : b*s.batch+h*s.head+n*s.row+d*s.dim=b'*s.batch+h'*s.head+n'*s.row+d'*s.dim) :
     b=b' ∧ h=h' ∧ n=n' ∧ d=d' := by
-  obtain ⟨hb,ht⟩:=block_unique s.batch b b' (h*s.head+n*s.row+d*s.dim)
-    (h'*s.head+n'*s.row+d'*s.dim)
+  obtain ⟨hb,ht⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.batch) (a := b) (b := b') (x := (h*s.head+n*s.row+d*s.dim)) (y := (h'*s.head+n'*s.row+d'*s.dim))
     (within_batch p s layout h n d hh hn hd) (within_batch p s layout h' n' d' hh' hn' hd')
     (by simpa only [Nat.add_assoc] using he)
-  obtain ⟨hh,hn⟩:=block_unique s.head h h' (n*s.row+d*s.dim) (n'*s.row+d'*s.dim)
+  obtain ⟨hh,hn⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := s.head) (a := h) (b := h') (x := (n*s.row+d*s.dim)) (y := (n'*s.row+d'*s.dim))
     (within_head p s layout n d hn hd) (within_head p s layout n' d' hn' hd')
     (by simpa only [Nat.add_assoc] using ht)
   rw [layout.row,layout.dim,Nat.mul_one,Nat.mul_one] at hn
-  obtain ⟨hn,hd⟩:=block_unique p.dim n n' d d' hd hd' hn
+  obtain ⟨hn,hd⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := p.dim) (a := n) (b := n') (x := d) (y := d') hd hd' hn
   exact ⟨hb,hh,hn,hd⟩
 
 #axiomsClean source_integer_bound

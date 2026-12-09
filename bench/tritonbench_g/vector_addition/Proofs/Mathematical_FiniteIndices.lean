@@ -1,4 +1,8 @@
 import bench.tritonbench_g.vector_addition.Proofs.Mathematical_FiniteViews
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.TritonBenchG.VectorAddition.Finite
 set_option maxHeartbeats 3000000
@@ -13,9 +17,7 @@ def mask32 (n pid lane : Nat) : Bool := (offset32 pid lane).slt (BitVec.ofNat 32
 def pointer64 (v : View) (pid lane : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (v.address 0) + (offset32 pid lane).signExtend 64 * BitVec.ofNat 64 (bytes v.dtype)
 
-theorem nat32_signed (n : Nat) (bound : n<2^31) : (BitVec.ofNat 32 n).toInt=(n : Int) := by
-  exact BitVec.toInt_ofInt_eq_self (w:=32) (n:=(n : Int))
-    (by decide) (by omega) (by norm_num; omega)
+alias nat32_signed := VeriTile.Bench.Lemmas.IntCast.ofNat32_toInt_of_lt_pow31
 
 theorem offset32_word (pid lane : Nat) : offset32 pid lane=BitVec.ofNat 32 (pid*1024+lane) := by
   simp only [offset32,start32,BitVec.ofNat_mul_ofNat,BitVec.ofNat_add_ofNat]

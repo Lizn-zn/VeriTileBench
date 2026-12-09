@@ -1,5 +1,6 @@
 import bench.tritonbench_g.layernorm_fwd_triton.Proofs.Model
 import bench.tritonbench_g.layernorm_fwd_triton.Proofs.Memory
+import bench.support.FP.KernelReplay
 
 /-! Physical three-pass execution. Every output iteration reloads X/W from
 the current memory. Fresh output windows prove those reloads equal the initial
@@ -23,17 +24,18 @@ termination_by N-off
 decreasing_by omega
 
 theorem mem_columns (N off : Nat) (col : Fin N) (h : off ≤ col.val) : col∈columns N off := by
-  have hactive : off < N := by omega
-  rw [columns,dif_pos hactive,List.mem_append]
-  by_cases hlocal : col.val < off+128
-  · left
-    apply List.mem_filterMap.mpr
-    let lane : Fin 128 := ⟨col.val-off,by omega⟩
-    refine ⟨lane,List.mem_finRange _,?_⟩
-    have he : off+lane.val=col.val := by dsimp [lane];omega
-    simp only [he,col.isLt,dif_pos]
-  · right
-    exact mem_columns N (off+128) col (by omega)
+  inline_lets =>
+    have hactive : off < N := by omega
+    rw [columns,dif_pos hactive,List.mem_append]
+    by_cases hlocal : col.val < off+128
+    · left
+      apply List.mem_filterMap.mpr
+      let lane : Fin 128 := ⟨col.val-off,by omega⟩
+      refine ⟨lane,List.mem_finRange _,?_⟩
+      have he : off+lane.val=col.val := by dsimp [lane];omega
+      simp only [he,col.isLt,dif_pos]
+    · right
+      exact mem_columns N (off+128) col (by omega)
 termination_by N-off
 decreasing_by omega
 

@@ -33,11 +33,7 @@ theorem mv_fp32_kernel_equiv (native : Scalars) (N M BN BM : Nat)
     simpa only [Source.viewState] using KernelFP.formula_eq native g inputs (s.pids 0) i
   exact ⟨t, ran, memory_ext N BN s t _ results frame, results, frame⟩
 
-/-- Same authoritative source in both public entries; retained FP32 casts,
-initial accumulator and reduction are never erased for this equivalence. -/
-theorem source_binding (N M BN BM : Nat) :
-    Kernels.source N M BN BM = Source.source (parameters N M BN BM) :=
-  KernelSource.source_binding N M BN BM
+alias source_binding := VeriTile.Bench.Repairs.MatrixVectorMultip.KernelSource.source_binding
 
 theorem io_correct (native : Scalars) (N M BN BM pid : Nat)
     (g : Graph BN BM) (width : 0 < BM) (scope : SourceBounds N M BN BM) (pidSmall : pid<2^64) :

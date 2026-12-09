@@ -1,48 +1,99 @@
-import bench.tritonbench_g.int_scaled_matmul.Proofs.CandidateIO
-import VeriTile.Triton.Float.ProgramEquivalenceSyntax
-namespace VeriTile.Bench.Repairs.IntScaledMatmul.FPEquiv
-open VeriTile.Triton FP.Structural Revision001
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.tritonbench_g.int_scaled_matmul.Proofs.Support.CandidateIO
+
+/-! Public rounded-real FP equivalence for the unscaled and row-scaled integer
+matrix products and their candidates over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.IntScaledMatmul.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open Revision001
 open scoped VeriTile.Spec
 noncomputable section
-local instance : Inhabited KernelModel.Word := ⟨FP.Value.zero .fp32⟩
-def unscaledOriginal (rest : Algebra KernelModel.Word) (p : BlockWord.Parameters) :=
-  ProgramIO.Implementation.original (IntIO.io rest p) (fun _=>True)
-def unscaledCopyFree (rest : Algebra KernelModel.Word) (p : BlockWord.Parameters) :=
-  ProgramIO.Implementation.ofVariant (CandidateIntIO.variant rest p) (fun _=>True)
-def scaledOriginal (rest : Algebra KernelModel.Word) (undefined : KernelModel.Word → BitVec 32)
-    (p : ScaledWord.Parameters) :=
-  ProgramIO.Implementation.original (ScaledIO.io rest undefined p) (fun _=>True)
-def scaledSharedIndices (rest : Algebra KernelModel.Word) (undefined : KernelModel.Word → BitVec 32)
-    (p : ScaledWord.Parameters) :=
-  ProgramIO.Implementation.ofVariant (CandidateScaledIO.variant rest undefined p) (fun _=>True)
+set_option autoImplicit false
 
-/-- Eliminate the copied accumulator, preserving the full grouped grid and every
-signed32 output, source access safety and both complete exterior frames. -/
-specification int_matmul_pair (rest : Algebra KernelModel.Word) (p : BlockWord.Parameters)
-    (geometry : Geometry.Valid (BlockWord.geometry p)) (positive : 0<p.blockInner)
-    (ha : p.input≠p.output) (hb : p.weight≠p.output) :
-    unscaledOriginal rest p ≡[[]] unscaledCopyFree rest p := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact ProgramIO.EquivalentOn.of_implementsOn (IntIO.complete rest p geometry positive ha hb)
-    (CandidateIntIO.complete rest p geometry positive ha hb)
+/-- The unscaled kernel's strided input, weight and output matrices. -/
+def unscaledIO (p : BlockWord.Parameters) : ProgramIO Ext Ext where
+  inputs := IntIO.inputs p
+  outputs := IntIO.outputs p
+  buffers := [p.input, p.weight, p.output]
+  scratch := []
+  read := Fin.cases (fun _ j => j.1.val * p.inputRowStride + j.2.1.val * p.inputInnerStride)
+    (Fin.cases (fun _ j => j.1.val * p.weightInnerStride + j.2.1.val * p.weightColumnStride)
+      (fun i => i.elim0))
+  inputMask := fun _ _ _ => 0 < p.rows ∧ 0 < p.columns
+  write := Fin.cases (fun _ j => j.1.val * p.outputRowStride + j.2.1.val * p.outputColumnStride)
+    (fun i => i.elim0)
+  outputMask := fun _ _ _ => True
+  scratchWrite := fun k => k.elim0
+  scratchMask := fun k => k.elim0
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-/-- Reuse the prelude's unchanged row/column indices. The signed8 dot, modular
-carry, FP32 promotion/multiplication/conversion, masks and all scale words stay fixed. -/
-specification int_scaled_matmul_pair (rest : Algebra KernelModel.Word)
-    (undefined : KernelModel.Word → BitVec 32) (p : ScaledWord.Parameters)
-    (geometry : Geometry.Valid (ScaledWord.geometry p))
-    (even : p.even=Bool.true → p.inner=p.steps*p.blockInner) (cover : p.inner≤p.steps*p.blockInner)
-    (ha : p.input≠p.output) (hb : p.weight≠p.output) (hs : p.scale≠p.output) :
-    scaledOriginal rest undefined p ≡[[]] scaledSharedIndices rest undefined p := by
-  apply ProgramIO.Implementation.of_equivalent
-  exact ProgramIO.EquivalentOn.of_implementsOn (ScaledIO.complete rest undefined p geometry even cover ha hb hs)
-    (CandidateScaledIO.complete rest undefined p geometry even cover ha hb hs)
+/-- The selected kernel and its launch parameters. -/
+inductive Selected
+  | unscaled (p : BlockWord.Parameters)
+  | scaled (p : ScaledWord.Parameters)
 
-#print_fp_assumptions int_matmul_pair
-#print_fp_assumptions int_scaled_matmul_pair
-#axiomsClean int_matmul_pair
-#axiomsClean int_scaled_matmul_pair
-#guard_msgs (drop info) in
-#auditModuleAxioms
+namespace IO.FP
+/-- The integer input and weight matrices, the row scales of the scaled kernel and
+the output matrix. -/
+def io (k : Selected) : ProgramIO Ext Ext :=
+  match k with
+  | .unscaled p => unscaledIO p
+  | .scaled p => ofMemory (ScaledIO.memory (α := Ext) p)
+
+/-- The existing grid, block, cover and output-separation conditions. -/
+def admissible (k : Selected) (_xs : (io k).Inputs) : Prop :=
+  match k with
+  | .unscaled p => Geometry.Valid (BlockWord.geometry p) ∧ 0 < p.blockInner ∧
+      p.input ≠ p.output ∧ p.weight ≠ p.output
+  | .scaled p => Geometry.Valid (ScaledWord.geometry p) ∧
+      (p.even = Bool.true → p.inner = p.steps * p.blockInner) ∧
+      p.inner ≤ p.steps * p.blockInner ∧
+      p.input ≠ p.output ∧ p.weight ≠ p.output ∧ p.scale ≠ p.output
+end IO.FP
+
+section
+variable (p₁ : BlockWord.Parameters) (p₂ : ScaledWord.Parameters)
+
+/-- The unscaled integer product over its complete grid. -/
+def originalUnscaled : RoundedKernelPair.Program (IO.FP.io (.unscaled p₁)) (IO.FP.admissible (.unscaled p₁)) where
+  launches := fun _ => [.grid (Kernels.unscaled p₁) (Geometry.count (BlockWord.geometry p₁))]
+  outputPrecision := ((IO.FP.io (.unscaled p₁)).outputs.map (·.dtype))
+
+/-- The unscaled candidate removes the accumulator copy. -/
+def candidateUnscaled : RoundedKernelPair.Program (IO.FP.io (.unscaled p₁)) (IO.FP.admissible (.unscaled p₁)) where
+  launches := fun _ => [.grid (Kernels.unscaledCopyFree p₁) (Geometry.count (BlockWord.geometry p₁))]
+  outputPrecision := ((IO.FP.io (.unscaled p₁)).outputs.map (·.dtype))
+
+/-- The row-scaled integer product over its complete grid. -/
+def originalScaled : RoundedKernelPair.Program (IO.FP.io (.scaled p₂)) (IO.FP.admissible (.scaled p₂)) where
+  launches := fun _ => [.grid (Kernels.scaled p₂) (Geometry.count (ScaledWord.geometry p₂))]
+  outputPrecision := ((IO.FP.io (.scaled p₂)).outputs.map (·.dtype))
+
+/-- The scaled candidate shares the block indices. -/
+def candidateScaled : RoundedKernelPair.Program (IO.FP.io (.scaled p₂)) (IO.FP.admissible (.scaled p₂)) where
+  launches := fun _ => [.grid (Kernels.scaledSharedIndices p₂) (Geometry.count (ScaledWord.geometry p₂))]
+  outputPrecision := ((IO.FP.io (.scaled p₂)).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblemUnscaled (R : Rules) : Prop :=
+  originalUnscaled p₁ ≡[R] candidateUnscaled p₁
+
+abbrev inequivalenceProblemUnscaled (R : Rules) : Prop := ¬ equivalenceProblemUnscaled p₁ R
+
+def equivalenceProblemScaled (R : Rules) : Prop :=
+  originalScaled p₂ ≡[R] candidateScaled p₂
+
+abbrev inequivalenceProblemScaled (R : Rules) : Prop := ¬ equivalenceProblemScaled p₂ R
+
 end
-end VeriTile.Bench.Repairs.IntScaledMatmul.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.IntScaledMatmul.RoundedFP

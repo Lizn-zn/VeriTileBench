@@ -1,5 +1,9 @@
 import bench.tritonbench_g.triton_matmul.Proofs.TritonMatmul_Repair_Contract_Contract
 import bench.tritonbench_g.triton_matmul.Proofs.Mathematical_FPReference
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 namespace VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.TensorBinding
 open VeriTile.Triton FP.Structural FPValue VeriTile.Torch
 open Contract
@@ -68,9 +72,6 @@ structure Inputs {α : Type} (read : Read) (decode : Word → α)
     stored (storage b.metadata) (decode (readWord read (storage b.metadata)
       (b.metadata.dataPtr.toNat+width (storage b.metadata)*i)))
 
-theorem linear_bound (r c M N : Nat) (hr : r<M) (hc : c<N) : r*N+c<M*N := by
-  have h := Nat.mul_le_mul_right N (show r+1≤M by omega)
-  nlinarith
 
 theorem read_stored {α : Type} [Inhabited α] (st : Storage) (x : α) :
     FPValue.read st (stored st x)=x := by cases st <;> rfl

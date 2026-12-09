@@ -24,9 +24,9 @@ theorem offset_bound (q : Coord c) : offset q<tensorSize c :=
 
 theorem offset_injective : Function.Injective (@offset c) := by
   intro q p he
-  have dims:=block_unique c.BD ((hz q)*c.T+row q) ((hz p)*c.T+row p) (dim q) (dim p)
+  have dims:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.BD) (a := ((hz q)*c.T+row q)) (b := ((hz p)*c.T+row p)) (x := (dim q)) (y := (dim p))
     q.2.2.isLt p.2.2.isLt he
-  have rows:=block_unique c.T (hz q) (hz p) (row q) (row p) q.2.1.isLt p.2.1.isLt dims.1
+  have rows:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.T) (a := (hz q)) (b := (hz p)) (x := (row q)) (y := (row p)) q.2.1.isLt p.2.1.isLt dims.1
   exact Prod.ext (Fin.ext rows.1) (Prod.ext (Fin.ext rows.2) (Fin.ext dims.2))
 
 def inputs (api : API α Store Byte) (zero : α) (c : Config) (request : Request) (m : Store) : Payload α :=

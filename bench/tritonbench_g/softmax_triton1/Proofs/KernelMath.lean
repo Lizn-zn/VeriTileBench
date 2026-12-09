@@ -1,24 +1,14 @@
 import bench.tritonbench_g.softmax_triton1.Proofs.Real
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 namespace VeriTile.Bench.Repairs.SoftmaxTriton1.RealModel
 open VeriTile.Triton
 noncomputable section
 
-/-- Padding contributes no term to the independent row sum. -/
-theorem padded_sum_eq (n B : Nat) (cover : n≤B) (f : Nat → ℝ) :
-    (∑ j : Fin B, if j.val<n then f j.val else 0)=∑ j ∈ Finset.range n, f j := by
-  rw [Fin.sum_univ_eq_sum_range (fun j => if j<n then f j else 0)]
-  calc
-    (∑ j ∈ Finset.range B, if j<n then f j else 0)=
-        ∑ j ∈ Finset.range n, if j<n then f j else 0 := by
-      symm
-      exact Finset.sum_subset (Finset.range_mono cover) (by
-        intro j _ outside
-        simp only [Finset.mem_range] at outside
-        simp [outside])
-    _=∑ j ∈ Finset.range n, f j := Finset.sum_congr rfl (by
-      intro j hj
-      exact if_pos (Finset.mem_range.mp hj))
+alias padded_sum_eq := VeriTile.Bench.Lemmas.Numerics.sum_fin_padded
 
 /-- Reindex the active tile terms by exactly the logical columns. -/
 theorem masked_sum_eq_logical (n B : Nat) (cover : n ≤ B) (xs : Fin B → ℝ) :

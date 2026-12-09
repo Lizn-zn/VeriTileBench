@@ -1,7 +1,9 @@
 import bench.bug_detection.tasks.attn_no_max_sub_fp16.Correct
 import bench.bug_detection.tasks.attn_no_max_sub_fp16.FPEquiv
+import bench.bug_detection.tasks.attn_no_max_sub_fp16.Proofs.FPEquiv
 
 namespace VeriTile.Bench.BugDetection.attn_no_max_sub_fp16
+open VeriTile.Bench.Lemmas.AttentionNoMaxSub
 open VeriTile Triton
 noncomputable section
 set_option maxRecDepth 10000
@@ -12,5 +14,7 @@ example : correctnessProblem = Spec.Real (IO.realIO ⊨ Contract.output) := rfl
 example : IO.core.nIn = 3 := rfl
 example : IO.core.oarity (0 : Fin 1) = 131072 := rfl
 example : IO.inputs.symm ∘ IO.inputs = id := Equiv.symm_comp_self _
+/-- The headline proves the catalog goal `inequivalenceProblem`. -/
+example (R : Rules) : inequivalenceProblem R := inequivalence R
 end
 end VeriTile.Bench.BugDetection.attn_no_max_sub_fp16

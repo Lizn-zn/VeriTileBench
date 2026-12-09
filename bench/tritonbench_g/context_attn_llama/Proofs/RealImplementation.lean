@@ -1,5 +1,6 @@
 import bench.tritonbench_g.context_attn_llama.Proofs.FormulaAgreement
 import bench.tritonbench_g.context_attn_llama.Proofs.RegionalGrid
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ContextAttnLlama.KernelOnly.RealInterface
 open VeriTile Triton
@@ -53,31 +54,32 @@ theorem source_safe (c : Host.Call) (capacity : RegionBounds) (values : Inputs c
 
 theorem implements (c : Host.Call) (capacity : RegionBounds) (geometry : Geometry c capacity) :
     (programIO c capacity).ImplementsOn (Metadata c capacity) (formula c capacity) := by
-  intro values metadata s bound
-  have valid:=host_valid c capacity geometry values metadata s bound
-  obtain ⟨t,execution,outputs,outside⟩:=whole c (capacityAlloc capacity) s valid
-  let trace : AlgorithmExecution [.ordinary (source c) c.grid] s t:=
-    .cons execution (.nil t)
-  refine ⟨t,trace,?_,?_,?_⟩
-  · intro bounds backed
-    exact ⟨fun idx=>source_safe c capacity values s valid bounds backed idx,trivial⟩
-  · intro o j active
-    let k:=(lanes c).symm j
-    change t.readMem c.regions.out (c.offset k.1 k.2)=_
-    rw [outputs k.1 k.2 active]
-    exact formula_agreement c capacity (Program.inputs s c.regions) (logicalInputs c capacity values)
-      (input_agreement c capacity values s bound) (c.launchAt k.1)
-      (Host.program_bounds c (capacityAlloc capacity) s valid k.1)
-      (Host.scale c.layout.D) k.2.1 k.2.2.1
-  · intro r off output scratch
-    apply outside r off
-    rintro ⟨idx,region,i,active,address⟩
-    have h:=output (0 : Fin 1) (lanes c (idx,i))
-      (by simpa only [programIO,Equiv.symm_apply_apply] using active)
-    change r≠c.regions.out ∨ off≠c.offset ((lanes c).symm (lanes c (idx,i))).1
-      ((lanes c).symm (lanes c (idx,i))).2 at h
-    simp only [Equiv.symm_apply_apply] at h
-    exact h.elim (fun ne=>ne region) (fun ne=>ne address.symm)
+  inline_lets =>
+    intro values metadata s bound
+    have valid:=host_valid c capacity geometry values metadata s bound
+    obtain ⟨t,execution,outputs,outside⟩:=whole c (capacityAlloc capacity) s valid
+    let trace : AlgorithmExecution [.ordinary (source c) c.grid] s t:=
+      .cons execution (.nil t)
+    refine ⟨t,trace,?_,?_,?_⟩
+    · intro bounds backed
+      exact ⟨fun idx=>source_safe c capacity values s valid bounds backed idx,trivial⟩
+    · intro o j active
+      let k:=(lanes c).symm j
+      change t.readMem c.regions.out (c.offset k.1 k.2)=_
+      rw [outputs k.1 k.2 active]
+      exact formula_agreement c capacity (Program.inputs s c.regions) (logicalInputs c capacity values)
+        (input_agreement c capacity values s bound) (c.launchAt k.1)
+        (Host.program_bounds c (capacityAlloc capacity) s valid k.1)
+        (Host.scale c.layout.D) k.2.1 k.2.2.1
+    · intro r off output scratch
+      apply outside r off
+      rintro ⟨idx,region,i,active,address⟩
+      have h:=output (0 : Fin 1) (lanes c (idx,i))
+        (by simpa only [programIO,Equiv.symm_apply_apply] using active)
+      change r≠c.regions.out ∨ off≠c.offset ((lanes c).symm (lanes c (idx,i))).1
+        ((lanes c).symm (lanes c (idx,i))).2 at h
+      simp only [Equiv.symm_apply_apply] at h
+      exact h.elim (fun ne=>ne region) (fun ne=>ne address.symm)
 
 #axiomsClean source_safe
 #axiomsClean implements

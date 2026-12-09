@@ -46,9 +46,9 @@ theorem grid_unique (c : Config) (layout : Contiguous c) (s : State α) (hl : Le
   have hn:=active_row_bound c s hl a ha i hi
   have hn':=active_row_bound c s hl b hb j hj
   rw [source_address c layout,source_address c layout] at he
-  obtain ⟨hrow,hd⟩:=block_unique c.BD _ _ _ _ i.2.1.isLt j.2.1.isLt he
-  obtain ⟨hy,hr⟩:=block_unique c.T _ _ _ _ hn hn' hrow
-  obtain ⟨hx,hidx⟩:=block_unique c.BM _ _ _ _ i.1.isLt j.1.isLt hr
+  obtain ⟨hrow,hd⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.BD) i.2.1.isLt j.2.1.isLt he
+  obtain ⟨hy,hr⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.T) hn hn' hrow
+  obtain ⟨hx,hidx⟩:=VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := c.BM) i.1.isLt j.1.isLt hr
   have hz : a.2.2=0 := by have hh:=((mem_programs (grid c) a.1 a.2.1 a.2.2).mp ha).2.2;change a.2.2<1 at hh;omega
   have hz' : b.2.2=0 := by have hh:=((mem_programs (grid c) b.1 b.2.1 b.2.2).mp hb).2.2;change b.2.2<1 at hh;omega
   refine ⟨?_,?_⟩

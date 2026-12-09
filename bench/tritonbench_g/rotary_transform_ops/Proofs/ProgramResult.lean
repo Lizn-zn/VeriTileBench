@@ -1,5 +1,6 @@
 import bench.tritonbench_g.rotary_transform_ops.Proofs.ProgramGeometry
 import bench.tritonbench_g.rotary_transform_ops.Proofs.ProgramScatter
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.RotaryTransformOps.ProgramModel
 open VeriTile.Triton FP.Structural
@@ -60,27 +61,28 @@ theorem result_pair (c : Config) (valid : c.Valid) (p : Ops α) (u : State α)
     (result c.shape p u).mem (KernelAlgebra.regionName c.shape.output)
       (c.cell (work c.shape u lane pair) second)=Cell.mk .real
         (component (pairValues c p (work c.shape u lane pair) (KernelAlgebra.memory u)) second) := by
-  have hp : pair<c.shape.half := live.2
-  cases hi : c.shape.interleaved
-  · let i : TileIndex [c.shape.blockM,c.shape.blockK/2] :=
-      (⟨lane,hl⟩,⟨pair,lt_of_lt_of_le hp (blockK_covers c valid)⟩,PUnit.unit)
-    have read := split_readback c.shape valid.heads valid.rotary p u hi i live second
-    have off : dataOffset c.shape u lane pair+(if second then c.shape.half else 0)=
-        c.cell (work c.shape u lane pair) second := by
-      rw [←offset_dim c u md batch lane pair second]
-      simp [Shape.dim,hi,dataOffset,Nat.add_assoc]
-    simpa only [i,off,split_value c valid p u md batch head hi lane pair live second] using read
-  · have bound : c.shape.dim pair second<c.shape.blockK := by
-      have dim := dim_bound c.shape pair hp second
-      have covers := blockK_covers c valid
-      omega
-    let i : TileIndex [c.shape.blockM,c.shape.blockK] :=
-      (⟨lane,hl⟩,⟨c.shape.dim pair second,bound⟩,PUnit.unit)
-    have activeI : active c.shape u i.1.val i.2.1.val Bool.true :=
-      ⟨live.1,dim_bound _ _ hp second⟩
-    have read := interleaved_readback c.shape valid.heads valid.rotary p u hi i activeI
-    simpa only [i,offset_dim c u md batch,
-      interleaved_value c p u md batch hi lane pair live second] using read
+  inline_lets =>
+    have hp : pair<c.shape.half := live.2
+    cases hi : c.shape.interleaved
+    · let i : TileIndex [c.shape.blockM,c.shape.blockK/2] :=
+        (⟨lane,hl⟩,⟨pair,lt_of_lt_of_le hp (blockK_covers c valid)⟩,PUnit.unit)
+      have read := split_readback c.shape valid.heads valid.rotary p u hi i live second
+      have off : dataOffset c.shape u lane pair+(if second then c.shape.half else 0)=
+          c.cell (work c.shape u lane pair) second := by
+        rw [←offset_dim c u md batch lane pair second]
+        simp [Shape.dim,hi,dataOffset,Nat.add_assoc]
+      simpa only [i,off,split_value c valid p u md batch head hi lane pair live second] using read
+    · have bound : c.shape.dim pair second<c.shape.blockK := by
+        have dim := dim_bound c.shape pair hp second
+        have covers := blockK_covers c valid
+        omega
+      let i : TileIndex [c.shape.blockM,c.shape.blockK] :=
+        (⟨lane,hl⟩,⟨c.shape.dim pair second,bound⟩,PUnit.unit)
+      have activeI : active c.shape u i.1.val i.2.1.val Bool.true :=
+        ⟨live.1,dim_bound _ _ hp second⟩
+      have read := interleaved_readback c.shape valid.heads valid.rotary p u hi i activeI
+      simpa only [i,offset_dim c u md batch,
+        interleaved_value c p u md batch hi lane pair live second] using read
 
 #axiomsClean split_readback
 #axiomsClean interleaved_readback

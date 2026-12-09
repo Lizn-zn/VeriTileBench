@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.ForwardOResult
 import bench.tritonbench_g.chunk_retention.Proofs.Sources.KernelStaging
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetention.Whole001.ScaleFirstSource
 open VeriTile Triton FP.Structural FP.ProfiledRewrite KernelModel ForwardOSource
@@ -67,16 +68,17 @@ theorem source_parts (c : Shape) (scale : ℝ) : (kernel c scale).surfaceBody = 
 theorem source_memory (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ) (s : State α) :
     ∃ t, FP.Structural.exec (engine (withDot M D)) (kernel c scale) s=some t ∧
       t.mem=(written M D c scale s).mem := by
-  let start := entryExecution M D c scale s
-  obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
-    (entryContext M D c scale s).1 (entryContext M D c scale s).2
-  let finish := finishExecution M D c scale s mid hc ha
-  refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
-  have hl : step (engine (withDot M D)) (.forRange "i_k" 0 c.keyBlocks 1 (parts c scale).body) start.val=some mid := by
-    simpa only [step] using hm
-  change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
-  rw [source_parts,List.append_assoc,run_append,before_eq,start.property]
-  simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
+  inline_lets =>
+    let start := entryExecution M D c scale s
+    obtain ⟨mid,hm,hc,ha⟩ := loopExecution M D c scale s start.val
+      (entryContext M D c scale s).1 (entryContext M D c scale s).2
+    let finish := finishExecution M D c scale s mid hc ha
+    refine ⟨finish.val,?_,finishMemory M D c scale s mid hc ha⟩
+    have hl : step (engine (withDot M D)) (.forRange "i_k" 0 c.keyBlocks 1 (parts c scale).body) start.val=some mid := by
+      simpa only [step] using hm
+    change run (engine (withDot M D)) (kernel c scale).surfaceBody s=some finish.val
+    rw [source_parts,List.append_assoc,run_append,before_eq,start.property]
+    simp only [Option.bind_some,List.singleton_append,run,hl,bind,finish.property]
 
 theorem readback (M : Algebra α) (D : DotPrimitive α) (c : Shape) (scale : ℝ) (s : State α) (i : Index c)
     (hi : active c s i)

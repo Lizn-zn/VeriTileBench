@@ -1,6 +1,7 @@
 import bench.tritonbench_g.quantize_copy_kv.Proofs.KernelGridResult
 import bench.tritonbench_g.quantize_copy_kv.Proofs.KernelRealResult
 import bench.tritonbench_g.quantize_copy_kv.Proofs.KernelNativeResult
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.QuantizeCopyKv.RawKernel
 open VeriTile.Triton FP.Structural KernelSource
@@ -50,28 +51,29 @@ theorem whole {α : Type} [Inhabited α] (M : Algebra α) (convert : α → Int)
       KernelGrid.run (KernelExecution.backend M convert equal) p Bool.true
         (List.range count) initial = some final ∧
       Result p count dest codes scales initial final := by
-  let order := List.range count
-  let final := KernelGridResult.finalState M convert equal p hw order initial
-  have run := KernelGridResult.run_finalState M convert equal p hw order initial
-  refine ⟨final, run, (KernelGrid.same_run _ p order initial).symm.trans run, ?_⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro token head column ht hh hc
-    let i : TileIndex [p.height, p.width] :=
-      (⟨head, lt_of_lt_of_le hh covered⟩, ⟨column, hc⟩, PUnit.unit)
-    have result := KernelGridResult.final_code M convert equal p hw initial _ _ metadata unique
-      order (fun _ hp => List.mem_range.mp hp) List.nodup_range token (List.mem_range.mpr ht) i hh
-    rw [code_law token i ht hh] at result
-    exact result
-  · intro token head ht hh
-    let i : TileIndex [p.height, 1] :=
-      (⟨head, lt_of_lt_of_le hh covered⟩, ⟨0, by decide⟩, PUnit.unit)
-    have result := KernelGridResult.final_scale M convert equal p hw initial _ _ metadata unique
-      order (fun _ hp => List.mem_range.mp hp) List.nodup_range token (List.mem_range.mpr ht) i hh
-    rw [scale_law token i.1 ht hh] at result
-    exact result
-  · intro r o codes_miss scales_miss
-    exact KernelGridResult.final_frame M convert equal p hw initial _ _ metadata order
-      (fun _ hp => List.mem_range.mp hp) r o codes_miss scales_miss initial ⟨fun _ => rfl, fun _ => rfl⟩
+  inline_lets =>
+    let order := List.range count
+    let final := KernelGridResult.finalState M convert equal p hw order initial
+    have run := KernelGridResult.run_finalState M convert equal p hw order initial
+    refine ⟨final, run, (KernelGrid.same_run _ p order initial).symm.trans run, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro token head column ht hh hc
+      let i : TileIndex [p.height, p.width] :=
+        (⟨head, lt_of_lt_of_le hh covered⟩, ⟨column, hc⟩, PUnit.unit)
+      have result := KernelGridResult.final_code M convert equal p hw initial _ _ metadata unique
+        order (fun _ hp => List.mem_range.mp hp) List.nodup_range token (List.mem_range.mpr ht) i hh
+      rw [code_law token i ht hh] at result
+      exact result
+    · intro token head ht hh
+      let i : TileIndex [p.height, 1] :=
+        (⟨head, lt_of_lt_of_le hh covered⟩, ⟨0, by decide⟩, PUnit.unit)
+      have result := KernelGridResult.final_scale M convert equal p hw initial _ _ metadata unique
+        order (fun _ hp => List.mem_range.mp hp) List.nodup_range token (List.mem_range.mpr ht) i hh
+      rw [scale_law token i.1 ht hh] at result
+      exact result
+    · intro r o codes_miss scales_miss
+      exact KernelGridResult.final_frame M convert equal p hw initial _ _ metadata order
+        (fun _ hp => List.mem_range.mp hp) r o codes_miss scales_miss initial ⟨fun _ => rfl, fun _ => rfl⟩
 
 def nativeCode (a : KernelNativeProfile.Arithmetic) (p : Parameters)
     (values : Nat → Nat → Nat → Word) (token head column : Nat) : Int :=

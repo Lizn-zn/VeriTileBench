@@ -1,6 +1,7 @@
 import Mathlib
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.Contract
 import bench.tritonbench_g.int8_dequant_matmul.Proofs.Source
+import bench.support.FP.PortTable
 namespace VeriTile.Bench.Repairs.Int8DequantMatmul.Direct
 set_option maxHeartbeats 1500000
 set_option maxRecDepth 10000
@@ -83,7 +84,7 @@ def buffers (a b x w : TensorInfo) (bias : Option TensorInfo) (out : Nat) : Buff
     a.offset,b.offset,x.offset,w.offset,biasOffset bias,0⟩
 
 theorem raw_bounds : ∀ raw∈Source.configurations,
-    16≤raw.BM ∧ raw.BM≤256 ∧ 32≤raw.BN ∧ raw.BN≤256 ∧ raw.BK*raw.S≤2048 ∧ raw.S≤16 := by decide +kernel
+    16≤raw.BM ∧ raw.BM≤256 ∧ 32≤raw.BN ∧ raw.BN≤256 ∧ raw.BK*raw.S≤2048 ∧ raw.S≤16 := by kernel_decide
 
 theorem config_bounds (c : Config) (member : Source.Admitted c) :
     16≤c.BM ∧ c.BM≤256 ∧ 32≤c.BN ∧ c.BN≤256 ∧ c.BK*c.S≤2048 ∧ c.S≤16 := by

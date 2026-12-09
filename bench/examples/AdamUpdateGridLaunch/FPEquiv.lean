@@ -1,45 +1,60 @@
+import bench.bug_detection.RoundedStrictBridge
 import bench.examples.AdamUpdateGridLaunch.IO
-import bench.examples.AdamUpdateGridLaunch.Contract
 import bench.examples.AdamUpdateGridLaunch.Kernels
-import VeriTile.Triton.Float.RewriteTactics
-import VeriTile.Meta.StatementAudit
 
-/-! AdamUpdateGridLaunch: contextual FP equivalence from the shared strict FP32 add_commute.
-Only the final momentum addition is commuted. Its operands are the
-computed diff * beta2 and grad, not merely the original inputs.
-This is a per-program contextual rewrite, retaining both in-place stores.
-The domain is evaluated at the actual rewrite site; experimental dimensions
-are not restrictions on these symbolic kernels. -/
+/-! Public rounded-real FP equivalence.  The earlier specification is preserved
+in Proofs/LegacyFPEquiv.lean; it does not register the current statement. -/
 
-namespace VeriTile.Bench.Examples.AdamUpdateGridLaunchFPEquiv
+set_option linter.unusedVariables false
+
+namespace VeriTile.Bench.Examples.AdamUpdateGridLaunch.RoundedFP
+open VeriTile Triton FP.Structural
 open VeriTile.Bench.Examples.AdamUpdateGridLaunch.Kernels
-open VeriTile Triton FP.Structural FP.GuardedRewrite
 open scoped VeriTile.Spec
+noncomputable section
 
-/-- Finite operands after the original common prefix. -/
-def additionSite (lr wd beta1 beta2 : ℝ) (n B : Nat) : Site where
-  -- The first assignment loads exp_avg; the second updates it.
-  before := Source.prefixBefore (originalKernel lr wd beta1 beta2 n B).surfaceBody "exp_avg" 1
-  shape := [B]
-  left := .mul .real .scalarR (.ref .real [B] "diff") (.const beta2)
-  right := .ref .real [B] "grad"
+namespace IO.FP
+/-- Public typed windows for the single launch at pid=0.  The source's
+precision tags remain intact; fp32/fp64 use the Structural real carrier.
+All active output cells and private scratch windows are declared. -/
+def io (α : Type) (lr wd beta1 beta2 : ℝ) (n B : Nat) : ProgramIO α α where
+  inputs := [⟨.real, [B], "p"⟩, ⟨.real, [B], "grad"⟩, ⟨.real, [B], "exp_avg"⟩]
+  outputs := [⟨.real, [B], "p"⟩, ⟨.real, [B], "exp_avg"⟩]
+  scratch := []
+  buffers := ["p", "grad", "exp_avg"]
+  read := fun _ _ j => TileShape.linearIndex _ j
+  inputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  write := fun _ _ j => TileShape.linearIndex _ j
+  outputMask := fun _ _ j => TileShape.linearIndex _ j < n
+  scratchWrite := fun _ _ j => TileShape.linearIndex _ j
+  scratchMask := fun _ _ j => TileShape.linearIndex _ j < n
+  schedule := fun _ => []
+  encode := id
+  observe := fun _ _ => id
 
-def original (lr wd beta1 beta2 : ℝ) (n B : Nat) : Program where
-  kernel := originalKernel lr wd beta1 beta2 n B
-  domain := [additionSite lr wd beta1 beta2 n B]
+/-- Valid shape/metadata contract, not a numerical rewrite guard.
+The bound on floating inputs is supplied separately by StandardInputs. -/
+def admissible {α : Type} (lr wd beta1 beta2 : ℝ) (n B : Nat) (_vals : (io α lr wd beta1 beta2 n B).Inputs) : Prop :=
+  True
+end IO.FP
 
-def optimized (lr wd beta1 beta2 : ℝ) (n B : Nat) : Program :=
-  { original lr wd beta1 beta2 n B with kernel := optimizedKernel lr wd beta1 beta2 n B }
+section
+variable (lr wd beta1 beta2 : ℝ) (n B : Nat)
 
-/-- Under the finite-operand contract, every successful run is preserved,
-including all registers and memory; failed surrounding executions also agree. -/
-specification adam_update_equiv (lr wd beta1 beta2 : ℝ) (n B : Nat) :
-    original lr wd beta1 beta2 n B ≡[([] : Spec.Assumptions FP.GuardedFragment)] optimized lr wd beta1 beta2 n B := by
-  split_equiv
-  all_goals solve_fp
+def original : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext lr wd beta1 beta2 n B) (IO.FP.admissible lr wd beta1 beta2 n B) where
+  launches := fun _ => [.single (originalKernel lr wd beta1 beta2 n B)]
+  outputPrecision := [.real, .real]
 
-#print_fp_assumptions adam_update_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+def candidate : RoundedKernelPair.Program (IO.FP.io RoundedExt.Ext lr wd beta1 beta2 n B) (IO.FP.admissible lr wd beta1 beta2 n B) where
+  launches := fun _ => [.single (optimizedKernel lr wd beta1 beta2 n B)]
+  outputPrecision := [.real, .real]
 
-end VeriTile.Bench.Examples.AdamUpdateGridLaunchFPEquiv
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop := original lr wd beta1 beta2 n B ≡[R] candidate lr wd beta1 beta2 n B
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem lr wd beta1 beta2 n B R
+end
+
+end
+end VeriTile.Bench.Examples.AdamUpdateGridLaunch.RoundedFP

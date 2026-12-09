@@ -1,33 +1,53 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
 import bench.tritonbench_g.isfinite_kernel.Proofs.EquivIO
-import VeriTile.Meta.StatementAudit
 
-/-! Both actual typed sources have the same observed output cells and exact
-exterior frame. Only natural-number index multiplication is commuted. The
-classifier remains an arbitrary primitive interpretation, including on NaNs;
-there is no numerical rule, finite-only domain or output-injectivity premise.
--/
-namespace VeriTile.Bench.Repairs.IsfiniteKernel.FPEquiv
+/-! Public rounded-real FP equivalence for one program of the isfinite classifier and
+its index-commuted candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.IsfiniteKernel.RoundedFP
 open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-specification isfinite_index_commuted_equiv {A : Type} [Inhabited A]
-    (precision : Precision) (classify : A → Bool) (input output : View) (n B pid : Nat) :
-    originalProgram precision classify input output n B pid ≡[[]]
-      commutedProgram precision classify input output n B pid :=
-  ProgramIO.Implementation.of_equivalent
-    (indexCandidate precision classify input output n B pid)
-    (IOProof.equivalent precision classify input output n B pid)
+/-- A placeholder classifier; only the memory layout and program ids are used. -/
+private def anyClassify : Ext → Bool := fun _ => Bool.false
 
-#stmtSurfaceSubset isfinite_index_commuted_equiv ⊆
-  [Precision, View, originalProgram, commutedProgram, Spec.Equiv,
-   ProgramIO.Implementation, ProgramIO.Implementation.programSyntax,
-   classificationIO, ProgramIO.Inputs, ProgramIO.InputBindingMode.decoded,
-   Spec.RuleEntry, Spec.ProgramSyntax.Statement]
-#print_fp_assumptions isfinite_index_commuted_equiv
--- The shared view retains both complete successful source executions.
-#axiomsClean isfinite_index_commuted_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+namespace IO.FP
+/-- The input tile of program `pid` and its boolean classification tile. -/
+def io (precision : Precision) (input output : View) (n B pid : Nat) : ProgramIO Ext Ext :=
+  windows (classificationIO precision anyClassify input output n B pid)
+
+/-- No condition beyond the call. -/
+def admissible (precision : Precision) (input output : View) (n B pid : Nat) (_xs : (io precision input output n B pid).Inputs) : Prop :=
+  True
+end IO.FP
+
+section
+variable (precision : Precision) (input output : View) (n B pid : Nat)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io precision input output n B pid) (IO.FP.admissible precision input output n B pid) where
+  launches := fun _ => [.at (source precision input output n B) pid]
+  outputPrecision := ((IO.FP.io precision input output n B pid).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer index product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io precision input output n B pid) (IO.FP.admissible precision input output n B pid) where
+  launches := fun _ => [.at (indexCommuted precision input output n B) pid]
+  outputPrecision := ((IO.FP.io precision input output n B pid).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original precision input output n B pid ≡[R] candidate precision input output n B pid
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem precision input output n B pid R
+
 end
-end VeriTile.Bench.Repairs.IsfiniteKernel.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.IsfiniteKernel.RoundedFP

@@ -1,4 +1,5 @@
 import bench.tritonbench_g.matmul_dequantize_int4.Proofs.Mathematical_FPFusedExecution
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.TritonBenchG.MatmulDequantizeInt4.FPFused
 open VeriTile.Triton FP.Structural FPTyped
 open Int4Matmul.FPSoftware (Word)
@@ -23,15 +24,16 @@ theorem loopExecution (M : Algebra Word) (D : DotAcc Word)
     (h : Invariant M D p initial k current) :
     ∃ final, loop M D p k n current=some final ∧
       Invariant M D p initial (k+n) final := by
-  induction n generalizing k current with
-  | zero => exact ⟨current,rfl,by simpa using h⟩
-  | succ n ih =>
-    let next := bodyExecution M D p initial current k h
-    obtain ⟨final,he,hi⟩ := ih next.val (k+1) (bodyInvariant M D p initial current k h)
-    refine ⟨final,?_,?_⟩
-    · simp only [loop,next.property,Option.bind_some]
-      exact he
-    · simpa only [Nat.add_assoc,Nat.add_comm 1 n] using hi
+  inline_lets =>
+    induction n generalizing k current with
+    | zero => exact ⟨current,rfl,by simpa using h⟩
+    | succ n ih =>
+      let next := bodyExecution M D p initial current k h
+      obtain ⟨final,he,hi⟩ := ih next.val (k+1) (bodyInvariant M D p initial current k h)
+      refine ⟨final,?_,?_⟩
+      · simp only [loop,next.property,Option.bind_some]
+        exact he
+      · simpa only [Nat.add_assoc,Nat.add_comm 1 n] using hi
 
 /-- Compiled fused graph: actual shared-DSL prelude and epilogue, with one
 explicit scalar-FMA instruction in every iteration. This is not claimed to be
@@ -76,20 +78,21 @@ theorem correctness_memory (M : Algebra Word) (D : DotAcc Word)
     (p : Parameters) (initial : State Word) :
     ∃ final, exec M D p initial = some final ∧
       final.mem = (written M D p initial).mem := by
-  let start := preludeExecution M D p initial
-  obtain ⟨mid,hm,hi⟩ := loopExecution M D p initial start.val 0 (steps p)
-    (preludeInvariant M D p initial)
-  have hi' : Invariant M D p initial (steps p) mid := by simpa using hi
-  let finish := epilogueExecution M D p initial mid hi'
-  refine ⟨finish.val,?_,epilogueMemory M D p initial mid hi'⟩
-  unfold exec
-  rw [start.property]
-  simp only [bind,Option.bind]
-  rw [(preludeInvariant M D p initial).numk]
-  simp only [bind,Option.bind]
-  rw [hm]
-  simp only [bind,Option.bind]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution M D p initial
+    obtain ⟨mid,hm,hi⟩ := loopExecution M D p initial start.val 0 (steps p)
+      (preludeInvariant M D p initial)
+    have hi' : Invariant M D p initial (steps p) mid := by simpa using hi
+    let finish := epilogueExecution M D p initial mid hi'
+    refine ⟨finish.val,?_,epilogueMemory M D p initial mid hi'⟩
+    unfold exec
+    rw [start.property]
+    simp only [bind,Option.bind]
+    rw [(preludeInvariant M D p initial).numk]
+    simp only [bind,Option.bind]
+    rw [hm]
+    simp only [bind,Option.bind]
+    exact finish.property
 
 theorem correctness (M : Algebra Word) (D : DotAcc Word)
     (p : Parameters) (initial : State Word)

@@ -13,7 +13,7 @@ def backwardScoreResult (P : Primitives α) (p : BackwardParameters) (initial cu
   let t := t.setReg "offs_m_curr" .nat [p.blockM] (fun i => j*p.blockM+i.1.val)
   let t := t.setReg "q" p.dtype.toTileDType [p.blockM,p.head] (backwardRead p initial st.mem p.q j)
   let t := t.setReg "qk" .fp32 [p.blockM,p.blockM] (backwardQK P p initial st.mem key j)
-  let t := t.setReg "qk" .real [p.blockM,p.blockM] (backwardMaskedQK P p initial st.mem key c j)
+  let t := t.setReg "qk" .fp32 [p.blockM,p.blockM] (backwardMaskedQK P p initial st.mem key c j)
   let t := t.setReg "m" .fp32 [p.blockM] (fun i => (st.mem p.maximum (backwardRowOffset p initial j i)).read .fp32)
   t.setReg "p" .real [p.blockM,p.blockM] (backwardWeights P p initial st.mem key c j)
 

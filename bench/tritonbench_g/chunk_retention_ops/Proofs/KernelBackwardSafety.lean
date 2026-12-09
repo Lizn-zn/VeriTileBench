@@ -3,6 +3,7 @@ import bench.tritonbench_g.chunk_retention.Proofs.PureAccessSafety
 import bench.tritonbench_g.chunk_retention.Proofs.AccessSafetyLoops
 import VeriTile.Triton.Float.StructuralSafetyLoops
 import bench.tritonbench_g.chunk_linear_attn.Proofs.SignedRangeSafety
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.ChunkRetentionOps.Whole001.KernelBackward
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
@@ -100,56 +101,57 @@ theorem source_safe (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (hi : initial=Bool.true → ∀ i,hActive p ⟨s.pids 0,s.pids 1,s.pids 2⟩ i →
       fOffset p ⟨s.pids 0,s.pids 1,s.pids 2⟩ i<bounds "initialGradient") :
     TraceSafe (engine (withDot M D)) bounds (kernel p scale terminal initial) s := by
-  let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
-  let start := entry M D p scale terminal initial s
-  have ready := entry_ready M D p scale terminal initial s hBT
-  let I := fun (_ : Nat) (t : State α) => Ready M p pid s.mem t ∧ ∃ v,HasCarry p v t
-  have safeLoop : Safety.stepSafe (engine (withDot M D)) bounds (loopStmt p scale terminal initial) start.val := by
-    have bodySafe : ∀ n, n<p.NT → ∀ t, I n t →
-        Safety.traceSafeList (engine (withDot M D)) bounds (parts p scale terminal initial).body
-          (t.setReg "__rev_i_t" .int [] (fun _ => (1-(p.NT : Int))+(n : Int))) := by
-      intro n hn t inv
-      obtain ⟨v,hv⟩ := inv.2
-      simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using
-        body_safe M D p scale terminal initial pid s.mem t n v inv.1 hv hn bounds hq hg (hh n hn)
-    have preserved : ∀ n, n<p.NT → ∀ t, I n t → ∀ u,
-        run (engine (withDot M D)) (parts p scale terminal initial).body
-          (t.setReg "__rev_i_t" .int [] (fun _ => (1-(p.NT : Int))+(n : Int)))=some u → I (n+1) u := by
-      intro n hn t inv u ran
-      obtain ⟨v,hv⟩ := inv.2
-      obtain ⟨actual,executed,ctx,carry,_⟩ := bodyStep M D p scale terminal initial pid s.mem t n v inv.1 hv hn
-      have oldRun : run (engine (withDot M D)) (parts p scale terminal initial).body
-          (indexState p n t)=some u := by
-        simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using ran
-      have same := Option.some.inj (executed.symm.trans oldRun)
-      subst u
-      exact ⟨ctx,_,carry⟩
-    have safe := VeriTile.Bench.Repairs.ChunkLinearAttn.SignedRange.clock_safe
-      (engine (withDot M D)) bounds "__rev_i_t" (parts p scale terminal initial).body
-      (1-(p.NT : Int)) p.NT I bodySafe preserved 0 (Nat.zero_le _) start.val ⟨ready.1,_,ready.2⟩
-    have first : (intParts p scale terminal initial).start =
-        .sub .int .nil (.constInt 0) (.sub .int .nil (.constInt (Int.ofNat p.NT)) (.constInt 1)) := rfl
-    have last : (intParts p scale terminal initial).stop = .constInt 1 := rfl
-    have stride : (intParts p scale terminal initial).stride = .constNat 1 := rfl
-    simp only [loopStmt,Safety.stepSafe_unfold,first,last,stride,Safety.safeOp_unfold,
-      evalOp_unfold,numeric,bop,Option.bind,Option.bind_some,true_and,and_true]
-    change Safety.rangeIntSafe (engine (withDot M D)) bounds "__rev_i_t"
-      (0-((p.NT : Int)-1)) 1 1 (intParts p scale terminal initial).body start.val
-    have beginEq : (0 : Int)-((p.NT : Int)-1)=(1-(p.NT : Int))+(0 : Nat) := by omega
-    have endEq : (1-(p.NT : Int))+(p.NT : Int)=1 := by omega
-    rw [beginEq]
-    simpa only [endEq] using safe
-  obtain ⟨mid,hm,ctx,carry,_⟩ := loop M D p scale terminal initial pid s.mem start.val ready.1 ready.2
-  have loopRun := hm
-  unfold TraceSafe
-  rw [source_parts,List.append_assoc,Safety.traceSafeList_append]
-  refine ⟨entry_safe M D p scale terminal initial s bounds ht,?_⟩
-  intro t ran
-  rw [start.property] at ran
-  cases ran
-  apply Safety.traceSafeList_cons_of_step
-    safeLoop loopRun
-  exact finish_safe M D p scale terminal initial pid s.mem mid _ ctx carry bounds hi
+  inline_lets =>
+    let pid : PID := ⟨s.pids 0,s.pids 1,s.pids 2⟩
+    let start := entry M D p scale terminal initial s
+    have ready := entry_ready M D p scale terminal initial s hBT
+    let I := fun (_ : Nat) (t : State α) => Ready M p pid s.mem t ∧ ∃ v,HasCarry p v t
+    have safeLoop : Safety.stepSafe (engine (withDot M D)) bounds (loopStmt p scale terminal initial) start.val := by
+      have bodySafe : ∀ n, n<p.NT → ∀ t, I n t →
+          Safety.traceSafeList (engine (withDot M D)) bounds (parts p scale terminal initial).body
+            (t.setReg "__rev_i_t" .int [] (fun _ => (1-(p.NT : Int))+(n : Int))) := by
+        intro n hn t inv
+        obtain ⟨v,hv⟩ := inv.2
+        simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using
+          body_safe M D p scale terminal initial pid s.mem t n v inv.1 hv hn bounds hq hg (hh n hn)
+      have preserved : ∀ n, n<p.NT → ∀ t, I n t → ∀ u,
+          run (engine (withDot M D)) (parts p scale terminal initial).body
+            (t.setReg "__rev_i_t" .int [] (fun _ => (1-(p.NT : Int))+(n : Int)))=some u → I (n+1) u := by
+        intro n hn t inv u ran
+        obtain ⟨v,hv⟩ := inv.2
+        obtain ⟨actual,executed,ctx,carry,_⟩ := bodyStep M D p scale terminal initial pid s.mem t n v inv.1 hv hn
+        have oldRun : run (engine (withDot M D)) (parts p scale terminal initial).body
+            (indexState p n t)=some u := by
+          simpa [indexState,add_comm,add_left_comm,add_assoc,sub_eq_add_neg] using ran
+        have same := Option.some.inj (executed.symm.trans oldRun)
+        subst u
+        exact ⟨ctx,_,carry⟩
+      have safe := VeriTile.Bench.Repairs.ChunkLinearAttn.SignedRange.clock_safe
+        (engine (withDot M D)) bounds "__rev_i_t" (parts p scale terminal initial).body
+        (1-(p.NT : Int)) p.NT I bodySafe preserved 0 (Nat.zero_le _) start.val ⟨ready.1,_,ready.2⟩
+      have first : (intParts p scale terminal initial).start =
+          .sub .int .nil (.constInt 0) (.sub .int .nil (.constInt (Int.ofNat p.NT)) (.constInt 1)) := rfl
+      have last : (intParts p scale terminal initial).stop = .constInt 1 := rfl
+      have stride : (intParts p scale terminal initial).stride = .constNat 1 := rfl
+      simp only [loopStmt,Safety.stepSafe_unfold,first,last,stride,Safety.safeOp_unfold,
+        evalOp_unfold,numeric,bop,Option.bind,Option.bind_some,true_and,and_true]
+      change Safety.rangeIntSafe (engine (withDot M D)) bounds "__rev_i_t"
+        (0-((p.NT : Int)-1)) 1 1 (intParts p scale terminal initial).body start.val
+      have beginEq : (0 : Int)-((p.NT : Int)-1)=(1-(p.NT : Int))+(0 : Nat) := by omega
+      have endEq : (1-(p.NT : Int))+(p.NT : Int)=1 := by omega
+      rw [beginEq]
+      simpa only [endEq] using safe
+    obtain ⟨mid,hm,ctx,carry,_⟩ := loop M D p scale terminal initial pid s.mem start.val ready.1 ready.2
+    have loopRun := hm
+    unfold TraceSafe
+    rw [source_parts,List.append_assoc,Safety.traceSafeList_append]
+    refine ⟨entry_safe M D p scale terminal initial s bounds ht,?_⟩
+    intro t ran
+    rw [start.property] at ran
+    cases ran
+    apply Safety.traceSafeList_cons_of_step
+      safeLoop loopRun
+    exact finish_safe M D p scale terminal initial pid s.mem mid _ ctx carry bounds hi
 
 #axiomsClean source_safe
 end

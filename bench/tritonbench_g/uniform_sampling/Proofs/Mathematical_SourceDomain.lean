@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 import Mathlib.Algebra.Order.Floor.Div
 import VeriTile.Meta.StatementAudit
+import bench.support.FP.KernelReplay
 
 /-! Source launch/index arithmetic, independent of the frontend and AST.
 All four output tiles, including their masked-off lanes, must have faithful
@@ -108,20 +109,21 @@ theorem quotient_lt_grid {N B k : Nat} (hB : 0 < B) (hk : k < N) :
 theorem active_coverage_unique {N B k : Nat} (hB : 0 < B) (hk : k < N) :
     ∃! pfl : Fin (grid N B) × Fin 4 × Fin B,
       outputIndex pfl.1.val B pfl.2.1 pfl.2.2 = k := by
-  let p : Fin (grid N B) := ⟨k/(4*B), quotient_lt_grid hB hk⟩
-  let f : Fin 4 := ⟨(k/B)%4, Nat.mod_lt _ (by decide)⟩
-  let i : Fin B := ⟨k%B, Nat.mod_lt _ hB⟩
-  have hpid : k/(4*B) = k/B/4 := by rw [Nat.div_div_eq_div_mul, Nat.mul_comm]
-  have hsplit := Nat.div_add_mod (k/B) 4
-  have hlane := Nat.div_add_mod k B
-  have heq : outputIndex p.val B f i = k := by
-    dsimp only [outputIndex, p, f, i]
-    rw [hpid]
-    nlinarith
-  refine ⟨(p, f, i), heq, ?_⟩
-  intro other ho
-  have hu := output_unique hB other.2.1 f other.2.2 i (ho.trans heq.symm)
-  exact Prod.ext (Fin.ext hu.1) (Prod.ext hu.2.1 hu.2.2)
+  inline_lets =>
+    let p : Fin (grid N B) := ⟨k/(4*B), quotient_lt_grid hB hk⟩
+    let f : Fin 4 := ⟨(k/B)%4, Nat.mod_lt _ (by decide)⟩
+    let i : Fin B := ⟨k%B, Nat.mod_lt _ hB⟩
+    have hpid : k/(4*B) = k/B/4 := by rw [Nat.div_div_eq_div_mul, Nat.mul_comm]
+    have hsplit := Nat.div_add_mod (k/B) 4
+    have hlane := Nat.div_add_mod k B
+    have heq : outputIndex p.val B f i = k := by
+      dsimp only [outputIndex, p, f, i]
+      rw [hpid]
+      nlinarith
+    refine ⟨(p, f, i), heq, ?_⟩
+    intro other ho
+    have hu := output_unique hB other.2.1 f other.2.2 i (ho.trans heq.symm)
+    exact Prod.ext (Fin.ext hu.1) (Prod.ext hu.2.1 hu.2.2)
 
 #axiomsClean wrapper_block_legal
 #axiomsClean legalBlock_fields

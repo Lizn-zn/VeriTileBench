@@ -1,5 +1,6 @@
 import bench.tritonbench_g.softmax_flaggems.Proofs.FPTraceCoverage
 import bench.tritonbench_g.softmax_flaggems.Proofs.Mathematical_HostGridDispatch
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.SoftmaxFlaggemsFiniteSeed.FPTrace
 open VeriTile Triton FP.Structural FPReference
@@ -68,46 +69,48 @@ theorem forward_events_exact (A : Algebra α) (X Y : RegionName) (d : Dimensions
     (hN : 0<d.N) (hK : 0<d.K) (hB : 0<c.B) (hC : 0<c.C) (hone : c.one=oneTile d.N c.B)
     (s : State α) (a : RegionName × Nat) :
     a∈events (forwardTrace A X Y d c s) ↔ a.1=Y ∧ a.2<d.M*d.N*d.K := by
-  constructor
-  · apply grid_mem_bounds
-    intro p hp base a ha
-    have hr : p.1<d.M := by
-      unfold FPGrid.forwardGrid at hp
-      split at hp <;> exact (mem_grid.mp hp).1
-    exact forward_bounds A X Y d c hN hK hB hone p.1 p.2 hr base a ha
-  · rintro ⟨hr,ho⟩
-    obtain ⟨hm,hn,hk,he⟩ := coordinate_noninner hN hK ho
-    let p := forwardOwner d c (a.2/d.K/d.N) (a.2%d.K)
-    have hp := forward_owner_mem d c hC (a.2/d.K/d.N) (a.2%d.K) hm hk
-    apply grid_mem_contains _ _ p hp a
-    intro base
-    have hc := forward_contains A X Y d c hB hC hone (a.2/d.K/d.N) (a.2/d.K%d.N)
-      (a.2%d.K) hn hk base
-    simpa only [he,←hr,Prod.mk.eta] using hc
+  inline_lets =>
+    constructor
+    · apply grid_mem_bounds
+      intro p hp base a ha
+      have hr : p.1<d.M := by
+        unfold FPGrid.forwardGrid at hp
+        split at hp <;> exact (mem_grid.mp hp).1
+      exact forward_bounds A X Y d c hN hK hB hone p.1 p.2 hr base a ha
+    · rintro ⟨hr,ho⟩
+      obtain ⟨hm,hn,hk,he⟩ := coordinate_noninner hN hK ho
+      let p := forwardOwner d c (a.2/d.K/d.N) (a.2%d.K)
+      have hp := forward_owner_mem d c hC (a.2/d.K/d.N) (a.2%d.K) hm hk
+      apply grid_mem_contains _ _ p hp a
+      intro base
+      have hc := forward_contains A X Y d c hB hC hone (a.2/d.K/d.N) (a.2/d.K%d.N)
+        (a.2%d.K) hn hk base
+      simpa only [he,←hr,Prod.mk.eta] using hc
 
 theorem backward_events_exact (A : Algebra α) (P G Y : RegionName) (d : Dimensions) (c : LaunchConfig)
     (hN : 0<d.N) (hK : 0<d.K) (hB : 0<c.B) (hC : 0<c.C) (hone : c.one=oneTile d.N c.B)
     (s : State α) (a : RegionName × Nat) :
     a∈events (backwardTrace A P G Y d c s) ↔ a.1=Y ∧ a.2<d.M*d.N*d.K := by
-  constructor
-  · apply grid_mem_bounds
-    intro p hp base a ha
-    have hr : 1<d.K → p.1<d.M := by
-      intro h
-      have hh : p.1<d.M ∧ p.2<RealAddress.rounds d.K c.C := by
-        apply mem_grid.mp
-        simpa [FPGrid.backwardGrid,h] using hp
-      exact hh.1
-    exact backward_bounds A P G Y d c hK p.1 p.2 hr base a ha
-  · rintro ⟨hr,ho⟩
-    obtain ⟨hm,hn,hk,he⟩ := coordinate_noninner hN hK ho
-    let p := backwardOwner d c (a.2/d.K/d.N) (a.2%d.K)
-    have hp := backward_owner_mem d c hC (a.2/d.K/d.N) (a.2%d.K) hm hk
-    apply grid_mem_contains _ _ p hp a
-    intro base
-    have hc := backward_contains A P G Y d c hB hC hone (a.2/d.K/d.N) (a.2/d.K%d.N)
-      (a.2%d.K) hm hn hk base
-    simpa only [he,←hr,Prod.mk.eta] using hc
+  inline_lets =>
+    constructor
+    · apply grid_mem_bounds
+      intro p hp base a ha
+      have hr : 1<d.K → p.1<d.M := by
+        intro h
+        have hh : p.1<d.M ∧ p.2<RealAddress.rounds d.K c.C := by
+          apply mem_grid.mp
+          simpa [FPGrid.backwardGrid,h] using hp
+        exact hh.1
+      exact backward_bounds A P G Y d c hK p.1 p.2 hr base a ha
+    · rintro ⟨hr,ho⟩
+      obtain ⟨hm,hn,hk,he⟩ := coordinate_noninner hN hK ho
+      let p := backwardOwner d c (a.2/d.K/d.N) (a.2%d.K)
+      have hp := backward_owner_mem d c hC (a.2/d.K/d.N) (a.2%d.K) hm hk
+      apply grid_mem_contains _ _ p hp a
+      intro base
+      have hc := backward_contains A P G Y d c hB hC hone (a.2/d.K/d.N) (a.2/d.K%d.N)
+        (a.2%d.K) hm hn hk base
+      simpa only [he,←hr,Prod.mk.eta] using hc
 
 def Frame (Y : RegionName) (count : Nat) (s t : State α) : Prop :=
   ∀ r o, ¬(r=Y ∧ o<count) → t.mem r o=s.mem r o

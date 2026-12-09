@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fp4_to_bf16.Proofs.Mathematical_HostCorrect
+import bench.support.FP.KernelReplay
 
 /-! Order independence for the complete original logical FP4 grid. Every
 scheduled program executes the existing source with fresh registers and the
@@ -30,49 +31,50 @@ theorem program_memory (rest : Algebra Word) (h : Input) (initial : State Word)
     (typed : PackedInput h initial) (pid : Nat) (r : RegionName) (o : Nat) :
     (execution rest (parameters h) (programState h pid initial)).val.mem r o =
       if Writes h pid r o then cell h initial o else initial.mem r o := by
-  let start := programState h pid initial
-  have ht : ActiveBytes (parameters h) start := by
-    intro i hi
-    have hi' : pid * 512 + i.val < h.shape.count := by
-      simpa only [inputOffset, parameters, start, programState, ↓reduceIte] using hi
-    obtain ⟨b, hb⟩ := typed (pid * 512 + i.val) hi'
-    exact ⟨b, hb⟩
-  rw [execution_memory rest (parameters h) start ht]
-  by_cases here : Writes h pid r o
-  · obtain ⟨hr, hn, hp⟩ := here
-    subst r
-    let j : TileIndex [(parameters h).block * 2] :=
-      (⟨o % 1024, by dsimp [parameters]; omega⟩, PUnit.unit)
-    have hoff : outputOffset (parameters h) start j = o := by
-      dsimp [outputOffset, parameters, start, programState, j]
-      omega
-    have ha : active (parameters h) start j := by
-      change outputOffset (parameters h) start j < h.shape.count * 2
-      rw [hoff]
-      exact hn
-    have hv := readback (parameters h) start j ha
-    rw [hoff] at hv
-    change (written (parameters h) start).mem h.output o = _ at hv
-    rw [hv]
-    have he := program_value h initial pid j
-    have hj : pid * 1024 + j.1.val = o := by dsimp [j]; omega
-    rw [hj] at he
-    change Cell.mk .bf16 (expectedValue (parameters h) start j) = _
-    rw [he]
-    simp only [Writes, hn, hp, and_self, ↓reduceIte, cell]
-  · have untouched : r ≠ (parameters h).output ∨
-        ∀ j : TileIndex [(parameters h).block * 2], active (parameters h) start j →
-          o ≠ outputOffset (parameters h) start j := by
-      by_cases hr : r = h.output
-      · right
-        intro j ha he
-        have hj := j.1.isLt
-        dsimp [active, outputOffset, parameters, start, programState] at ha he hj
-        apply here
-        refine ⟨hr, ?_, ?_⟩ <;> omega
-      · exact Or.inl hr
-    rw [frame (parameters h) start r o untouched]
-    simp only [here, ↓reduceIte, start, programState]
+  inline_lets =>
+    let start := programState h pid initial
+    have ht : ActiveBytes (parameters h) start := by
+      intro i hi
+      have hi' : pid * 512 + i.val < h.shape.count := by
+        simpa only [inputOffset, parameters, start, programState, ↓reduceIte] using hi
+      obtain ⟨b, hb⟩ := typed (pid * 512 + i.val) hi'
+      exact ⟨b, hb⟩
+    rw [execution_memory rest (parameters h) start ht]
+    by_cases here : Writes h pid r o
+    · obtain ⟨hr, hn, hp⟩ := here
+      subst r
+      let j : TileIndex [(parameters h).block * 2] :=
+        (⟨o % 1024, by dsimp [parameters]; omega⟩, PUnit.unit)
+      have hoff : outputOffset (parameters h) start j = o := by
+        dsimp [outputOffset, parameters, start, programState, j]
+        omega
+      have ha : active (parameters h) start j := by
+        change outputOffset (parameters h) start j < h.shape.count * 2
+        rw [hoff]
+        exact hn
+      have hv := readback (parameters h) start j ha
+      rw [hoff] at hv
+      change (written (parameters h) start).mem h.output o = _ at hv
+      rw [hv]
+      have he := program_value h initial pid j
+      have hj : pid * 1024 + j.1.val = o := by dsimp [j]; omega
+      rw [hj] at he
+      change Cell.mk .bf16 (expectedValue (parameters h) start j) = _
+      rw [he]
+      simp only [Writes, hn, hp, and_self, ↓reduceIte, cell]
+    · have untouched : r ≠ (parameters h).output ∨
+          ∀ j : TileIndex [(parameters h).block * 2], active (parameters h) start j →
+            o ≠ outputOffset (parameters h) start j := by
+        by_cases hr : r = h.output
+        · right
+          intro j ha he
+          have hj := j.1.isLt
+          dsimp [active, outputOffset, parameters, start, programState] at ha he hj
+          apply here
+          refine ⟨hr, ?_, ?_⟩ <;> omega
+        · exact Or.inl hr
+      rw [frame (parameters h) start r o untouched]
+      simp only [here, ↓reduceIte, start, programState]
 
 def runSchedule (rest : Algebra Word) (h : Input) :
     List Nat → State Word → Option (State Word)

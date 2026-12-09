@@ -1,5 +1,6 @@
 import bench.tritonbench_g.fused_rotary_embedding.Proofs.PublicIO
 import bench.tritonbench_g.fused_rotary_embedding.IO
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FusedRotaryEmbeddingTileChecked.PublicIO
 open VeriTile.Triton FP.Structural FusedRotaryEmbedding
@@ -26,18 +27,19 @@ extension cannot affect valid split-half formulas. -/
 theorem flat_tensor_read (l m n : Nat) (xs : Fin l → Fin m → Fin n → ℝ)
     (t : Fin l) (h : Fin m) (d : Fin n) :
     vectorAt ((flatTensor ℝ .real l m n).symm xs) ((t.val*m+h.val)*n+d.val) = xs t h d := by
-  let index : Fin (l*m*n) := finProdFinEquiv (finProdFinEquiv (t,h),d)
-  have value : index.val = (t.val*m+h.val)*n+d.val := by
-    dsimp [index]
-    ring
-  have bound : (t.val*m+h.val)*n+d.val<l*m*n := value ▸ index.isLt
-  unfold vectorAt
-  rw [dif_pos bound]
-  have he : (⟨(t.val*m+h.val)*n+d.val,bound⟩ : Fin (l*m*n)) = index := Fin.ext value.symm
-  rw [he]
-  change (let p := finProdFinEquiv.symm (finProdFinEquiv (finProdFinEquiv (t,h),d));
-    let q := finProdFinEquiv.symm p.1; xs q.1 q.2 p.2) = xs t h d
-  simp only [Equiv.symm_apply_apply]
+  inline_lets =>
+    let index : Fin (l*m*n) := finProdFinEquiv (finProdFinEquiv (t,h),d)
+    have value : index.val = (t.val*m+h.val)*n+d.val := by
+      dsimp [index]
+      ring
+    have bound : (t.val*m+h.val)*n+d.val<l*m*n := value ▸ index.isLt
+    unfold vectorAt
+    rw [dif_pos bound]
+    have he : (⟨(t.val*m+h.val)*n+d.val,bound⟩ : Fin (l*m*n)) = index := Fin.ext value.symm
+    rw [he]
+    change (let p := finProdFinEquiv.symm (finProdFinEquiv (finProdFinEquiv (t,h),d));
+      let q := finProdFinEquiv.symm p.1; xs q.1 q.2 p.2) = xs t h d
+    simp only [Equiv.symm_apply_apply]
 
 theorem tensorInput_q (s : Shape) (xs : RotaryInputs ℝ s)
     (t : Fin s.tokens) (h : Fin s.headsQ) (d : Fin s.width) :
@@ -56,21 +58,22 @@ theorem tensorInput_k (s : Shape) (xs : RotaryInputs ℝ s)
 theorem tensorInput_v (s : Shape) (xs : RotaryInputs ℝ s)
     (t : Fin s.tokens) (h : Fin s.headsK) (d : Fin s.width) :
     tensorInput s xs .v t.val h.val d.val = xs.v t h d := by
-  change vectorAt ((flatTensor ℝ .real s.tokens s.headsK s.width).symm xs.v)
-    ((t.val*s.headsK+h.val)*s.width+d.val) = _
-  exact flat_tensor_read _ _ _ _ t h d
+  inline_lets =>
+    change vectorAt ((flatTensor ℝ .real s.tokens s.headsK s.width).symm xs.v)
+      ((t.val*s.headsK+h.val)*s.width+d.val) = _
+    exact flat_tensor_read _ _ _ _ t h d
 
- theorem flat_matrix_read (m n : Nat) (xs : Fin m → Fin n → ℝ) (t : Fin m) (d : Fin n) :
-    vectorAt ((flatMatrix ℝ .real m n).symm xs) (t.val*n+d.val) = xs t d := by
-  let index : Fin (m*n) := finProdFinEquiv (t,d)
-  have value : index.val = t.val*n+d.val := by dsimp [index]; ring
-  have bound : t.val*n+d.val<m*n := value ▸ index.isLt
-  unfold vectorAt
-  rw [dif_pos bound]
-  have he : (⟨t.val*n+d.val,bound⟩ : Fin (m*n)) = index := Fin.ext value.symm
-  rw [he]
-  change (let i := finProdFinEquiv.symm (finProdFinEquiv (t,d)); xs i.1 i.2) = xs t d
-  rw [Equiv.symm_apply_apply]
+   theorem flat_matrix_read (m n : Nat) (xs : Fin m → Fin n → ℝ) (t : Fin m) (d : Fin n) :
+      vectorAt ((flatMatrix ℝ .real m n).symm xs) (t.val*n+d.val) = xs t d := by
+    let index : Fin (m*n) := finProdFinEquiv (t,d)
+    have value : index.val = t.val*n+d.val := by dsimp [index]; ring
+    have bound : t.val*n+d.val<m*n := value ▸ index.isLt
+    unfold vectorAt
+    rw [dif_pos bound]
+    have he : (⟨t.val*n+d.val,bound⟩ : Fin (m*n)) = index := Fin.ext value.symm
+    rw [he]
+    change (let i := finProdFinEquiv.symm (finProdFinEquiv (t,d)); xs i.1 i.2) = xs t d
+    rw [Equiv.symm_apply_apply]
 
 theorem tensorCos_at (s : Shape) (xs : RotaryInputs ℝ s)
     (t : Fin s.tokens) (d : Fin s.cosWidth) : tensorCos s xs t.val d.val = xs.cos t d := by

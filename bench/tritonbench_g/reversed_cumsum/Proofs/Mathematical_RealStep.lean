@@ -1,5 +1,9 @@
 import bench.tritonbench_g.reversed_cumsum.Proofs.Mathematical_RealProgram
 import VeriTile.Triton.Semantics.BlockPadding
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
+import bench.support.FP.Lemmas.Numerics.Sums
 
 /-! Exact evaluation of one complete time chunk with arbitrary incoming carry.
 Loads, triangular dot, masked store and the post-store carry update all occur
@@ -146,11 +150,7 @@ theorem add_dot_eval (p : Layout) (l : Launch) (a padding : Nat → ℝ) (c : Na
   erw [dot_value]
   rfl
 
-theorem coe_sum {n : Nat} (f : Fin n → ℝ) :
-    (@Finset.sum (Fin n) (WithBot ℝ) _ Finset.univ fun e => (some (f e) : WithBot ℝ)) = some (∑ e : Fin n, f e) := by
-  show (Finset.univ.sum fun e => ((f e : ℝ) : WithBot ℝ)) = _
-  rw [← WithBot.coe_sum]
-  rfl
+alias coe_sum := VeriTile.Bench.Lemmas.Numerics.withBot_sum_some_apply
 
 theorem carry_eval (p : Layout) (l : Launch) (a padding : Nat → ℝ) (c : Nat)
     (acc : Fin p.BS → ℝ) (u : BlockState)

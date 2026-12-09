@@ -1,4 +1,8 @@
 import bench.tritonbench_g.rotary_transform.Proofs.Physical
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.RotaryTransform.Physical
 open Native
 /-- CU may have positive element stride; offsets are contiguous. Int64 is
@@ -110,10 +114,8 @@ theorem dynamic_eq (s : Shape) (a : MetadataABI) (p : Instructions) (m : Bytes) 
     dynamic s a p m=native (configuration s a m) p m :=
   dynamicExecute_eq (configuration s a m) a p _ m rfl
 
-theorem signed32 (w : BitVec 32) (h : w.toNat<2^31) : w.toInt=(w.toNat : Int) :=
-  BitVec.toInt_eq_toNat_of_lt (by omega)
-theorem signed64 (w : BitVec 64) (h : w.toNat<2^31) : w.toInt=(w.toNat : Int) :=
-  BitVec.toInt_eq_toNat_of_lt (by omega)
+alias signed32 := VeriTile.Bench.Lemmas.IntCast.toInt32_eq_toNat_of_lt_pow31
+alias signed64 := VeriTile.Bench.Lemmas.IntCast.toInt64_eq_toNat_of_lt_pow31
 #specNonCircular metadata avoiding [source,pairValues,dynamic,native]
 #axiomsClean normalize_metadata
 #axiomsClean dynamic_eq

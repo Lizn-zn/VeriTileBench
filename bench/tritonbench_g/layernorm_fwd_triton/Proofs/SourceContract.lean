@@ -1,4 +1,5 @@
 import bench.tritonbench_g.layernorm_fwd_triton.Proofs.SourceComplete
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.LayernormFwdTriton.Source
 open VeriTile.Triton FP.Structural
 open VeriTile.Bench.TritonBenchG.ParallelAttention.FPStages (foldRange)
@@ -52,19 +53,20 @@ theorem outputStep_readback {α : Type} [Inhabited α] (M : Algebra α) (p : Par
     (hs : start ≤ n) (hb : n < start+p.block) (hn : n<p.columns)
     (hinj : ∀ a b, a<p.columns → b<p.columns → a*p.yDimStride=b*p.yDimStride → a=b) :
     outputStep M p s start mem p.y (yBase p s+n*p.yDimStride) = .mk .fp32 (yValue M p s n) := by
-  rw [← scatter_memory M p s {s with mem:=mem} start]
-  let i : TileIndex [p.block] := (⟨n-start,by omega⟩,PUnit.unit)
-  have hi : start+i.1.val=n := by dsimp [i]; omega
-  have h := masked_readback p.y
-    (fun j : TileIndex [p.block] => yBase p s+(start+j.1.val)*p.yDimStride)
-    (fun j => Cell.mk .fp32 (yValue M p s (start+j.1.val)))
-    (fun j => start+j.1.val<p.columns) {s with mem:=mem} i (by simpa [hi] using hn) ?_
-  · simpa only [scatter,hi] using h
-  · intro a b ha hb hab
-    have hval : a.1.val=b.1.val := Nat.add_left_cancel (hinj _ _ ha hb (Nat.add_left_cancel hab))
-    rcases a with ⟨a,⟨⟩⟩
-    rcases b with ⟨b,⟨⟩⟩
-    simpa [Fin.ext_iff] using hval
+  inline_lets =>
+    rw [← scatter_memory M p s {s with mem:=mem} start]
+    let i : TileIndex [p.block] := (⟨n-start,by omega⟩,PUnit.unit)
+    have hi : start+i.1.val=n := by dsimp [i]; omega
+    have h := masked_readback p.y
+      (fun j : TileIndex [p.block] => yBase p s+(start+j.1.val)*p.yDimStride)
+      (fun j => Cell.mk .fp32 (yValue M p s (start+j.1.val)))
+      (fun j => start+j.1.val<p.columns) {s with mem:=mem} i (by simpa [hi] using hn) ?_
+    · simpa only [scatter,hi] using h
+    · intro a b ha hb hab
+      have hval : a.1.val=b.1.val := Nat.add_left_cancel (hinj _ _ ha hb (Nat.add_left_cancel hab))
+      rcases a with ⟨a,⟨⟩⟩
+      rcases b with ⟨b,⟨⟩⟩
+      simpa [Fin.ext_iff] using hval
 
 theorem outputStep_before {α : Type} [Inhabited α] (M : Algebra α) (p : Parameters)
     (s : State α) (mem : RegionName → Nat → Cell α) (start n : Nat) (h : n<start) (hn : n<p.columns)

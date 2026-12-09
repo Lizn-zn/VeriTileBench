@@ -1,25 +1,56 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.dequantize_matmul.Proofs.Support.PairIO
-import bench.tritonbench_g.dequantize_matmul.Proofs.PairEquivalence
 
-namespace VeriTile.Bench.Repairs.DequantizeMatmul.FPEquiv
-open VeriTile Triton FP.Structural KernelSource KernelModels
+/-! Public rounded-real FP equivalence for the int8 weight dequantization kernel and
+its index-commuted candidate over the complete grid.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.DequantizeMatmul.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelSource
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-abbrev original := PairIO.original
-abbrev indexCommuted := PairIO.indexCommuted
+/-- Every program of the complete grid. -/
+def jobs (p : Parameters) : List (Invocation Ext) :=
+  (KernelGrid.order p).map (PublicIO.invocation Exact.back p Bool.false)
 
-/-- Both complete INT8/FP32 source grids differ only by commuting the exact
-integer N-mask product. The signed-byte domain, source precision, multiplication
-order, all output cells, safe executions and complete exterior frames remain. -/
-specification kernel_equiv (multiply : Word → Word → Word) (rest : Algebra Word) (p : Parameters)
-    (hK : 0 < p.BK) (hN : 0 < p.BN) (sep : KernelGrid.Separate p) :
-    original multiply rest p ≡[[]] indexCommuted multiply rest p :=
-  PairEquivalence.equivalent multiply rest p hK hN sep
+namespace IO.FP
+/-- The signed int8 weights and FP32 scales, and the dequantized weight matrix. -/
+def io (p : Parameters) : ProgramIO Ext Ext :=
+  windows (PublicIO.sourceIO Exact.back p Bool.false)
 
-#print_fp_assumptions kernel_equiv
-#axiomsClean kernel_equiv
-#guard_msgs (drop info) in
-#auditModuleAxioms
+/-- The existing block, separation and signed-byte input conditions. -/
+def admissible (p : Parameters) (xs : (io p).Inputs) : Prop :=
+  0 < p.BK ∧ 0 < p.BN ∧ KernelGrid.Separate p ∧ PublicIO.SignedBytes xs
+end IO.FP
+
+section
+variable (p : Parameters)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.ofJobs (kernel Bool.false p) (jobs p)]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+/-- The candidate commutes the integer N-mask product. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io p) (IO.FP.admissible p) where
+  launches := fun _ => [.ofJobs (kernel Bool.true p) (jobs p)]
+  outputPrecision := ((IO.FP.io p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original p ≡[R] candidate p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem p R
+
 end
-end VeriTile.Bench.Repairs.DequantizeMatmul.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.DequantizeMatmul.RoundedFP

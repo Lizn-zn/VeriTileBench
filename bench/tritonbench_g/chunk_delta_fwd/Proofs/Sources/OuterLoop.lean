@@ -1,5 +1,6 @@
 import bench.tritonbench_g.chunk_delta_fwd.Proofs.Sources.OuterEdges
 import bench.tritonbench_g.chunk_delta_fwd.Proofs.Sources.InnerLoop
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkDeltaFwd
 open VeriTile Triton FP.Structural FP.ProfiledRewrite
 open VeriTile.Bench.Repairs.ChunkGlaFwd.FPOutput (DotPrimitive withDot)
@@ -15,25 +16,26 @@ theorem outerStep (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
       (current.setReg "i_t" .nat [] (fun _ => c))=some t ∧
       Ready pid input t ∧ HasH p (next M D p pid input c frozen) t ∧
       t.mem=writeInner M D p pid input c frozen (writeHistory M p pid c frozen current.mem) := by
-  let start := historyExecution M D p pid input current c frozen ctx hh
-  have hv := history_values M D p pid input current c frozen ctx hh
-  obtain ⟨mid,hm,hctx,hhmid,hamid,hmem,_⟩ := innerLoop M D p pid input start.val c frozen
-    hv.1 hv.2.1 hv.2.2.1 hv.2.2.2
-  let finish := updateState M p mid frozen (accumulated M D p pid input c frozen)
-  have hf := update_run M D p mid frozen (accumulated M D p pid input c frozen) hhmid hamid
-  refine ⟨finish,?_,update_ready M p pid input mid _ _ hctx,?_,?_⟩
-  · have hl : step (engine (withDot M D))
-        (.forLoop "i_c" ((p.BT+p.BC-1)/p.BC) (inner p).body) start.val=some mid := by
-      simpa only [step, loop_eq_range_one] using hm
-    rw [inner_parts,List.append_assoc,run_append,start.property]
-    simp only [Option.bind_some,List.singleton_append,run,hl,bind,hf]
-    rfl
-  · simp [HasH,finish,updateState]
-    rfl
-  · change mid.mem=_
-    rw [hmem]
-    dsimp only [start]
-    rw [history_memory]
+  inline_lets =>
+    let start := historyExecution M D p pid input current c frozen ctx hh
+    have hv := history_values M D p pid input current c frozen ctx hh
+    obtain ⟨mid,hm,hctx,hhmid,hamid,hmem,_⟩ := innerLoop M D p pid input start.val c frozen
+      hv.1 hv.2.1 hv.2.2.1 hv.2.2.2
+    let finish := updateState M p mid frozen (accumulated M D p pid input c frozen)
+    have hf := update_run M D p mid frozen (accumulated M D p pid input c frozen) hhmid hamid
+    refine ⟨finish,?_,update_ready M p pid input mid _ _ hctx,?_,?_⟩
+    · have hl : step (engine (withDot M D))
+          (.forLoop "i_c" ((p.BT+p.BC-1)/p.BC) (inner p).body) start.val=some mid := by
+        simpa only [step, loop_eq_range_one] using hm
+      rw [inner_parts,List.append_assoc,run_append,start.property]
+      simp only [Option.bind_some,List.singleton_append,run,hl,bind,hf]
+      rfl
+    · simp [HasH,finish,updateState]
+      rfl
+    · change mid.mem=_
+      rw [hmem]
+      dsimp only [start]
+      rw [history_memory]
 
 theorem outerLoop (M : Algebra α) (D : DotPrimitive α) (p : Parameters)
     (pid : PID) (input : Memory α) (current : State α)

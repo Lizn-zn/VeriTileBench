@@ -1,5 +1,6 @@
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.GemmControl
 import bench.tritonbench_g.int8_matmul_quantization.Proofs.KernelGemmLoop
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.Int8MatmulQuantization.KernelGemm
 open VeriTile.Triton FP.Structural KernelExecution
@@ -149,17 +150,18 @@ theorem source_execution (M : Algebra F) (carrier : IntegerCarrier I)
     (valid : firstRow p initial ≤ blocksM p) :
     ∃ final, KernelExecution.exec M carrier ops plans (source rowScale output p) initial = some final ∧
       final.mem = (written M carrier ops plans atomicHalf atomicSingle rowScale output p initial).mem := by
-  let start := preludeExecution M carrier ops plans rowScale output p initial
-  obtain ⟨mid, hm, hi⟩ := loopExecution M carrier ops plans rowScale p initial start.val 0 (by omega)
-    (preludeInvariant M carrier ops plans rowScale output p initial valid)
-  let finish := epilogueExecution M carrier ops plans atomicHalf atomicSingle half single rowScale output p initial mid hi
-  refine ⟨finish.val, ?_, epilogueMemory M carrier ops plans atomicHalf atomicSingle half single rowScale output p initial mid hi⟩
-  change KernelExecution.run M carrier ops plans (source rowScale output p).surfaceBody initial = some finish.val
-  rw [source_decomposition, KernelExecution.run_append, KernelExecution.run_append, start.property]
-  simp only [Option.bind_some, iteration_run]
-  have loopRan : KernelExecution.rangeInt M carrier ops plans "k" 0 (tripCount p : Int) 1 (body p) start.val=some mid := hm
-  rw [loopRan]
-  exact finish.property
+  inline_lets =>
+    let start := preludeExecution M carrier ops plans rowScale output p initial
+    obtain ⟨mid, hm, hi⟩ := loopExecution M carrier ops plans rowScale p initial start.val 0 (by omega)
+      (preludeInvariant M carrier ops plans rowScale output p initial valid)
+    let finish := epilogueExecution M carrier ops plans atomicHalf atomicSingle half single rowScale output p initial mid hi
+    refine ⟨finish.val, ?_, epilogueMemory M carrier ops plans atomicHalf atomicSingle half single rowScale output p initial mid hi⟩
+    change KernelExecution.run M carrier ops plans (source rowScale output p).surfaceBody initial = some finish.val
+    rw [source_decomposition, KernelExecution.run_append, KernelExecution.run_append, start.property]
+    simp only [Option.bind_some, iteration_run]
+    have loopRan : KernelExecution.rangeInt M carrier ops plans "k" 0 (tripCount p : Int) 1 (body p) start.val=some mid := hm
+    rw [loopRan]
+    exact finish.property
 
 #axiomsClean epilogueExecution
 #axiomsClean epilogueMemory

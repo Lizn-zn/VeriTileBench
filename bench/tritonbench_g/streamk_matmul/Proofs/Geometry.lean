@@ -1,5 +1,6 @@
 import bench.tritonbench_g.streamk_matmul.Proofs.Protocol
 import bench.tritonbench_g.int_scaled_matmul.Proofs.Geometry
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.StreamK.Whole001
 open VeriTile.Bench.TritonBenchG.StreamK
 namespace Geometry
@@ -52,18 +53,19 @@ theorem output_mask_safe (h : HostInput) (tile : Nat) (i : Lane (layout h))
 theorem scratch_injective (P BM BN : Nat) :
     Function.Injective (fun x : Fin P × Fin BM × Fin BN =>
       x.1.val*BM*BN+x.2.1.val*BN+x.2.2.val) := by
-  intro x y he
-  let a:Fin (P*BM):=⟨x.1.val*BM+x.2.1.val,packed_bound _ _ _ _ x.1.isLt x.2.1.isLt⟩
-  let b:Fin (P*BM):=⟨y.1.val*BM+y.2.1.val,packed_bound _ _ _ _ y.1.isLt y.2.1.isLt⟩
-  have he':a.val*BN+x.2.2.val=b.val*BN+y.2.2.val:=by
-    dsimp [a,b]; simpa only [Nat.add_mul,Nat.add_assoc] using he
-  have hab:=@packed_injective (P*BM) BN (a,x.2.2) (b,y.2.2) he'
-  have heab:=congrArg (fun z : Fin (P*BM) × Fin BN => z.1.val) hab
-  have hpair:=@packed_injective P BM (x.1,x.2.1) (y.1,y.2.1) heab
-  have h1:x.1=y.1:=congrArg (fun z : Fin P × Fin BM => z.1) hpair
-  have h2:x.2.1=y.2.1:=congrArg (fun z : Fin P × Fin BM => z.2) hpair
-  have h3:x.2.2=y.2.2:=congrArg (fun z : Fin (P*BM) × Fin BN => z.2) hab
-  exact Prod.ext h1 (Prod.ext h2 h3)
+  inline_lets =>
+    intro x y he
+    let a:Fin (P*BM):=⟨x.1.val*BM+x.2.1.val,packed_bound _ _ _ _ x.1.isLt x.2.1.isLt⟩
+    let b:Fin (P*BM):=⟨y.1.val*BM+y.2.1.val,packed_bound _ _ _ _ y.1.isLt y.2.1.isLt⟩
+    have he':a.val*BN+x.2.2.val=b.val*BN+y.2.2.val:=by
+      dsimp [a,b]; simpa only [Nat.add_mul,Nat.add_assoc] using he
+    have hab:=@packed_injective (P*BM) BN (a,x.2.2) (b,y.2.2) he'
+    have heab:=congrArg (fun z : Fin (P*BM) × Fin BN => z.1.val) hab
+    have hpair:=@packed_injective P BM (x.1,x.2.1) (y.1,y.2.1) heab
+    have h1:x.1=y.1:=congrArg (fun z : Fin P × Fin BM => z.1) hpair
+    have h2:x.2.1=y.2.1:=congrArg (fun z : Fin P × Fin BM => z.2) hpair
+    have h3:x.2.2=y.2.2:=congrArg (fun z : Fin (P*BM) × Fin BN => z.2) hab
+    exact Prod.ext h1 (Prod.ext h2 h3)
 
 #axiomsClean contiguous_offset
 #axiomsClean input_mask_safe

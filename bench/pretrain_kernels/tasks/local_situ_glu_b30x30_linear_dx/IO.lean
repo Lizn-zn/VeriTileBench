@@ -1,7 +1,7 @@
 import bench.pretrain_kernels.tasks.local_situ_glu_b30x30_linear_dx.Kernels
 import VeriTile.Triton.Memory.LogicalScheduledKernelIO
 import VeriTile.Triton.Float.Erasure
-import VeriTile.Triton.Float.GuardedProgramIO
+import VeriTile.Triton.Float.ProgramIO
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic.FinCases
 

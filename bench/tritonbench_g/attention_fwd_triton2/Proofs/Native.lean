@@ -1,4 +1,8 @@
 import bench.tritonbench_g.attention_fwd_triton2.Proofs.Engine
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 namespace VeriTile.Bench.Repairs.AttentionFwdTriton2.Whole001.Native
 open VeriTile.Triton FP.Structural
 noncomputable section
@@ -71,8 +75,8 @@ def dotHalf (D row col : Nat) (q k : Fin D → Graph) : Graph :=
       (fun d=>if h : block*16+d.val<D then q ⟨block*16+d.val,h⟩ else zero)
       (fun d=>if h : block*16+d.val<D then k ⟨block*16+d.val,h⟩ else zero) seed) zero
 
-theorem tf32_coverage (d : Fin 128) : d.val/8<16 ∧ d.val/8*8+d.val%8=d.val := by omega
-theorem half_coverage (d : Fin 64) : d.val/16<4 ∧ d.val/16*16+d.val%16=d.val := by omega
+alias tf32_coverage := VeriTile.Bench.Lemmas.IndexBounds.div8_coverage_128
+alias half_coverage := VeriTile.Bench.Lemmas.IndexBounds.div16_coverage_64
 
 /-- Actual row reduction: each of four lanes folds its 16 local values, then
 exchanges with xor 2 and xor 1. Replica trees remain distinct. -/

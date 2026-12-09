@@ -1,4 +1,5 @@
 import bench.tritonbench_g.chunk_gla_fwd.Proofs.SplitGrid
+import bench.support.FP.KernelReplay
 namespace VeriTile.Bench.Repairs.ChunkGlaFwd.SplitTail
 open VeriTile.Triton
 open VeriTile.Bench.TritonBenchG.ChunkGlaFwd
@@ -13,34 +14,35 @@ theorem tail_unwritten (c : Shape) (scale : ℝ) (s : BlockState) (hu : s.undef=
     (hc : ¬t.val/c.BT*c.BT+t.val%c.BT/16*16+j.val<c.T) :
     (SplitGrid.result c scale s hu).mem "scratch" (((f.val*c.heads+h.val)*c.T+t.val)*16+j.val)=
       s.mem "scratch" (((f.val*c.heads+h.val)*c.T+t.val)*16+j.val) := by
-  apply SplitGrid.unwritten
-  intro q hw
-  obtain ⟨_,i,hi,he⟩ := footprint_tile c q _ hw
-  have ha : active c (launchIndex c (owner c f h t)) (ownerLane c t j) := by
-    unfold active
-    rw [owner_row]
-    exact t.isLt
-  have hei : address c (launchIndex c (owner c f h t)) (ownerLane c t j)=address c (launchIndex c q) i :=
-    (owner_address c f h t j).trans he
-  obtain ⟨hqo,hio⟩ := address_injective c _ _ _ _ ha hi hei
-  rcases hw with ⟨hen,hr,z,hz,il,hil,he'⟩
-  have hz16 : z<16 := Nat.lt_of_lt_of_le hz (Nat.min_le_left _ _)
-  let iz : TileIndex [16,16] := (il.1,⟨z,hz16⟩,⟨⟩)
-  have hae : address c (launchIndex c (owner c f h t)) (ownerLane c t j)=address c (launchIndex c q) iz := by
-    rw [owner_address]
-    change _=RealSplitMath.outputAddress (layout c) (launchIndex c q) iz.1.val iz.2.1.val at he'
-    rw [source_address c _ rfl] at he'
-    exact he'
-  have hizi : active c (launchIndex c q) iz := hil
-  have hii := (address_injective c _ _ _ _ ha hizi hae).2
-  have hzj : z=j.val := by
-    have h := congrArg (fun x : TileIndex [16,16] => x.2.1.val) hii
-    exact h.symm
-  have hcols : z<RealSplitMath.columns (layout c) (launchIndex c (owner c f h t)) := by
-    simpa only [hqo] using hz
-  rw [owner_launch] at hcols
-  dsimp [RealSplitMath.columns,layout] at hcols
-  exact hc (by omega)
+  inline_lets =>
+    apply SplitGrid.unwritten
+    intro q hw
+    obtain ⟨_,i,hi,he⟩ := footprint_tile c q _ hw
+    have ha : active c (launchIndex c (owner c f h t)) (ownerLane c t j) := by
+      unfold active
+      rw [owner_row]
+      exact t.isLt
+    have hei : address c (launchIndex c (owner c f h t)) (ownerLane c t j)=address c (launchIndex c q) i :=
+      (owner_address c f h t j).trans he
+    obtain ⟨hqo,hio⟩ := address_injective c _ _ _ _ ha hi hei
+    rcases hw with ⟨hen,hr,z,hz,il,hil,he'⟩
+    have hz16 : z<16 := Nat.lt_of_lt_of_le hz (Nat.min_le_left _ _)
+    let iz : TileIndex [16,16] := (il.1,⟨z,hz16⟩,⟨⟩)
+    have hae : address c (launchIndex c (owner c f h t)) (ownerLane c t j)=address c (launchIndex c q) iz := by
+      rw [owner_address]
+      change _=RealSplitMath.outputAddress (layout c) (launchIndex c q) iz.1.val iz.2.1.val at he'
+      rw [source_address c _ rfl] at he'
+      exact he'
+    have hizi : active c (launchIndex c q) iz := hil
+    have hii := (address_injective c _ _ _ _ ha hizi hae).2
+    have hzj : z=j.val := by
+      have h := congrArg (fun x : TileIndex [16,16] => x.2.1.val) hii
+      exact h.symm
+    have hcols : z<RealSplitMath.columns (layout c) (launchIndex c (owner c f h t)) := by
+      simpa only [hqo] using hz
+    rw [owner_launch] at hcols
+    dsimp [RealSplitMath.columns,layout] at hcols
+    exact hc (by omega)
 
 theorem tail_value_zero (c : Shape) (a : Logical.Inputs) (scale : ℝ)
     (f : Fin (Geometry.ceilDiv c.K c.BK)) (h : Fin c.heads) (t : Fin c.T) (j : Fin 16)

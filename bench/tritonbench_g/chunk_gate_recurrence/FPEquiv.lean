@@ -1,27 +1,53 @@
+import bench.bug_detection.RoundedKernelPair
+import bench.support.FP.Rounded.Launch
+import bench.support.FP.Rounded.Exact
 import bench.tritonbench_g.chunk_gate_recurrence.Proofs.PairResult
 
-/-! Complete original/sum-left source equivalence on the retained kernel IO.
-The original recognizes a left product and the candidate recognizes a right
-product; each lowers to the identical FMA with the same multiplicand order.
-Every raw FP32 word is allowed, including NaNs, infinities and signed zeros.
-The ISA ports and DG reduction plan remain explicit model data. This is a
-source/lowering theorem, without an additional hardware-conformance claim. -/
-namespace VeriTile.Bench.Repairs.ChunkGateRecurrence.FPEquiv
-open VeriTile Triton FP.Structural KernelProgram KernelCarrier PairIO
+/-! Public rounded-real FP equivalence for one program of the gated recurrence
+forward or backward kernel and its sum-left candidate.
+The earlier model-specific specification is preserved in
+Proofs/LegacyFPEquiv.lean. -/
+
+namespace VeriTile.Bench.Repairs.ChunkGateRecurrence.RoundedFP
+open VeriTile Triton FP.Structural
+open VeriTile.Bench.RoundedExt
+open KernelProgram
 open scoped VeriTile.Spec
 noncomputable section
+set_option autoImplicit false
 
-/-- Both full time loops, backward DG outputs and final DL are retained.
-The four repaired seed strides and legal PID are unchanged. The empty
-experimental rule set follows from identical native instruction applications,
-without a finite-domain restriction or split-multiply/add-to-FMA assumption. -/
-specification chunk_gate_recurrence_sumLeft_equiv (isa : Instructions)
-    (plan : Reduction.ProductPlan 1024) (kind : Kind) (c : Shape)
-    (s : SeedStrides) (seed : Bool) (p : Program c) (nonempty : 0<c.N) :
-    original isa plan kind c s seed p ≡[[]] sumLeft isa plan kind c s seed p :=
-  ProgramIO.Implementation.of_equivalent (sumLeftIO isa plan kind c s seed p)
-    (ProgramPair.equivalent isa plan kind c s seed p nonempty)
+namespace IO.FP
+/-- The state and decay tensors and optional seed, and the outputs of the selected
+forward or backward kernel, for program `p`. -/
+def io (kind : KernelProgram.Kind) (c : Shape) (s : SeedStrides) (seed : Bool) (p : Program c) : ProgramIO Ext Ext :=
+  windows (IO.program Exact.back kind c s seed p)
 
-#axiomsClean chunk_gate_recurrence_sumLeft_equiv
+/-- The existing nonempty time axis. -/
+def admissible (kind : KernelProgram.Kind) (c : Shape) (s : SeedStrides) (seed : Bool) (p : Program c) (_xs : (io kind c s seed p).Inputs) : Prop :=
+  0 < c.N
+end IO.FP
+
+section
+variable (kind : KernelProgram.Kind) (c : Shape) (s : SeedStrides) (seed : Bool) (p : Program c)
+
+/-- The original source. -/
+def original : RoundedKernelPair.Program (IO.FP.io kind c s seed p) (IO.FP.admissible kind c s seed p) where
+  launches := fun _ => [.ofJobs (source kind c s seed) [IO.launch Exact.back kind c s seed p]]
+  outputPrecision := ((IO.FP.io kind c s seed p).outputs.map (·.dtype))
+
+/-- The candidate adds the product on the left. -/
+def candidate : RoundedKernelPair.Program (IO.FP.io kind c s seed p) (IO.FP.admissible kind c s seed p) where
+  launches := fun _ => [.ofJobs (ProgramPair.candidateSource kind c s seed) [IO.launch Exact.back kind c s seed p]]
+  outputPrecision := ((IO.FP.io kind c s seed p).outputs.map (·.dtype))
+
+abbrev Rules := RoundedKernelPair.Rules
+
+def equivalenceProblem (R : Rules) : Prop :=
+  original kind c s seed p ≡[R] candidate kind c s seed p
+
+abbrev inequivalenceProblem (R : Rules) : Prop := ¬ equivalenceProblem kind c s seed p R
+
 end
-end VeriTile.Bench.Repairs.ChunkGateRecurrence.FPEquiv
+
+end
+end VeriTile.Bench.Repairs.ChunkGateRecurrence.RoundedFP

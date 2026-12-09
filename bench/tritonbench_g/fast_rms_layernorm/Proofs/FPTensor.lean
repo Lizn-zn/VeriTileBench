@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fast_rms_layernorm.Proofs.KernelFrame
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FastRmsLayernorm.FPTensor
 open VeriTile.Triton FP.Structural KernelTensor KernelStorage
@@ -84,58 +85,59 @@ theorem backward {β : Type} (W X : Algebra α) (h : Call) (zero : Cell α) (sto
       (∀ i : Fin h.rows,∀ j : Fin h.cols,final ("dx",i.val*h.cols+j.val)=inputReference X h logical i j) ∧
       (∀ j : Fin h.cols,final ("dw",j.val)=if h.rows=0 then zero else weightReference W h logical j) ∧
       Frame h .backward initial final := by
-  dsimp only
-  let initial:=lift storage heap decode other
-  by_cases empty : h.rows=0
-  · refine ⟨zeroWeight h zero initial,by simp [backwardRun,empty,initial],?_,?_,zeroWeight_frame h zero initial⟩
-    · intro i;have hi:=i.isLt;omega
-    · intro j;simp [zeroWeight,empty,j.isLt]
-  have lr:=logical_read h .backward storage tensors binding heap decode (Cell.read .real) logical reads other
-  obtain ⟨final,run,dx,dw,frame⟩:=sequence_complete W X h initial
-  refine ⟨final,by simpa only [backwardRun,if_neg empty] using run,?_,?_,frame⟩
-  · intro i j
-    have rr (role : RegionName) (hr : role="x" ∨ role="dx") :
-        FPReference.padded X h (FPMemory.raw h (entry initial i.val h.rows) role h.cols)=
-          FPReference.padded X h (row h logical role i) := by
-      apply padded_agrees
-      intro k hk
-      apply lr role (by rcases hr with rfl|rfl <;> simp [inputs])
-      rcases hr with rfl|rfl <;> simpa [cells] using Native.offset_bound h i.val k.val i.isLt hk
-    have wr : FPReference.padded X h (FPMemory.raw h (entry initial i.val h.rows) "w" 0)=
-        FPReference.padded X h (weight h logical) := by
-      apply padded_agrees
-      intro k hk
-      simpa [FPMemory.raw,entry,weight] using lr "w" (by simp [inputs]) k.val (by simpa [cells] using hk)
-    have sr:=lr "r" (by simp [inputs]) i.val (by simpa [cells] using i.isLt)
-    change (initial ("r",i.val)).read .real=logical "r" i.val at sr
-    have value:=dx i j
-    simp only [FPGridBackward.expected,inputReference,FPBackwardReference.output,FPBackwardReference.rowSum,
-      FPBackwardReference.weighted,FPBackwardReference.normed,FPReference.input,rr "x" (Or.inl rfl),
-      rr "dx" (Or.inr rfl),wr,sr] at value ⊢
-    exact value
-  · intro j
-    let pid:=Geometry.owner h j
-    let lane : FPGridWeight.Output h pid:=⟨Geometry.lane j,by simpa [pid,Geometry.covered] using j.isLt⟩
-    have covered : Geometry.column pid.val lane.val=j.val := Geometry.covered h j
-    have value:=dw pid lane
-    have addr : FPGridWeight.address h pid lane=(("dw":RegionName),j.val) := Prod.ext rfl covered
-    rw [addr] at value
-    rw [value,if_neg empty]
-    unfold FPGridWeight.expected weightReference FPWeightReference.output
-    congr 1
-    apply carry_congr
-    · intro i hi
-      simp only [FPWeightStep.raw,entry]
-      have cov : pid.val*256+lane.val.val=j.val := covered
-      rw [cov,if_pos j.isLt]
-      exact lr "x" (by simp [inputs]) _ (by simpa [cells] using Native.offset_bound h i j.val hi j.isLt)
-    · intro i hi
-      simp only [FPWeightStep.raw,entry]
-      have cov : pid.val*256+lane.val.val=j.val := covered
-      rw [cov,if_pos j.isLt]
-      exact lr "dx" (by simp [inputs]) _ (by simpa [cells] using Native.offset_bound h i j.val hi j.isLt)
-    · intro i hi
-      exact lr "r" (by simp [inputs]) i (by simpa [cells] using hi)
+  inline_lets =>
+    dsimp only
+    let initial:=lift storage heap decode other
+    by_cases empty : h.rows=0
+    · refine ⟨zeroWeight h zero initial,by simp [backwardRun,empty,initial],?_,?_,zeroWeight_frame h zero initial⟩
+      · intro i;have hi:=i.isLt;omega
+      · intro j;simp [zeroWeight,empty,j.isLt]
+    have lr:=logical_read h .backward storage tensors binding heap decode (Cell.read .real) logical reads other
+    obtain ⟨final,run,dx,dw,frame⟩:=sequence_complete W X h initial
+    refine ⟨final,by simpa only [backwardRun,if_neg empty] using run,?_,?_,frame⟩
+    · intro i j
+      have rr (role : RegionName) (hr : role="x" ∨ role="dx") :
+          FPReference.padded X h (FPMemory.raw h (entry initial i.val h.rows) role h.cols)=
+            FPReference.padded X h (row h logical role i) := by
+        apply padded_agrees
+        intro k hk
+        apply lr role (by rcases hr with rfl|rfl <;> simp [inputs])
+        rcases hr with rfl|rfl <;> simpa [cells] using Native.offset_bound h i.val k.val i.isLt hk
+      have wr : FPReference.padded X h (FPMemory.raw h (entry initial i.val h.rows) "w" 0)=
+          FPReference.padded X h (weight h logical) := by
+        apply padded_agrees
+        intro k hk
+        simpa [FPMemory.raw,entry,weight] using lr "w" (by simp [inputs]) k.val (by simpa [cells] using hk)
+      have sr:=lr "r" (by simp [inputs]) i.val (by simpa [cells] using i.isLt)
+      change (initial ("r",i.val)).read .real=logical "r" i.val at sr
+      have value:=dx i j
+      simp only [FPGridBackward.expected,inputReference,FPBackwardReference.output,FPBackwardReference.rowSum,
+        FPBackwardReference.weighted,FPBackwardReference.normed,FPReference.input,rr "x" (Or.inl rfl),
+        rr "dx" (Or.inr rfl),wr,sr] at value ⊢
+      exact value
+    · intro j
+      let pid:=Geometry.owner h j
+      let lane : FPGridWeight.Output h pid:=⟨Geometry.lane j,by simpa [pid,Geometry.covered] using j.isLt⟩
+      have covered : Geometry.column pid.val lane.val=j.val := Geometry.covered h j
+      have value:=dw pid lane
+      have addr : FPGridWeight.address h pid lane=(("dw":RegionName),j.val) := Prod.ext rfl covered
+      rw [addr] at value
+      rw [value,if_neg empty]
+      unfold FPGridWeight.expected weightReference FPWeightReference.output
+      congr 1
+      apply carry_congr
+      · intro i hi
+        simp only [FPWeightStep.raw,entry]
+        have cov : pid.val*256+lane.val.val=j.val := covered
+        rw [cov,if_pos j.isLt]
+        exact lr "x" (by simp [inputs]) _ (by simpa [cells] using Native.offset_bound h i j.val hi j.isLt)
+      · intro i hi
+        simp only [FPWeightStep.raw,entry]
+        have cov : pid.val*256+lane.val.val=j.val := covered
+        rw [cov,if_pos j.isLt]
+        exact lr "dx" (by simp [inputs]) _ (by simpa [cells] using Native.offset_bound h i j.val hi j.isLt)
+      · intro i hi
+        exact lr "r" (by simp [inputs]) i (by simpa [cells] using hi)
 
 #axiomsClean backward
 #specNonCircular forwardReference avoiding [FP.Structural.exec,Kernels.forward,Kernels.backward,Kernels.weightBackward]

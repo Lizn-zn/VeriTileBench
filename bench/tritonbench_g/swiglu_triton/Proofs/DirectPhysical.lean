@@ -1,4 +1,8 @@
 import bench.tritonbench_g.swiglu_triton.Proofs.Memory
+import bench.support.FP.Lemmas.Numerics.Basic
+import bench.support.FP.Lemmas.IntCast.BitVec
+import bench.support.FP.Lemmas.IndexBounds.RowMajor
+import bench.support.FP.Lemmas.IntCast.NatInt
 
 namespace VeriTile.Bench.Repairs.SwigluTriton.DirectPhysical
 open Memory
@@ -27,15 +31,10 @@ structure Valid (p : Layout) : Prop where
   capacity : ∀ role,p.rows*p.cols≤(p.allocation role).words
   separate : ∀ a b,a≠b → (p.allocation a).separate (p.allocation b)
 
-theorem index_bound (rows block row col : Nat) (hr : row<rows) (hc : col<block) :
-    row*block+col<rows*block := by
-  have h := Nat.mul_le_mul_right block (show row+1≤rows by omega)
-  simp only [Nat.add_mul,Nat.one_mul] at h
-  omega
 
 theorem key_backed (p : Layout) (valid : Valid p) (role : Role) (row col : Nat)
     (hr : row<p.rows) (hc : col<p.cols) : (p.allocation role).contains (p.key role row col) :=
-  Allocation.key_contains _ _ (lt_of_lt_of_le (index_bound _ _ _ _ hr hc) (valid.capacity role))
+  Allocation.key_contains _ _ (lt_of_lt_of_le (VeriTile.Bench.Lemmas.IndexBounds.row_major_lt hr hc) (valid.capacity role))
 
 theorem keys_unique (p : Layout) (valid : Valid p) (a b : Role) (r c r' c' : Nat)
     (hr : r<p.rows) (hc : c<p.cols) (hr' : r'<p.rows) (hc' : c'<p.cols)
@@ -44,7 +43,7 @@ theorem keys_unique (p : Layout) (valid : Valid p) (a b : Role) (r c r' c' : Nat
   · subst b
     have words := congrArg Key.address equal
     simp only [Layout.key,Allocation.key] at words
-    exact ⟨rfl,Grid.row_unique p.cols r c r' c' hc hc' (by omega)⟩
+    exact ⟨rfl,VeriTile.Bench.Lemmas.IndexBounds.row_major_injective (n := p.cols) (a := r) (x := c) (b := r') (y := c') hc hc' (by omega)⟩
   · exact False.elim ((Allocation.keys_separate _ _ (valid.separate a b same) _ _
       (key_backed p valid a r c hr hc) (key_backed p valid b r' c' hr' hc')) equal)
 

@@ -53,9 +53,7 @@ def LoopBound (second : Bool) (ptr : Cursor BD) (lo hi : Nat) (s : State Expr) :
 def reads (memory : RegionName→Nat→Cell Expr) (ptr : Ptr) : Expr :=
   (memory ptr.1 ptr.2).read .real
 
-private theorem tail_comparison (key context cur : Nat) :
-    ((key : Int)<(context : Int)-(cur : Int)) ↔ key<context-cur := by
-  omega
+private alias tail_comparison := VeriTile.Bench.Lemmas.IntCast.lt_sub_iff
 
 theorem iteration (p : Config) (BD : Nat) (stage : p.stage=3)
     (second : Bool) (f : Fixed BD) (old : Carry BD) (ptr : Cursor BD)

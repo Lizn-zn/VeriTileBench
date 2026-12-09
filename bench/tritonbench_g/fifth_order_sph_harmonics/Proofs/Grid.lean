@@ -1,4 +1,5 @@
 import bench.tritonbench_g.fifth_order_sph_harmonics.Proofs.Readback
+import bench.support.FP.KernelReplay
 
 namespace VeriTile.Bench.Repairs.FifthOrderSphHarmonics.Grid
 open VeriTile.Triton FP.Structural
@@ -136,27 +137,28 @@ theorem at_correct (M : Algebra α) (d : Direction) (p : Parameters) (s : State 
         t.mem (output d) (offset p d r c.val)=.mk .real (value M d p s r c)) ∧
       (∀ region index,(region≠output d ∨ ∀ r,r<p.rows → r/p.blockSize=pid →
         ∀ c : Fin (channels d),index≠offset p d r c.val) → t.mem region index=s.mem region index) := by
-  obtain ⟨t,run,read,frame⟩:=tile_correct M d p (atProgram s pid) fit
-  refine ⟨t,run,?_,?_⟩
-  · intro r hr hp c
-    let q : TileIndex [p.blockSize]:=(⟨r%p.blockSize,Nat.mod_lt _ p.blockPositive⟩,())
-    have eq : Readback.row p (atProgram s pid) q=r := by
-      simp only [Readback.row,atProgram,
-        ↓reduceIte,q]
-      rw [←hp]
-      exact Nat.mod_add_div _ _
-    have values : value M d p (atProgram s pid) r c=value M d p s r c := by cases d <;> rfl
-    simpa only [eq,values] using read c q (by simpa only [eq] using hr)
-  · intro region index outside
-    apply frame
-    rcases outside with h|h
-    · exact Or.inl h
-    · right
-      intro c q active
-      apply h (Readback.row p (atProgram s pid) q) active
-      change (q.1.val+p.blockSize*pid)/p.blockSize=pid
-      rw [Nat.add_mul_div_left _ _ p.blockPositive,Nat.div_eq_of_lt q.1.isLt]
-      simp
+  inline_lets =>
+    obtain ⟨t,run,read,frame⟩:=tile_correct M d p (atProgram s pid) fit
+    refine ⟨t,run,?_,?_⟩
+    · intro r hr hp c
+      let q : TileIndex [p.blockSize]:=(⟨r%p.blockSize,Nat.mod_lt _ p.blockPositive⟩,())
+      have eq : Readback.row p (atProgram s pid) q=r := by
+        simp only [Readback.row,atProgram,
+          ↓reduceIte,q]
+        rw [←hp]
+        exact Nat.mod_add_div _ _
+      have values : value M d p (atProgram s pid) r c=value M d p s r c := by cases d <;> rfl
+      simpa only [eq,values] using read c q (by simpa only [eq] using hr)
+    · intro region index outside
+      apply frame
+      rcases outside with h|h
+      · exact Or.inl h
+      · right
+        intro c q active
+        apply h (Readback.row p (atProgram s pid) q) active
+        change (q.1.val+p.blockSize*pid)/p.blockSize=pid
+        rw [Nat.add_mul_div_left _ _ p.blockPositive,Nat.div_eq_of_lt q.1.isLt]
+        simp
 
 def execute (M : Algebra α) (d : Direction) (p : Parameters) : List Nat → State α → Option (State α)
   | [],s=>some s

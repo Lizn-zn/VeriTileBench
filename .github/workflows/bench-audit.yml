@@ -34,6 +34,7 @@ jobs:
       affected_required: ${{ steps.affected.outputs.affected_required }}
       auditor_required: ${{ steps.affected.outputs.auditor_required }}
       affected_shards: ${{ steps.affected.outputs.affected_shards }}
+      library_revision: ${{ steps.scope.outputs.library_revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -157,9 +158,69 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  library:
+    name: Shared library build for the full audit
+    needs: checks
+    if: needs.checks.outputs.full_audit == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    outputs:
+      cache_key: ${{ steps.key.outputs.cache_key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Make room for the library build
+        run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch Mathlib cache with bounded network retries
+        env:
+          MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
+        run: |
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if lake exe cache get; then
+              exit 0
+            fi
+          done
+          exit 1
+      - name: List the library modules the corpus imports
+        id: modules
+        run: >-
+          python3 -B scripts/bench/ci.py library-modules
+          --write "$RUNNER_TEMP/library-modules.txt" --github-output "$GITHUB_OUTPUT"
+      - name: Name the shared library build
+        id: key
+        env:
+          REVISION: ${{ needs.checks.outputs.library_revision }}
+          MODULES: ${{ steps.modules.outputs.library_modules_sha256 }}
+          TOOLCHAIN: ${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+        run: echo "cache_key=veritile-build-$REVISION-$TOOLCHAIN-$MODULES" >> "$GITHUB_OUTPUT"
+      - name: Reuse the library build of an earlier run
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/packages/veritile/.lake/build
+          key: ${{ steps.key.outputs.cache_key }}
+      - name: Build the library once for every shard
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: xargs lake build < "$RUNNER_TEMP/library-modules.txt"
+      - name: Share the library build with the shards
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/packages/veritile/.lake/build
+          key: ${{ steps.key.outputs.cache_key }}
+
   audit:
     name: Final entry build and replay ${{ matrix.shard }}
-    needs: checks
+    needs: [checks, library]
     if: needs.checks.outputs.full_audit == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -200,8 +261,18 @@ jobs:
             fi
           done
           exit 1
-      - name: Build every selected module and its complete dependencies
+      - name: Restore the shared library build
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/packages/veritile/.lake/build
+          key: ${{ needs.library.outputs.cache_key }}
+          fail-on-cache-miss: true
+      # The judge copies sources and dependency packages only and compiles
+      # every benchmark module itself, so the shard builds just the library.
+      - name: Check the library build and record this shard's snapshot
         run: |
+          python3 -B scripts/bench/ci.py library-modules --write "$RUNNER_TEMP/library-modules.txt"
+          xargs lake build < "$RUNNER_TEMP/library-modules.txt"
           snapshot="$RUNNER_TEMP/final-inventory.json"
           python3 scripts/bench/final_inventory.py --write "$snapshot"
           python3 scripts/bench/final_inventory.py --targets --snapshot "$snapshot" > "$RUNNER_TEMP/all-targets.txt"
@@ -211,7 +282,6 @@ jobs:
           python3 scripts/bench/select_audit_shard.py "$AUDIT_TRUST_SHARD_COUNT" "$AUDIT_TRUST_SHARD_INDEX" \
             < "$RUNNER_TEMP/all-targets.txt" > "$RUNNER_TEMP/shard-targets.txt"
           test -s "$RUNNER_TEMP/shard-targets.txt"
-          sed 's|/|.|g; s|\.lean$||' "$RUNNER_TEMP/shard-targets.txt" | xargs lake build
       - uses: ./.github/actions/setup-comparator
       - name: Replay selected entries and their proof dependencies
         run: scripts/bench/audit_trust.sh --final-inventory
@@ -226,7 +296,7 @@ jobs:
 
   complete:
     name: TritonBench-G audit complete
-    needs: [checks, affected, auditor, audit]
+    needs: [checks, affected, auditor, library, audit]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

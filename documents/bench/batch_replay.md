@@ -7,7 +7,7 @@ Selection includes retained auxiliary and private proofs, even when the public
 Real/FP entries do not import them.
 
 ```sh
-AUDIT_TRUST_SHARD_COUNT=64 AUDIT_TRUST_SHARD_INDEX=41 \
+AUDIT_TRUST_SHARD_COUNT=32 AUDIT_TRUST_SHARD_INDEX=17 \
   scripts/bench/audit_trust.sh --final-inventory
 ```
 

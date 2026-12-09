@@ -159,7 +159,7 @@ It uses both Git revisions to retain reverse dependencies after renames or
 deletions. Each selected case includes every owned proof helper. Large selections
 use up to 64 shards. Library/toolchain changes select the complete verified corpus.
 
-Daily full audits run at 04:00 Asia/Singapore (20:00 UTC), with 64 workers over
+Daily full audits run at 04:00 Asia/Singapore (20:00 UTC), with 32 workers over
 the current TritonBench-G/example and regression inventory. Every module's
 auxiliary, private and generated theorems remain required. Official auditor
 rejection tests run daily and when PRs change audit/build tools. All planned jobs
@@ -172,8 +172,8 @@ corpus by default. To reproduce the CI stages separately:
 
 ```bash
 scripts/bench/audit_tritonbench_g.sh --global-only
-# Daily full scope (run indices 0–63):
-AUDIT_TRUST_SHARD_COUNT=64 AUDIT_TRUST_SHARD_INDEX=0 scripts/bench/audit_trust.sh --final-inventory
+# Daily full scope (run indices 0–31):
+AUDIT_TRUST_SHARD_COUNT=32 AUDIT_TRUST_SHARD_INDEX=0 scripts/bench/audit_trust.sh --final-inventory
 # Optional public-entry audit (run indices 0–15):
 AUDIT_TRUST_SHARD_COUNT=16 AUDIT_TRUST_SHARD_INDEX=0 scripts/bench/audit_trust.sh --ci-targets
 ```

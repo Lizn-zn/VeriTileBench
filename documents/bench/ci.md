@@ -10,7 +10,7 @@ VeriTile checks the library and three small worked examples (`VectorAdd`,
 | Source correspondence, bidirectional naming/comment coverage, public verdicts and tool regressions | Yes | Yes |
 | Build and independent replay of changed cases and affected dependencies | According to Git diff and import graphs | Covered by full audit |
 | Official proof-auditor rejection regressions | When tools, workflows or build dependencies change | Yes |
-| Every retained TritonBench-G/example module and regression theorem | When the change affects the whole corpus | Yes, 64 shards |
+| Every retained TritonBench-G/example module and regression theorem | When the change affects the whole corpus | Yes, 32 shards |
 
 `.github/workflows/bench-audit.yml` runs at **04:00 Asia/Singapore** daily and
 on manual full-audit dispatch. PRs and main pushes use the actual base/head Git
@@ -24,10 +24,16 @@ Lake configuration or toolchain selects all verified cases and regressions.
 Documentation changes need only the fast checks. If Git base history is missing,
 selection falls back to every verified case and regression; it never treats an
 unknown diff as empty. Manual dispatch without `full_audit` has no event base and
-uses this conservative fallback. A full manual dispatch uses the 64 daily shards. Large PR selections also split
+uses this conservative fallback. A full manual dispatch uses the 32 daily shards. Large PR selections split
 across up to 64 workers. Consecutive sorted module paths keep related proof
 files together and limit repeated dependency builds. All selected modules and
 public goals must be covered once across the successful shards.
+
+A full audit first builds every library module the corpus imports in one job and
+stores it in a GitHub Actions cache keyed by the locked library revision,
+toolchain and import list; a later run with the same key skips the build. Each
+shard restores that cache and builds no benchmark module itself: the independent
+judge compiles every benchmark module from its own source copy.
 
 The plan artifact records changed paths, selected cases, public theorem names,
 module paths and source fingerprints. The proof job recomputes the plan and

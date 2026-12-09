@@ -15,6 +15,9 @@ sys.path.insert(0, str(ROOT))
 # One build command includes up to 32 targets and their cold dependencies.
 # This budget is separate from each file/batch's 30-minute proof-replay limit.
 BUILD_BATCH_TIMEOUT = 3600
+# Full-audit shards each pay a fixed setup cost; the pinned library build is
+# shared through a cache, so fewer, larger shards finish the corpus sooner.
+FULL_AUDIT_SHARDS = 32
 TOOL_TESTS = [
     'scripts.test_audit_source', 'scripts.test_audit_shards',
     'scripts.test_comparator_preflight', 'scripts.test_audit_process',
@@ -41,8 +44,8 @@ def plan(root: Path, event: str, requested: str) -> dict:
     if manifest['packagesDir'] != '.lake/packages':
         raise ValueError('Unexpected Lake package directory')
     full = event == 'schedule' or event == 'workflow_dispatch' and requested == 'true'
-    return {'full_audit': str(full).lower(), 'shard_count': 64,
-            'shards': json.dumps(list(range(64))),
+    return {'full_audit': str(full).lower(), 'shard_count': FULL_AUDIT_SHARDS,
+            'shards': json.dumps(list(range(FULL_AUDIT_SHARDS))),
             'library_repository': repository[1], 'library_revision': package['rev'],
             'library_path': '.lake/packages/veritile'}
 
@@ -88,6 +91,22 @@ def require_replay(plan: dict, report: dict) -> None:
     required = {n for c in plan['cases'] for ns in c['public_theorems'].values() for n in ns}
     if required - names:
         raise ValueError('Missing public theorem replay: ' + repr(sorted(required - names)))
+
+
+def library_modules(root: Path) -> list[str]:
+    """Every module of the pinned library that a benchmark file imports.
+
+    Building these once yields the complete library closure the corpus needs,
+    so audit shards restore it from a cache instead of each rebuilding it."""
+    sys.path.insert(0, str(root / 'scripts'))
+    from scripts.check_comparator_batch import header_imports
+    found = set()
+    for path in (root / 'bench').rglob('*.lean'):
+        found.update(name for name in header_imports(path.read_text(encoding='utf-8'))
+                     if name.split('.')[0].startswith('VeriTile'))
+    if not found:
+        raise ValueError('No library imports found under bench/')
+    return sorted(found)
 
 
 def build_targets(data: dict, index: int = 0, count: int | None = None) -> list[str]:
@@ -181,6 +200,9 @@ def main() -> None:
     p.add_argument('--shard-index', type=int, default=0)
     p.add_argument('--shard-count', type=int)
     p.add_argument('--github-output', type=Path)
+    p = sub.add_parser('library-modules')
+    p.add_argument('--write', type=Path, required=True)
+    p.add_argument('--github-output', type=Path)
     for name in ['checks', 'auditor', 'complete']:
         sub.add_parser(name)
     args = parser.parse_args()
@@ -204,6 +226,11 @@ def main() -> None:
         validate(ROOT, data)
         output({'build_args': ' '.join(build_targets(data, args.shard_index, args.shard_count))},
                args.github_output)
+    elif args.command == 'library-modules':
+        import hashlib
+        text = '\n'.join(library_modules(ROOT)) + '\n'
+        args.write.write_text(text)
+        output({'library_modules_sha256': hashlib.sha256(text.encode()).hexdigest()}, args.github_output)
     elif args.command == 'checks':
         run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests/python', '-p', 'test_*.py'])
         run([sys.executable, '-B', '-m', 'unittest', *TOOL_TESTS])

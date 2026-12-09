@@ -54,7 +54,32 @@ class BenchCITests(unittest.TestCase):
                     self.assertEqual(p['full_audit'], str(full).lower())
                     shards = json.loads(p['shards'])
                     self.assertEqual(shards, list(range(p['shard_count'])))
-                    self.assertEqual(p['shard_count'], 64)
+                    self.assertEqual(p['shard_count'], ci.FULL_AUDIT_SHARDS)
+
+    def test_shared_library_build_covers_every_benchmark_library_import(self):
+        modules = ci.library_modules(ROOT)
+        self.assertEqual(modules, sorted(set(modules)))
+        self.assertTrue(all(m.startswith('VeriTile') for m in modules))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            task = root / 'bench/examples/A'
+            task.mkdir(parents=True)
+            (task / 'Kernels.lean').write_text(
+                '/- import VeriTile.Ignored -/\nimport Mathlib.Data.Real.Basic\n'
+                'import VeriTile.Triton.Core\nimport bench.examples.A.IO\n\n'
+                'def x := 1\nimport VeriTile.NotAHeader\n')
+            (task / 'IO.lean').write_text('import VeriTileMath.X\nimport VeriTile.Triton.Core\n')
+            self.assertEqual(ci.library_modules(root), ['VeriTile.Triton.Core', 'VeriTileMath.X'])
+
+    def test_full_audit_shards_restore_the_library_build_and_never_rebuild_benchmarks(self):
+        workflow = (ROOT / '.github/workflows/bench-audit.yml').read_text()
+        audit = workflow[workflow.index('\n  audit:'):workflow.index('\n  complete:')]
+        self.assertIn('needs: [checks, library]', audit)
+        self.assertIn('fail-on-cache-miss: true', audit)
+        self.assertIn('key: ${{ needs.library.outputs.cache_key }}', audit)
+        # The judge compiles benchmark modules from its own source copy.
+        self.assertNotIn('shard-targets.txt" | xargs lake build', audit)
+        self.assertIn('xargs lake build < "$RUNNER_TEMP/library-modules.txt"', audit)
 
     def test_plan_reads_the_exact_dependency_lock(self):
         p = plan(ROOT, 'pull_request', '')

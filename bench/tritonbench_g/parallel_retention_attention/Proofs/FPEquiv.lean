@@ -1,3 +1,4 @@
+import bench.tritonbench_g.parallel_retention_attention.Proofs.RoundedRefutationBoundary
 import bench.tritonbench_g.parallel_retention_attention.FPEquiv
 import bench.tritonbench_g.parallel_retention_attention.Proofs.LegacyFPEquiv
 

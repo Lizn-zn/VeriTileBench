@@ -1,3 +1,5 @@
+import bench.tritonbench_g.token_softmax_bloom.Proofs.RoundedMigration
+
 import bench.tritonbench_g.token_softmax_llama.Proofs.ConditionalRounded
 import bench.tritonbench_g.token_softmax_llama.Proofs.RoundedEmptyAxis
 

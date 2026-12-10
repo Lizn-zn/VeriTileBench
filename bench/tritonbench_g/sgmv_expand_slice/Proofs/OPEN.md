@@ -1,18 +1,12 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.Repairs.SgmvExpandSlice.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。完整 grid：每个 segment 一次 launch，按 segment 顺序串行（segment 可在输出上重叠，旧调度同样按 batch 顺序），launch 内为该 segment 的全部 tile program（沿用旧 job 的 pid/numPids）；ABI 固定为旧定理要求的 FP32/FP16/FP32，三种元数据宽度与 ADD_INPUTS 保持任意；IO 为旧 IO 的六个输入，输出窗口取旧 IO 的结果读取窗口（全部输出格，含 segment 外的格）；admissible 为旧定理的元数据域与几何条件。旧 native 域中 FP16 权重字可往返的条件属于 Raw 字表示，在 rounded-real 输入下不再出现。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意 native 原语与余下代数，在 FP32/FP16/FP32 ABI、私有区域、segment 适配、维度一致、容量与连续布局条件下证明完整 grid 的结果读取等价，不使用浮点改写。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => launches (kernel (abi starts lengths adapters addInputs)) p shape segments`。
-  - `candidate`: `fun _ => launches (ByteSeparated.IndexReuse.kernel (abi starts lengths adapters addInputs)) p shape segments`。
-- **候选源码说明（公开入口原文）：** The candidate reuses the computed tile offsets instead of recomputing tile indices.
-- **保留的旧 headline：** `specification sgmv_grid_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 公开 candidate 注释所示结构改写未自动产生新数值规则义务；先证精确整数/寄存器重写及其程序连接。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+- **结论：等价。** [FPEquiv.lean](FPEquiv.lean) 的 `specification equivalence` 直接证明根目录公开原版与候选 `≡[R]`，对任意 `R : Rules`。没有增加数值条件或修改公开 IO、admissible、source、Legacy。
+- **范围（保留原范围）：** 完整 grid：每个 segment 一次 launch，按 segment 顺序串行（segment 可在输出上重叠，旧调度同样按 batch 顺序），launch 内为该 segment 的全部 tile program，使用原 pid/numPids。ABI FP32/FP16/FP32，三种元数据宽度与 ADD_INPUTS 任意；IO 为旧 IO 六个输入及完整输出窗口（含 segment 外的格）。公开元数据域、私有区域、维度匹配、segment 适配、容量与连续布局条件全部保留。无 segment/空列/跳过 segment 的调度亦覆盖。
+- **实际候选：** 仅复用已计算的 tile offsets，未提供 GPU 加速计时；不视为 GPU 实测优化。
+- **Legacy：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean) 完整保留。复用 `IndexPair.schedule_pair`、`PublicIO.schedule_safe_frame`、`SourceGrid.run_pids`、`SourceMemory.a_values/b_values`、`GridFold.fold_once`。
+- **数值连接：** [RoundedDotBridge.lean](RoundedDotBridge.lean) 用实际 rounded backend、同一 live FP32 carry 的 typed FP16 dotAcc 及同一 accumulation plans，`dot_support`、`body_run`、`body_safe` 证明实际局部 callback 与旧 total adapter 一致，不假定任意未使用的 dot 参数支持。[RoundedKernelBridge.lean](RoundedKernelBridge.lean) 分解实际 guard、整数循环、prefix/suffix，用共享 `rangeInt_backend_congruence` 证明 `original_congr`、`candidate_congr`，连接两边实际源码的完整执行和 TraceSafe；不是用 native 图替换真实 source。
+- **完整序列化与 IO：** [RoundedSerialization.lean](RoundedSerialization.lean) 的 `public_launches`、`serial` 恢复每个 segment 内的实际合法排列（保留外层 segment 顺序）。[RoundedValueLaw.lean](RoundedValueLaw.lean) 的 `value_law` 保留 FP16 narrowing、实际旧输出 FP32 load、cast 与加法，得到任一 tile 的完整数学执行关系。[RoundedOrderedResult.lean](RoundedOrderedResult.lean) 的 `ordered_result` 用 `GridFold.fold_once` 与唯一 owner 组合任意 segment 内顺序，同时保留跨 segment 叠加/覆盖顺序。[RoundedTypedCells.lean](RoundedTypedCells.lean) 的 `typed_schedule` 从精确公开 input cells 保持全部结果 storage tags，避免只比较 decoded-read 值。[RoundedGrid.lean](RoundedGrid.lean) 组合真实成功执行、独立两侧序列化、安全、完整 outputCell 与原 frame。
+- **非空真：** [RoundedWitness.lean](RoundedWitness.lean) 的 `legal_inputs` 给出整表 `nearestExactSingle`、标准界合法输入、非空 active segment/真实 CTA、精确输入 cells 及内存 bounds。
+- **公理：** 所有关键引理及公开 `equivalence` 附 `#axiomsClean`，仅标准基底。没有新增公理、规则表条目或 GPU 证据。

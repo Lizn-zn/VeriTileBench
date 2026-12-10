@@ -1,18 +1,10 @@
-# 保留：公开 RoundedKernelPair 题目
+# 结论：证明等价
 
-## VeriTile.Bench.Repairs.Int8Quantization.RoundedFP
+公开 `equivalence` 证明不变的 [公开题面](../FPEquiv.lean) 的完整已登记 host chunk 序列，包含 query/non-query、全部 active lanes、整数码和 scale 两个输出及 exterior frame。Legacy 原样保留。每个公开 chunk 已专门实例化为 singleton launch，故任意允许的 serialization 都恢复同一完整序列；这里没有替换成只执行 pid=0 的窗口，也没有宣称这些 chunk 可任意交换。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧按宿主的启动分块依次启动全部 program（每块的 kernel 按该块参数特化）；IO 与 RealCorrect 相同：FP32 输入行，输出 INT8 行与 FP32 块缩放；admissible 保留旧定理的宽度与块行数为正条件。旧定理里的软件乘法模型属于模型，不进入陈述。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在 FP32 软件乘法模型下证明两份完整调度程序等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => chunks (fun p w => _per_block_int8_repairedKernel (Grid.parameters p w)) p`。
-  - `candidate`: `fun _ => chunks (fun p w => _per_block_int8_repaired_candidateKernel (Grid.parameters p w)) p`。
-- **候选源码说明（公开入口原文）：** The candidate folds the bias into a selected sign.
-- **保留的旧 headline：** `specification bias_fold_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 单 program context 可用 of_one_program(_on) 或 of_strict；还需把 actual pids、参数、原合同映射到旧执行证明，而不是改成 pid=0。 需在实际 kernel AST 核对运算次序及每个 literal/cast tag；只有完全相同的舍入输入或已准入的局部等式才可用于全域结果。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+- `RoundedHalfSigns.half_signs` 从整表 MUL-ONE、舍入结果所属 fp32 grid 与 odd symmetry 证明实际符号乘法与提前折叠的常数相等，**不**假定两个字面量恰好等于实数 0.5/1。
+- `RoundedNumeric.clip_small`、`biased_small` 验证实际 max/min 和 FP32 舍入，含 NaN 与两种 infinity；有限 clipped 值的绝对值至多 127.01，biased 严格小于 128；`trunc8_defined` 证明对应截断 INT8 操作确实返回值，不用默认 0 掩盖转换失败。
+- `RoundedSteps`、`RoundedPrecast`、`RoundedExecution` 逐句复用 Legacy BiasFold 和 Revision002 的运行证明；转换位置使用已证数值界连接到实际 partial conversion。
+- `RoundedSafetyParts` 与 `RoundedSafety` 核对原始 source 以及候选实际 load/store/分支和 mask 的 trace；`RoundedGrid.complete` 复用 RawKernel.complete 及 QuantizationIO.frame，证明完整序列成功且具有相同终态、公开 IO 观察及 frame。
+- `RoundedWitness.legal_inputs` 给出非空 width=1、blockRows=1、一个合法 launch 的标准输入及整张表的 nearestExactSingle 舍入见证。各定理以 `#axiomsClean` 审计，仅允许 standard base。
+- 未提供 GPU 加速计时；本结果不是硬件逐位实验或性能结论。

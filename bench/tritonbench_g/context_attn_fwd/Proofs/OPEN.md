@@ -20,3 +20,9 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 复核 PairEquivalence 的同一 jobs 列表比较；公开只有 BN>0。需要证明各 CTA 对实际 Q/K/V/metadata 的读取在其他 CTA 写回后保持，且输出写回相容，再连接实际 backend/dot。缺独立顺序不干扰事实，不能直接用同序旧定理。
+
+## 本次实际 Legacy / bridge 迁移（仍 OPEN）
+
+- [RoundedBindingGap.lean](RoundedBindingGap.lean) 的 `same_source` 复用 Legacy 精确整数索引改写，直接在任意实际 Algebra 上证明执行及 trace safety 一致。`no_strong_refutation` 连接实际完整 launch，任取原排序可选择对应候选排序，因而不能给出整表强反证。
+- `input_channel_dtype` / `public_input_reads_default` 证明公开三个 Q/K/V 输入通道的 exact-cell tag 为 .fp32；对任意满足 InputCells 的活跃绑定，按 .real 读取该单元只能得到 defaultValue。与此同时 `source_query_load` 核对实际 FP32 compute load，`actual_load_uses_real_cells` 证明该指令在 Structural 模型实际读 .real 单元。
+- 此标签不一致阻断 Legacy 已证 decoded payload/原始数组与公开 exact-cell 绑定的迁移，且不能靠忽略 Q/K/V 实际值宣称一个有意义的无条件等价结果。公开 IO/源码均不得修改；需要维护者核对标签—解释连接。此外原 Legacy 的相同列举顺序结果不足以推出公开任意独立 grid 次序。继续保留 OPEN；上面的辅助结果均通过公理审计，不计入 headline。无 GPU 性能证据。

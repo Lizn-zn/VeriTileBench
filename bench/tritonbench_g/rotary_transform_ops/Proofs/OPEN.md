@@ -1,18 +1,9 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.Repairs.RotaryTransformOps.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **结论：证明。** `specification equivalence`，直接证明公开题面。
 - **新规格：** [FPEquiv.lean](../FPEquiv.lean)。完整 grid：一次 launch 启动全部 program（沿用旧 job 的 program id 与 numPids；空形状不启动）；IO 为旧 IO 的六个输入，输出窗口取旧 IO 的结果读取窗口（整行，含复制的尾部）；admissible 为旧定理的配置有效性与旧 Ready 域。
 - **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意 native 指令集与 cu64/off64 选择，在有效配置与 Ready 域下证明完整 grid 的结果读取等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => launches (TypedExecution.kernel c.shape cu64 off64) c`。
-  - `candidate`: `fun _ => launches (XorPair.kernel c.shape cu64 off64) c`。
-- **候选源码说明（公开入口原文）：** The candidate indexes the rotation partner of each lane by xor.
-- **保留的旧 headline：** `specification rotary_grid_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 公开 candidate 注释所示结构改写未自动产生新数值规则义务；先证精确整数/寄存器重写及其程序连接。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+- **证明路线：** [RoundedExecution.lean](RoundedExecution.lean) 复用实际 TypedExecution 成功执行，并保留每次真实 FP32 load/cast、literal 和源算术顺序的 scatter 公式；[RoundedLocal.lean](RoundedLocal.lean) 使用旧 Work 几何和 disjoint readback 连接实际写回；[RoundedSchedule.lean](RoundedSchedule.lean) 证明未执行 Work 的输入保持、独立 CTA 顺序、完整 raw frame；[RoundedSafety.lean](RoundedSafety.lean) 按实际源码片段逐个验证 setup、indices、loads、stores 和控制流安全。复用 XorPair 的 `execution_eq` / `safety_iff` 严格地址变换，`of_strict_launches` 连接两个独立完整序列化。
+- **范围：** 完整 3D grid、合法宽度限制、packed metadata、原 inplace/split/interleaved/conjugate/offset 设置、两种整数宽度、空 launch、未旋转尾部全部保留。无新增数值条件；`legal_inputs` 给出整表标准输入非空见证，公开定理及见证均接受 `#axiomsClean`。未提供 GPU 加速计时。

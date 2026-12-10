@@ -1,5 +1,18 @@
-import bench.tritonbench_g.token_softmax_bloom.FPEquiv
-import bench.tritonbench_g.token_softmax_bloom.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.token_softmax_bloom.Proofs.RoundedMigration
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+import bench.tritonbench_g.token_softmax_llama.Proofs.ConditionalRounded
+import bench.tritonbench_g.token_softmax_llama.Proofs.RoundedEmptyAxis
+
+namespace VeriTile.Bench.Repairs.TokenSoftmaxBloom.RoundedFP
+open VeriTile Triton FP.Structural RoundedExt
+open VeriTile.Bench.Repairs.TokenSoftmaxLlama.Strided
+noncomputable section
+
+theorem equivalence_of_positive_separate (p : Parameters) (work : List Grid.PID)
+    (positive : 0<p.width) (sep : Grid.Separate p) (R : Rules) :
+    equivalenceProblem p work R :=
+  TokenSoftmaxLlama.RoundedFP.equivalence_of_positive_separate p work positive sep R
+
+#axiomsClean equivalence_of_positive_separate
+end
+end VeriTile.Bench.Repairs.TokenSoftmaxBloom.RoundedFP

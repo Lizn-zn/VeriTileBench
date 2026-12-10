@@ -1,8 +1,9 @@
-# 保留：公开 RoundedKernelPair 题目
+# 结论：证明等价
 
-## VeriTile.Bench.Repairs.IvDependentMatmulDotShape.RoundedFP
+在 [Proofs/FPEquiv.lean](FPEquiv.lean) 中的 `specification equivalence` 完成不变的 [公开入口](../FPEquiv.lean) `original g schedule ≡[R] candidate g schedule`。范围仍为 **完整 grid**、全部五种现有 pointer schedule 及任意不同的选择，使用既有原始 Layout 与 64 位 Launchable 条件；两边均使用 .accumulator（live carry 的三参数 dot），不把它等同于两参数 dot 后相加。不新增数值条件或改源码/Legacy。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧在完整 grid 上以任意顺序启动所有 program，kernel 都是带 live carry 的版本，只是指针阶段调度不同（原调度 vs 任一其他调度）；IO 与 RealCorrect 相同；admissible 保留旧定理的布局与 64 位启动条件。旧定理里的原生剖面属于模型，不进入陈述。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在原生 FP32 剖面下证明同一 live-carry kernel 的两种指针调度等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
+- `RoundedReference` 与 `RoundedExecution` 根据 Legacy 的实际五种指针-stage invariants、循环、动态 K 边界与 `Schedules.execution_memory` 迁移到 RoundedExt 全模型。真实初值与两种加载 mask 默认值由 `Rounding.round_none_zero` 给出；实际 `.dotAcc` 使用任意 TF32 preprocessing、dot plan 和实际 live accumulator，而非旧 K8 选择；tail 保留**两个不同的、默认 slot 的** FP16 narrowing 与 FP32 store cast。
+- `RoundedEntry`、`RoundedTail` 证明真实寄存器、地址和写回；`RoundedSafety` 复用 Legacy 的 generic `SourceSafety.body_safe` 等访问证明，绑定实际执行状态和每个合法 CTA。
+- `RoundedGrid` 复用原 canonical owner/index、覆盖、active 地址单射、掩码和 frame。Layout 的 C≠A、C≠B 保留输入区域；每个输出由同一初始输入决定。通过任意排列的完整 grid 得出同一精确输出及 frame。 `RoundedPublic.complete` 将两侧独立序列化恢复成实际 grid，并比对无关 pointer schedule 的 recurrence。
+- `RoundedWitness.legal_inputs` 给出非空 1×1×1、preLoad 与 postLoad、实际地址/布局、标准输入和全表舍入见证。各核心定理与公开 headline 经 `#axiomsClean` 验证。
+- 未提供 GPU 加速计时；不是 GPU 逐位或性能实验。

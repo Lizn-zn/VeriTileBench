@@ -1,5 +1,6 @@
-import bench.tritonbench_g.context_attn_nopad.FPEquiv
-import bench.tritonbench_g.context_attn_nopad.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.context_attn_nopad.Proofs.RoundedOrdering
+import bench.tritonbench_g.context_attn_nopad.Proofs.RoundedAliasWitness
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The existing public full-grid problem remains OPEN. Same-order actual
+execution and safety match, but the independent-serialization ownership
+obligation is not supplied by the public metadata-only admission. -/

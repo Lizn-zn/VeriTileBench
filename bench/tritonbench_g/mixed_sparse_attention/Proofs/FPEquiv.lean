@@ -1,5 +1,15 @@
-import bench.tritonbench_g.mixed_sparse_attention.FPEquiv
-import bench.tritonbench_g.mixed_sparse_attention.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.mixed_sparse_attention.Proofs.RoundedPublic
+import bench.tritonbench_g.mixed_sparse_attention.Proofs.RoundedWitness
+namespace VeriTile.Bench.Repairs.MixedSparseAttention.RoundedFP
+open VeriTile Triton FP.Structural RoundedExt
+open Whole002 Source Whole Checked
+open scoped VeriTile.Spec
+noncomputable section
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+specification equivalence (c : Config) (caps : Fin (KernelIO.inputs c).length→Nat) (R : Rules) :
+    original c caps ≡[R] candidate c caps :=
+  complete c caps R
+
+#axiomsClean equivalence
+end
+end VeriTile.Bench.Repairs.MixedSparseAttention.RoundedFP

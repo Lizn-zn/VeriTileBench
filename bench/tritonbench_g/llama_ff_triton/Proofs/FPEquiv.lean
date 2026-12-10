@@ -1,5 +1,3 @@
-import bench.tritonbench_g.llama_ff_triton.FPEquiv
-import bench.tritonbench_g.llama_ff_triton.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.llama_ff_triton.Proofs.RoundedOrdering
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! Actual source migration results; the unchanged public pair remains OPEN. See OPEN.md. -/

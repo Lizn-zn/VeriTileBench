@@ -1,5 +1,4 @@
-import bench.tritonbench_g.quantize_copy_kv.FPEquiv
-import bench.tritonbench_g.quantize_copy_kv.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.quantize_copy_kv.Proofs.RoundedUnderflowFailure
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! Still OPEN: the actual public domain permits nonzero data with a
+zero FP16 scale and an undefined integer conversion. See OPEN.md. -/

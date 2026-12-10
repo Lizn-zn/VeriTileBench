@@ -1,3 +1,4 @@
+import bench.tritonbench_g.block_sparse_attn.Proofs.RoundedOrdering
 import bench.tritonbench_g.block_sparse_attn.FPEquiv
 import bench.tritonbench_g.block_sparse_attn.Proofs.LegacyFPEquiv
 

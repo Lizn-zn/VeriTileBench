@@ -20,3 +20,11 @@
 ## 实际迁移发现的顺序冲突
 
 `Proofs/OrderObstruction.lean` 中 `order_obstruction` 给出 n=513、两个 CTA（block=512）、base=2、输入 stride=1、输出 stride=0、X/Y 两个分离 region 的整表模型 `exact` 实例。X 前 512 个输入为 0，第 513 个为 1；所有输入在 StandardInputs 内，满足公开 `admissible`、`InBounds`、`InputCells`。两份源码真实执行均 TraceSafe 和成功：原版顺序 [0,1] 时 Y[0]=2，候选顺序 [1,0] 时 Y[0]=1。旧 `kernel_execution` 直接接上实际 rounded source，每个 tile 的写回值由其实际执行证明，不是 GPU 实验。`#axiomsClean order_obstruction` 验证该辅助定理。此冲突说明公开的任意独立顺序一致性缺少输出写地址不冲突/相应读写分离条件；但候选也允许 [0,1]，因此此见证不满足 `RoundedKernelPair.refutes` 要求的“每一种候选顺序均不等”，不能计为公开反证。保持 OPEN，不修改公开 IO 或 admissible。
+
+
+## 完整独立 grid 条件定理与强反证边界
+
+- [RoundedConditional.lean](RoundedConditional.lean) `equivalence_of_separate`：对原样公开命题证明条件等价，前提为 `0<n`、输出视图在给定容量内合法、输出 stride 非零、输入输出读写 footprint 不相交。使用 Legacy `kernel_execution`/`programs_execution`、`WholeHost.tile_contract`、`tiles_success` 与 `capped_covers`；通用 `serialization_mapped` / `of_strict_launches` 连接双方独立任意允许 CTA 排列、每个 CTA 内部的 grid-stride loop、公开 `InBounds`/`InputCells`、每格输出和完整 frame。幂函数、cast、读写顺序都未被改写。
+- 原 `admissible=True` 不蕴涵这些额外条件，故不作无条件 headline。保留上文既有实际 `order_obstruction`（整表、合法输入、两侧成功安全、不同最后写者）；这是对全序列化等价的具体缺口，不是强反证。
+- `no_strong_refutation` 直接从实际两侧相同 CTA 顺序的旧 flat tile 执行模型推出同一完整 memory。原版任何结果都可由候选选择同序复现，故上面的顺序反例不能成为 `RoundedKernelPair.refutes` 所需的整表强反证。两条新增定理及既有反例均纳入 `Proofs/FPEquiv.lean` 的构建和公理检查。
+- 未修改公开 IO、候选或者数值条件；本题仍 OPEN，未提供 GPU 加速计时。

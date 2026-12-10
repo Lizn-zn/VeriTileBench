@@ -1,5 +1,6 @@
-import bench.tritonbench_g.pow_scalar_tensor.FPEquiv
-import bench.tritonbench_g.pow_scalar_tensor.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.pow_scalar_tensor.Proofs.RoundedConditional
+import bench.tritonbench_g.pow_scalar_tensor.Proofs.OrderObstruction
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The public problem is still OPEN. The conditional complete-grid theorem
+and the independently ordered actual execution obstruction are not an
+unconditional specification or a strong refutation. See OPEN.md. -/

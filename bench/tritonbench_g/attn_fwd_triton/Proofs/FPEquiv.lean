@@ -1,3 +1,4 @@
+import bench.tritonbench_g.attn_fwd_triton.Proofs.RoundedOrdering
 import bench.tritonbench_g.attn_fwd_triton.FPEquiv
 import bench.tritonbench_g.attn_fwd_triton.Proofs.LegacyFPEquiv
 

@@ -1,5 +1,5 @@
-import bench.tritonbench_g.matrix_vector_multip.FPEquiv
-import bench.tritonbench_g.matrix_vector_multip.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.matrix_vector_multip.Proofs.RoundedFmaGuard
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! The public full-grid problem remains OPEN. The changed actual FMA
+statement is proved equal under the exact reached-operation finite guards;
+the guarded invariant and complete rounded grid result are not yet closed. -/

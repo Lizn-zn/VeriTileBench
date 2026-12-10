@@ -1,18 +1,10 @@
-# 保留：公开 RoundedKernelPair 题目
+# 结论：证明等价
 
-## VeriTile.Bench.Repairs.ChunkGlaSimpleMinDotTile.RoundedFP
+公开 `equivalence` 位于 [Proofs/FPEquiv.lean](FPEquiv.lean)，直接证明 [原公开题面](../FPEquiv.lean) 的 `original c scale ≡[R] candidate c scale`，保留完整 3D grid、源码的显式 FP32 `scale`、正 BT 契约、全部掩码和 K 循环。未更改 public IO、kernels、Legacy 或 RealCorrect。旧 `whole_kernel_equiv` 的符号图和观察保持原样。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。完整 grid：两侧在一次 launch 中启动全部 program（沿用旧 native IO 的 program id 与 numPids）；`scale` 为源码常量参数（旧定理使用固定的 ABI 标签）；IO 为旧 native IO 的五个平铺输入与 FP32 输出；admissible 为旧定理的 0 < BT。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在 0 < BT 下对任意符号输入证明完整 grid 的 native 执行等价（scale 为固定 ABI 标签，native 标量下降作为输出观察）。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
+- `RoundedBackend.lean` 重放真实 typed 源码三段，对每个实际舍入和 plans 证明执行和安全与 Legacy generic `FPValue` adapter 一致。末尾的 FP32 store conversion 原来使用无 tag 的 precision slot；在 adapter 中显式接上该真实 slot，未把它当成 `.fp32` slot 或假设它们相等。
+- `RoundedConnection.lean` 的 `dots` 实例化所有三个真实 `allow_tf32=False` dot 为 rounded dotValues，含任意合法树和链；`source_congr` 经共享 `rangeInt_backend_congruence` 和 `append_backend_congruence` 迁移完整源码。
+- `RoundedGrid.lean` 复用 `FPGrid.complete`、`FPGrid.returned`、`IONativeSafety.source_safe` 和 `PairSource.execution_eq/safe_iff`；两侧各自任取允许的完整 permutation。所有 active 输出 exact tagged cells 一致、全体执行安全成功、外部 frame 保留。不是固定列举顺序、单个 CTA 或实数数学公式的等价。
+- `RoundedWitness.lean` 的 `legal_inputs` 提供 B=H=T=K=V=BT=1 的合法非空 grid、输入 bound 和 `nearestExactSingle_admitsTable` 全规则表见证。各公开/关键定理经过 `#axiomsClean`，仅标准 Lean 公理。
 
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [launch (kernel c scale) c]`。
-  - `candidate`: `fun _ => [launch (rowReusedKernel c scale) c]`。
-- **候选源码说明（公开入口原文）：** The candidate reuses the generated lane vector for row addresses.
-- **保留的旧 headline：** `specification whole_kernel_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 使用不同 IO 判断或证明接口；需从这两个实际 source 的执行与安全结果得到当前 ProgramIO exact-cell 输入和原 observer/frame 的完整判断，不能仅由旧 ≡[[]] 的定理名推出。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 公开 candidate 注释所示结构改写未自动产生新数值规则义务；先证精确整数/寄存器重写及其程序连接。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+**现有范围限制：** 公开输入来自原 native IO 的五个平铺 FP32 存储视图（Lean `.real`）和完整 FP32 输出。仅比较当前 CSE candidate 的重用行 lane vector；不主张其他 storage branch 或改写的结论。候选未提供 GPU 加速计时，等价证明不代表 GPU 实测或速度优势。

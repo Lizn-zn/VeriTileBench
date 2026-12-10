@@ -20,3 +20,9 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 核对旧 PairIO 的 schedule 固定顺序与源码 C 写回。公开只有 SMS>0，C stride cm/cn 未被限制为 injective；不同 CTA 可能写同一物理位置。缺两侧独立顺序下兼容重叠写入及输入保持的证明，或强 comparator 反例（仅挑两个不同顺序得到不同结果不满足要求）。
+
+## 实际 persistent grid 重叠的形式化核对（仍 OPEN）
+
+`RoundedMigrationGap.lean` 的 `no_strong_refutation` 对实际两侧所有状态的同序执行和安全等同建立了现有强反证的不可用性。`legal_overlap` 则给出完整公开输入界、整张规则表舍入及合法参数见证：M=129、N=1、K=1、SMS=2、FP16、C row stride=0，两块不同 CTA 的活跃 lane 写同一物理输出地址。它证明公开契约并未保证 grid 的写地址相离，不能把旧固定顺序结果直接用于独立排列的 `of_strict_launches`。
+
+该见证没有证明两次写入的值不同，因而不是非等价反例；仍需证明所有重叠写入值兼容及初始输入保持，或在不修改公开契约的前提下给出更强的顺序独立论证。上述内部定理均带 `#axiomsClean`。保持 OPEN；未提供 GPU 加速计时。

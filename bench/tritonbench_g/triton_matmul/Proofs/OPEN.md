@@ -1,18 +1,11 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.TritonBenchG.TritonMatmul.Repair.KernelOnly.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **结论：证明完整 grid 等价。** `RoundedFP.equivalence` 直接证明现有公开题面，覆盖 FP16 与 E4M3 两种实际 storage。
+- **证明路线：** Legacy 的 native Word headline 下方包含任意代数的 `grid_order_correct` 和 `PrimitiveLaws`。选择真实 rounded backend 的 typed `dotAcc` 并逐字段证明旧 adapter 不改变后端（两个窄输入格式下的合法 dot 语义始终有定义）。直接由现有 `dotEntry` 和 plans 构造 `Numerics`，逐项证明 initial/load zero、dot accumulation、output cast 的局部连接；不把两个 cast 合并或重排。
+- **完整网格：** `serialization_mapped` 恢复两侧各自独立的 pid 排列；复用 `PublicIO.schedule_safe/schedule_eq`、`grid_order_correct`、`Pair.schedule_run/schedule_safe`，覆盖每个实际程序的输出 cell、成功、安全与外部 frame。原 candidate 只改变分组整数 shift。
+- **范围及公理：** 公开 A/B/C IO、C 与 A/B 分离、实际 grid 配置、两种 dtype 不变；`legal_inputs` 给出非空标准输入及整表准入舍入见证。两个公开证明结果使用 `#axiomsClean`；未添加数值规则，未提供 GPU 加速计时。
+
 - **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧在完整 grid 上以任意顺序启动所有 program；IO 为按原步长读取的 A、B 与输出 C（FP16 或 E4M3 存储）；admissible 保留旧定理的输出分离条件（旧定理的 grid 排列 Perm 假设由任意顺序启动吸收）。
 - **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在原生 FP32 字代数与给定指令下证明两份完整 grid 程序等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [.ofJobs (Source.typed g.request.parameters g.storage) (jobs g)]`。
-  - `candidate`: `fun _ => [.ofJobs (CandidateSource.typed g.request.parameters g.storage) (jobs g)]`。
-- **候选源码说明（公开入口原文）：** The candidate uses exact group-width shift arithmetic at GROUP_SIZE_M=8.
-- **保留的旧 headline：** `specification grid_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 具体还要核对 ofJobs 丢弃旧 job.backend/arguments 的定义与真实 runtime 绑定；不得省略必要参数。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。

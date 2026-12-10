@@ -1,18 +1,11 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.Repairs.Conv2d.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **结论：证明完整三轴 grid 等价。** `RoundedFP.equivalence` 直接证明现有公开命题，覆盖全部 FP16/FP32 operand 和 TF32 flag 分支。
+- **证明路线：** 从实际 rounded backend 选取 Legacy `KernelHalf.Dot`、`KernelDefault.Dot`。半精度 typed dot 的 adapter 逐字段相等；FP32 typed dot 只在真正的 `allowTF32 := some flag` 调用上证明成功及相同解释。逐段检查 source prelude、c 循环体、epilogue；通过 `range_backend_congruence` 和新增的 `counted_loop_backend_congruence` 把 h/w/c 嵌套循环接到实际 trace safety 和执行，保留原始 split dot/add（不使用旧 compiler contraction 的代数假设）。
+- **完整网格：** 复用 `KernelGrid.run_correct`、`owner_mem`、真实 mask 源访问窗口与 `Pair.kernel_run/kernel_safe`；`of_strict_launches_on` 处理两侧各自独立的三轴合法 perm。所有 typed FP32 输出及完整 exterior frame 一致。
+- **范围、证据与公理：** 保持现有 `Valid s` 条件、strided input/weight 读窗口、完整 output grid；`legal_inputs` 给出非空、符合 StandardInputs 的整表准入舍入见证。无新增数值规则，未提供 GPU 加速计时。等价定理与见证均有 `#axiomsClean`。
+
 - **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧在完整三轴 grid（含冗余的分组特征 program）上以任意顺序启动所有 program；IO 为输入、权重与输出张量（按实际步长）；admissible 保留旧定理的形状合法性条件。
 - **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在任意数值运算与任意标志下证明两份完整 grid 程序等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [launch (Pair.originalKernel s f) s]`。
-  - `candidate`: `fun _ => [launch (Pair.kernel s f) s]`。
-- **候选源码说明（公开入口原文）：** The candidate strength-reduces the fixed-128 row base.
-- **保留的旧 headline：** `specification grid_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 使用不同 IO 判断或证明接口；需从这两个实际 source 的执行与安全结果得到当前 ProgramIO exact-cell 输入和原 observer/frame 的完整判断，不能仅由旧 ≡[[]] 的定理名推出。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。

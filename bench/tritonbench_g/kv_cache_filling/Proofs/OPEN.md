@@ -20,3 +20,8 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 复核 `Interface.source_safe` / `SharedExecution.executed`。旧安全首先使用 `Interface.inputDomain r j vals` 把 src/dst 两个实际元数据单元等同 sourceRow/destinationRow；公开 admissible 只要求 Domain r 和 j∈jobs r，未约束这两个通道等于 j。读写和 frame 按 j 登记，旧安全无法直接迁移。另 INT4/INT8 的 QuantProfile.algebra 给 byte conversion 全函数，实际 rounded conversion 的定义域仍需证明。保留，不假设元数据等式或总转换。
+
+## 实际 rounded 迁移进展（仍 OPEN）
+
+- [RoundedFrameGap.lean](RoundedFrameGap.lean) 复用 Legacy CopyExecution.execute / result_read，形式化实际 policy=copy 两侧成功并将 keyCache[1] 写为 1。请求、job 均合法，src=0、dst=1 是公开允许的输入，IO 的选定 job 则是 dst row=0；整表 exact 舍入、StandardInputs、InBounds 和 exact InputCells 全部成立。两侧实际写到声明 output 以外，违反 frame；public_frame_failure 证明该完整 Pair 并非 Equivalent。
+- 旧 Interface.inputDomain 强制输入 src/dst 等于该 job 的 sourceRow/destinationRow，公开 admissible 只有 Domain 和 job membership，没有该联系。因此不能直接迁移旧正确性。它不是用户要求的强输出分离 refutation（两侧在此见证实际相同）；保留 OPEN，待维护者决定公开元数据绑定。不改公开题面，不声称 GPU 结果。

@@ -1,18 +1,7 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证：公开 RoundedKernelPair 题目
 
-## VeriTile.Bench.Repairs.MaskedSelect.RoundedFP
-
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧分别在各自配置的完整一维 grid 上以任意顺序启动所有 program（设置 num_programs）；IO 与 IO.selectionIO 相同；admissible 保留旧定理的两个配置均在 configs 中、区域分离，以及前缀计数输入与选择一致的输入域。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在任意代数与空规则集下，于精确输入格与前缀域上证明两个配置的完整调度等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [.ofInvocations (kernel {p with width := left.width}) (IO.schedule Exact.back p left)]`。
-  - `candidate`: `fun _ => [.ofInvocations (kernel {p with width := right.width}) (IO.schedule Exact.back p right)]`。
-- **候选源码说明（公开入口原文）：** The same kernel under the other autotune configuration (block width and grid).
-- **保留的旧 headline：** `specification masked_select_configuration_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 使用不同 IO 判断或证明接口；需从这两个实际 source 的执行与安全结果得到当前 ProgramIO exact-cell 输入和原 observer/frame 的完整判断，不能仅由旧 ≡[[]] 的定理名推出。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 该候选改变表达式/加载或 mask 的求值位置、循环/配置或调度；需要相应的 loop invariant、读写别名/覆盖或 mask 等价证明（依实际候选），不能从单次输出公式直接得出全部序列化执行一致。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+- **结论：等价。** [Proofs/FPEquiv.lean](FPEquiv.lean) 的 `specification equivalence` 对 [公开原题](../FPEquiv.lean) 的两种 autotune 配置直接成立。
+- **证明路线：** [Legacy](LegacyFPEquiv.lean) 保留；迁移其 prepared prefix 关系、活动写地址单射、稳定 scatter、执行安全及 frame。真实 backend 的 FP32 load 可能舍入，不用旧 `copyBackend` 的载荷恒等假设；两份真实源码选中同一输入时写回同一个实际 FP32 load 值。各自配置的所有合法 grid 排列均覆盖该选中输入，`serialization_mapped` 和 `RoundedKernelPair.of_strict_launches` 连接公开判断。
+- **原范围：** 两种列出的 autotune 配置，各自完整 grid 和任意独立顺序；保留 `KernelSeparate`、输入选择 mask 与 inclusive prefix 的关系，只比较公开的有效输出前缀及 frame。未更改配置、IO 或源码。
+- **非空性、公理：** `legal_inputs` 给出列出的配置、分离区域、合法 mask 和 prefix 以及 StandardInputs、InBounds、InputCells 与整表舍入；两定理附 `#axiomsClean`。
+- **证据范围：** 形式化规则集下等价，而非 GPU 逐位测量或性能对比；未提供 GPU 加速计时。

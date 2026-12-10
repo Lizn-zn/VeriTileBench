@@ -1,5 +1,4 @@
-import bench.tritonbench_g.attention_kernel.FPEquiv
-import bench.tritonbench_g.attention_kernel.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.attention_kernel.Proofs.RoundedConditional
+import bench.tritonbench_g.attention_kernel.Proofs.RoundedWitness
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! Actual migration results; the unchanged unconditional public pair remains OPEN. See OPEN.md. -/

@@ -16,3 +16,9 @@
 - **保留的旧 headline：** `specification score_scaling_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
 - **当前未闭合义务：** 旧入口依赖 ProfiledRewrite/ProfiledMemory 的 execution/guarded 语义；即使两执行的 Option 结果相等，也须补齐实际 rounded 后端成功运行、公开 InBounds 导出的 TraceSafe、输出 cell 和外部 frame。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
 - **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+
+## 实际 Legacy / rounded 全 grid 连接检查
+
+`RoundedBindingGap.lean` 的 `public_source` 将公开 source 接到旧 FPEngine 源码，`prelude_run` 与 `actual_loaded_key` 在真正 rounded 后端证明完整前缀的实际 K load；旧 dot adapter 只作为该无 dot 前缀的辅助证明，不能代替整个 loop。 `public_input_dtype` 和 `public_input_reads_default` 证明公开 exact-cell IO 的活跃输入均标为 .fp32，而用 .real 读取时返回 default；`key_load_uses_real` 定位真实 K load 的标签读取不匹配。需要维护者确认并统一题面 IO 与 Structural FP32 load 的 payload 标签，不能把读取 default 当成完成实际 FP32 输入比较。
+
+`RoundedSameSource.lean` 直接在实际 rounded 后端证明任意 Ext（含特殊值）下同一 FP32 乘法操作数交换、全部 window/evenM/evenN 分支、完整实际循环的执行相等。 `no_strong_refutation` 进一步把原版任意完整 CTA 排列映射为候选相同的合法 CTA 排列，包含 empty dispatch，排除了所有候选排列均观察不等的强反证。仍未验证两侧独立完整排列的 success/safety/frame 及公开标签连接，不改变公开题面，不登记 headline。所有辅助结论审计公理。候选未提供 GPU 加速计时。

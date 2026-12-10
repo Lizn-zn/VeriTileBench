@@ -1,5 +1,5 @@
-import bench.tritonbench_g.quantize_kv_copy.FPEquiv
-import bench.tritonbench_g.quantize_kv_copy.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.quantize_kv_copy.Proofs.RoundedConditionalGrid
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-! Still OPEN. The full public pair is proved under an explicit signed8
+conversion domain, and same-order replay rules out a strong refutation.
+See OPEN.md for the remaining numerical obligation. -/

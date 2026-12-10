@@ -1,5 +1,14 @@
-import bench.tritonbench_g.attention_fwd_triton2.FPEquiv
-import bench.tritonbench_g.attention_fwd_triton2.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.attention_fwd_triton2.Proofs.RoundedGrid
+import bench.tritonbench_g.attention_fwd_triton2.Proofs.RoundedWitness
+namespace VeriTile.Bench.Repairs.AttentionFwdTriton2.RoundedFP
+open VeriTile Triton Whole001 Source
+open scoped VeriTile.Spec
+noncomputable section
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+/-- The two independently serialized full grids of the selected FP32/FP16/BF16
+attention source, with only the signed row-base index changed to a shift. -/
+specification equivalence (p : Parameters) (R : Rules) : original p ≡[R] candidate p := complete p R
+
+#axiomsClean equivalence
+end
+end VeriTile.Bench.Repairs.AttentionFwdTriton2.RoundedFP

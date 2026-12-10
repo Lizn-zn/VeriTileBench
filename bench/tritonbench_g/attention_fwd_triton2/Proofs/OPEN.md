@@ -1,22 +1,10 @@
-# 保留：公开 RoundedKernelPair 题目
+# 结论：证明等价
 
-## VeriTile.Bench.Repairs.AttentionFwdTriton2.RoundedFP
+公开 `equivalence` 位于 [Proofs/FPEquiv.lean](FPEquiv.lean)，直接证明原 [公开入口](../FPEquiv.lean) `original p ≡[R] candidate p`。保留原 `∃ bases, Domain p bases` 和输出与所有输入 region 分离的条件、完整三维 grid、全部实际 TF32/FP32/FP16/BF16 精度、源码控制与尾部掩码。原 Legacy `grid_equiv` 原样不动。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧在完整 grid 上以任意顺序启动所有 program；IO 为完整的输入与输出数组；admissible 保留旧定理的 Domain 与输出区域分离条件。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在任意代数与 dot 引擎上、空规则集下证明两份完整 grid 源码等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
+- `RoundedBodySteps.lean` 和 `RoundedBodySafety.lean` 独立核对原版的实际 21 条 loop body，对每个公开 Rounding 和所有合法 Plans 使用实际 `dotValues` 和真实 cast/load/sum slot，特别不合并 FP16 内部与 BF16 存储格式。
+- `RoundedEdges.lean` 完整前后缀执行和安全，`RoundedConnection.lean` 复用新增的通用 `list_backend_congruence_of_steps` 和 `dynamic_range_backend_congruence`（`bench/support/FP/Rounded/StatementCongruence.lean`）与已有 `append_backend_congruence` 来连接真实完整动态 loop 后端。通用 helper 只依赖已有 backend 语义，不 import 任一 task。
+- `RoundedGrid.lean` 复用 `Pair.kernel_run/kernel_safe`（实际 arbitrary Algebra，只有 row-base signed multiply 变 shift）、`IOResults.implements` 及 `serialization_mapped`、`schedule_congruence`：两侧可以独立选取任意合法完整 permutation，得到安全、成功、实际 BF16 tagged output cells 一致及完整外部 frame。
+- `RoundedWitness.lean:legal_inputs` 提供 B=H=length=1、密集 96-width 的公开合法非空 grid、真实全规则表舍入及 StandardInputs/InBounds/exact input cells。所有关键结果及公开定理 `#axiomsClean` 只含标准 Lean 公理。
 
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [launch (Source.kernel p) p]`。
-  - `candidate`: `fun _ => [launch (Pair.kernel p) p]`。
-- **候选源码说明（公开入口原文）：** The candidate is the existing shifted source.
-- **保留的旧 headline：** `specification grid_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 该候选改变表达式/加载或 mask 的求值位置、循环/配置或调度；需要相应的 loop invariant、读写别名/覆盖或 mask 等价证明（依实际候选），不能从单次输出公式直接得出全部序列化执行一致。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
-
-## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
-
-核对 `Pair.kernel_run` / `Pair.kernel_safe` 与 `KernelInterface.complete_raw`：后者已通过任意排列的完整 grid 得到 BF16 输出及 RawFrame，但运行使用 `FP.ProfiledRewrite.engine (withDot M dot)`；`Whole001.Source.Dot.apply` 是总的 typed adapter，为 dot、dotWithOptions、dotTyped 强制返回 some。要复用该证明，仍需把实际 rounded 后端在源中实际 dot options 和精度下的成功与值对齐（不能把默认 slot 或 `getD` 的值当作执行），并把原 IO 的 exact cells 与 `RawFrame` 对接。未闭合该桥；未得无条件结论或反证。
+**范围：** 当前公开的 selected kernel 与 row-index shift candidate，完整 grid 和原 host 形状/布局合同，未扩大或弱化公开题面。未提供 GPU 加速计时，证明不宣称 GPU 实测或速度优势。

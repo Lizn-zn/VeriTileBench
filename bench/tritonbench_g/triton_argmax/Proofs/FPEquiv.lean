@@ -1,5 +1,16 @@
-import bench.tritonbench_g.triton_argmax.FPEquiv
-import bench.tritonbench_g.triton_argmax.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.triton_argmax.Proofs.RoundedDimensionPublic
+import bench.tritonbench_g.triton_argmax.Proofs.RoundedDimensionWitness
+import bench.tritonbench_g.triton_argmax.Proofs.RoundedGlobalGap
+namespace VeriTile.Bench.Repairs.TritonArgmaxNanFirst.RoundedFP
+open VeriTile Triton FP.Structural RoundedExt
+open VeriTile.Bench.Repairs.TritonArgmax Source
+open scoped VeriTile.Spec
+noncomputable section
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+specification equivalenceDimension (c : DimConfig) (index64 : Bool) (R : Rules) :
+    originalDimension c index64 ≡[R] candidateDimension c index64 :=
+  completeDimension c index64 R
+
+#axiomsClean equivalenceDimension
+end
+end VeriTile.Bench.Repairs.TritonArgmaxNanFirst.RoundedFP

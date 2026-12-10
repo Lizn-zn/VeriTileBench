@@ -1,22 +1,11 @@
-# 保留：公开 RoundedKernelPair 题目
+# 公开 RoundedKernelPair 题目：Backward 已证，Forward/Chunked 保持 OPEN
 
 ## VeriTile.Bench.Repairs.FastCeLoss.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。三对 kernel（整行正向、分块正向、反向）各自启动同一个 program；IO 与 RealCorrect 相同；admissible 无额外条件，与旧定理一致。旧陈述只比较单个 kernel 的整块内存，这里落到公开 IO 窗口。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理证明三对源码在整块内存上等价，不假设任何浮点改写。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `originalForward`: `fun _ => [.ofJobs (forward p) [PublicIO.forwardInvocation Exact.back p row 0 Bool.false]]`。
-  - `candidateForward`: `fun _ => [.ofJobs (SourceEquivalence.forwardProgram Bool.true p).kernel [PublicIO.forwardInvocation Exact.back p row 0 Bool.false]]`。
-  - `originalChunked`: `fun _ => [.ofJobs (chunked p) [PublicIO.forwardInvocation Exact.back p row chunk Bool.true]]`。
-  - `candidateChunked`: `fun _ => [.ofJobs (SourceEquivalence.chunkedProgram Bool.true p).kernel [PublicIO.forwardInvocation Exact.back p row chunk Bool.true]]`。
-  - `originalBackward`: `fun _ => [.ofJobs (backward p) [PublicIO.backwardInvocation Exact.back p row chunk]]`。
-  - `candidateBackward`: `fun _ => [.ofJobs (SourceEquivalence.backwardProgram Bool.true p).kernel [PublicIO.backwardInvocation Exact.back p row chunk]]`。
-- **候选源码说明（公开入口原文）：** The whole-row forward candidate commutes the integer index product. / The chunked forward candidate commutes the integer index product. / The backward candidate commutes the integer index product.
-- **保留的旧 headline：** `specification forward_kernel`, `specification chunked_kernel`, `specification backward_kernel`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 使用不同 IO 判断或证明接口；需从这两个实际 source 的执行与安全结果得到当前 ProgramIO exact-cell 输入和原 observer/frame 的完整判断，不能仅由旧 ≡[[]] 的定理名推出。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 具体还要核对 ofJobs 丢弃旧 job.backend/arguments 的定义与真实 runtime 绑定；不得省略必要参数。 公开 candidate 注释所示结构改写未自动产生新数值规则义务；先证精确整数/寄存器重写及其程序连接。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
+- **原范围：** 原 [FPEquiv.lean](../FPEquiv.lean) 的三个公开子题：whole-row forward、chunked forward、backward，均为一个指定 row/chunk program；未声称完整 host grid。共同的 `PublicIO` 仍保留整个逻辑行的 logits、signed label、目标 gather、LSE/loss，或 backward 的 saved LSE/upstream 和活动梯度格。三组候选只交换原有 signed row-index product。旧 [LegacyFPEquiv.lean](LegacyFPEquiv.lean) 中 `forward_kernel`、`chunked_kernel`、`backward_kernel` 原样保留。
+- **Backward：已证明等价。** [Proofs/FPEquiv.lean](FPEquiv.lean) 的 `specification equivalenceBackward` 直接证明题级既有 `originalBackward ... ≡[R] candidateBackward ...`，未增加输入条件。[RoundedBackward.lean](RoundedBackward.lean) 在真实 backend 上迁移旧 `backward_executes` 和 `backward_safe` 的源码执行与 safety 证明；[RoundedPair.lean](RoundedPair.lean) 证明实际有符号地址乘法交换对应的完整源码及 TraceSafe 一致。由公开 InBounds、InputCells 及旧 `backward_tile_bounds`、`backward_label` 得到整次 program 的两个安全成功执行、全部活动 cell 相等和 exterior frame。`legal_inputs_backward` 为合法 StandardInputs 和整表准入的具体见证。
+- **Forward：保持 OPEN。** 旧成功执行依赖 `positive : 0 < p.block`；在 Rounded 主入口的 admissible 中没有这一条件。实际 `reduceMax` 的非空轴检查会在 `p.block=0` 时返回 `none`。[RoundedForward.lean](RoundedForward.lean) 的 `forward_empty` 对所有 backend/初态给出该真实失败结论；[ConditionalForward.lean](ConditionalForward.lean) 的 `forward_equivalence_of_positive` 完整证明原公开 `equivalenceProblemForward` 在 `0 < p.block` 下成立，且没有增加旧 label 非负或输出 region 不别名条件。
+- **Chunked forward：保持 OPEN。** 同一非空 reduction-axis 检查，见 [RoundedChunked.lean](RoundedChunked.lean) 的 `chunked_empty`。[ConditionalChunked.lean](ConditionalChunked.lean) 的 `chunked_equivalence_of_positive` 在 `0 < p.block` 时完成原公开 `equivalenceProblemChunked`；包括 chunk 0 与非零 chunk、ignored label、softcap/scaling 和每个实际访问。
+- **合法阻塞输入：** [ZeroInputs.lean](ZeroInputs.lean) 的 `legal_empty_forward` / `legal_empty_chunked` 给出实际公开契约允许的 `block=0, vocab=0`、ignored label `-100`，StandardInputs、InBounds、InputCells 与整表 `nearestExactSingle_admitsTable`；不是伪造舍入或非法输入。[PublicZero.lean](PublicZero.lean) 的 `forward_empty_public` / `chunked_empty_public` 对实际公开 serialization 证明两侧均失败，使用真实 source congruence。公开结论要求成功执行，双方均失败不能作为 `RoundedKernelPair.refutes` 所要求的两次实际成功且观察不同的强反证。因此这两个子题仍 OPEN；本轮不修改公开题面/IO/契约/源码。
+- **公理：** 所有公开及辅助定理均有 `#axiomsClean`，仅标准允许公理；没有新增规则条目。Forward/Chunked 条件定理和两个零轴失败引理不计入无条件等价或强反证。
+- **性能：** 沿用已有 index-commuted candidate；未提供 GPU 加速计时。

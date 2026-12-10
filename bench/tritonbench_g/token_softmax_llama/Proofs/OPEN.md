@@ -20,3 +20,10 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 旧 Model/Grid 的主执行依赖 Separate；公开 admissible 只有 TokenSoftmaxBloom.SoftmaxIO.Unique。两个独立 grid order 的输入读保持仍未证明，并须绑定当前 rounded load/exp/reduction。不得把旧命题额外 Separate 隐藏进 public proof。
+
+
+## 本次实际完整 grid 迁移核对（仍 OPEN）
+
+现已在 [token_softmax_llama/Proofs/RoundedPair.lean](../../token_softmax_llama/Proofs/RoundedPair.lean) 直接证明真实 Structural 后端上两份源码的完整 Option 执行及 TraceSafe 一致，不将旧默认精度 wrapper 当作实际后端。复用 Legacy 的 `Grid.whole`、`IOSchedule.complete`、`IOSafety.schedule`、`IOBinding.unique` 与实际序列化 bridge，已证明 **`0 < p.width` 且 `Grid.Separate p`** 下的完整公开 work-list 判断（`equivalence_of_positive_separate`）。每份允许的独立序列化均成功且安全，所有活动输出逐格相等并保持 exterior frame；任意重复的合法相同 PID 也保留。条件定理不增加公开前提，也不计为无条件 headline。
+
+[实际零轴障碍](../../token_softmax_llama/Proofs/RoundedEmptyAxis.lean) 给出 `emptyParameters`（width=0，单个合法 work PID，start=length=0；元数据非负且 active output 唯一条件成立），在整表 `nearestExactSingle_admitsTable`、`StandardInputs`、公开 InBounds 与 InputCells 下有非空见证（`legal_empty`、`legal_empty_bloom`）。`source_empty` 和 `public_empty_run` / `public_empty_run_bloom` 对两份源码和各自全部公开允许的序列化证明真实执行为 `none`，因为 `tl.max` reduction 的实际非空轴检查失败。这不是 GPU 测量。公开域缺少正 width；另缺旧 `Grid.Separate` 或等价的重叠相容证明，不能直接用旧 `Grid.whole` 无条件迁移。双方均失败不满足强反证的两份真实成功执行要求，所以仍 OPEN。所有上述正式辅助结论只使用 `#axiomsClean` 允许的标准基底；没有改公开 IO、题面、kernel、Legacy 或 GPU 性能说明。

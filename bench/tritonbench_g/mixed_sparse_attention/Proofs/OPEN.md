@@ -1,8 +1,9 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：完整 mixed sparse attention grid
 
-## VeriTile.Bench.Repairs.MixedSparseAttention.RoundedFP
+- **结论：等价。** `equivalence` 直接证明不变的 [FPEquiv.lean](../FPEquiv.lean) 中 `original c caps ≡[R] candidate c caps`，覆盖 FP16/BF16 storage、任意两侧独立 CTA serialization、稀疏 block 和 column 循环、条件/early return、原容量约束、完整输出和 frame。
+- 原 [LegacyFPEquiv.lean](LegacyFPEquiv.lean) 完好保留。`RoundedBackend.backend_same` 将旧泛型 `Source.Dot` 后端**完整**实例化为 actual RoundedExt：两种窄输入的 typed dot 都取同一真实 shared plans，精度和全部 DotOptions 保持一致。旧 `FusedMask.execution_equal` / `safety_equal` 对任何 backend 的局部融合仍可复用。
+- `RoundedArrays.within` 连接实际 exact-cell 读值与公开容量内输入；`RoundedFootprint.metadata_eq` / `reads_eq` 证明动态 gather 足迹完全由已覆盖的元数据决定，未要求容量外任意内存等于 `ArrayIO.extend` 的默认值。`RoundedPublicDomain` 从原 admissible + InBounds 推出旧 IO 的完整安全条件，而不新增数值假设。
+- `RoundedPublic.complete` 复用 `KernelIO.whole` 每个排列的完整结果和安全，借助 serialization_mapped 将两侧各自的实际调用对应到旧 schedule；对 H=0 或 T=0 的公开合法空 grid 单独处理。使用同一初态的共同输出及外部 frame，不只证明同序执行。
+- `RoundedWitness.legal_inputs` 构造一个非空 grid、有活动输出、合法整表与 StandardInputs 的具体见证。所有 headline 及主要桥接引理经 `#axiomsClean`，只依赖标准公理；没有修改数值规则。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。完整 grid：一次 launch 启动全部 program（旧定理对 work 的任意排列成立，与 launch 内任意顺序一致；沿用旧 invocation 的 pid、numPids 与寄存器清空）；旧 ArrayProgramIO 的读足迹依赖元数据（稀疏 gather），所以用新适配器 ofArrayUpTo：每个数组按容量 caps 取整段，caps 为题目参数，admissible 要求旧 IO 从元数据算出的全部读偏移落在容量内（旧 InBounds 对足迹的要求），再加旧序列长度域与 Separated/Contiguous/0<BM/0<BN；输出窗口为旧 IO 的 address/active。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意运行时与比较指令集，在分离、连续布局、正块大小与 work 为全部 program 的排列时证明完整 grid 等价，唯一改变是融合 FP32 零块赋值与其后的掩码选择。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
+Candidate 为合并 FP32 zero-mask 局部赋值；未提供 GPU 加速计时，不声称 GPU 实测优化。

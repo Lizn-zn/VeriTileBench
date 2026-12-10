@@ -1,5 +1,13 @@
-import bench.tritonbench_g.max_reduction.FPEquiv
-import bench.tritonbench_g.max_reduction.Proofs.LegacyFPEquiv
+import bench.tritonbench_g.max_reduction.Proofs.RoundedWitness
+namespace VeriTile.Bench.Repairs.MaxReduction.RoundedFP
+open VeriTile Triton FP.Structural RoundedExt
+open scoped VeriTile.Spec
+noncomputable section
 
-/-! The older model-specific proof is preserved above. No public rounded-real
-equivalence or inequivalence is claimed here. See OPEN.md for the obligations. -/
+specification equivalence (stage : Stage) (inp ov oi : RegionName) (M N K BM BN p k : Nat) (R : Rules) :
+    original stage inp ov oi M N K BM BN p k ≡[R] candidate stage inp ov oi M N K BM BN p k :=
+  complete_equivalence stage inp ov oi M N K BM BN p k R
+
+#axiomsClean equivalence
+end
+end VeriTile.Bench.Repairs.MaxReduction.RoundedFP

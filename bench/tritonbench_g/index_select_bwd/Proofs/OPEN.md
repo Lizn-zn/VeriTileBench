@@ -1,18 +1,11 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.Repairs.IndexSelectBwd.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **结论：证明等价。** `RoundedFP.equivalence` 直接证明现有公开题面；`legal_inputs` 给出非空的一列、单位步长、整张规则表的标准输入见证。
+- **证明路线：** 复用 Legacy 的逐 lane 写回、tail block 覆盖和 frame 方法，重新重放 actual rounded backend（保留 fp32Load、显式 cast 与 add，而非旧 Source.backend 的 identity load/cast）。两个宽度在所有活动 lane 上得到完全相同的 typed cell；证明完整内存相等、两侧访问安全、成功执行、外部 frame。通过 `RoundedKernelPair.of_one_program` 保留真实 launch 数据。公开前提（单位步长、单块覆盖、count ≤ 512）不变。
+- **限制与数值依赖：** 只比较该单独 program，不声称任意重复行的完整 host 循环、IEEE 位值或 GPU 加速。无需新增舍入规则；未提供 GPU 加速计时。
+- **公理：** `#axiomsClean equivalence` 和 `#axiomsClean legal_inputs`（标准公理集）。
+
 - **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧启动同一个单 program；IO 与 RealCorrect 相同；admissible 保留旧定理的单位步长、单块与小规模条件。
 - **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意代数与加法证明两份源码等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [.ofJobs (index_select_cat_bwd_repaired_kernel p) [Interface.invocation Exact.back anyAdd p]]`。
-  - `candidate`: `fun _ => [.ofJobs (Interface.adaptiveInvocation Exact.back anyAdd p).kernel [Interface.invocation Exact.back anyAdd p]]`。
-- **候选源码说明（公开入口原文）：** The candidate specializes the tail adaptively.
-- **保留的旧 headline：** `specification adaptive_tail_equiv`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧 headline 参数化了载体或运算/后端配置；需将其实例化为当前 RoundedExt.backend，核对实际 typed 指令、cast/load、dot/归约计划及 observer（以本题实际使用者为准）是否与旧执行引理一致，而不是把旧模型的 ≡[[]] 当成该 Pair 的结果。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 具体还要核对 ofJobs 丢弃旧 job.backend/arguments 的定义与真实 runtime 绑定；不得省略必要参数。 该候选改变表达式/加载或 mask 的求值位置、循环/配置或调度；需要相应的 loop invariant、读写别名/覆盖或 mask 等价证明（依实际候选），不能从单次输出公式直接得出全部序列化执行一致。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。

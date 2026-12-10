@@ -1,22 +1,9 @@
-# 保留：公开 RoundedKernelPair 题目
+# 已证明：公开 RoundedKernelPair 题目
 
 ## VeriTile.Bench.Repairs.RmsnormFused.RoundedFP
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
+- **结论：证明。** `specification equivalence`，直接证明原公开题面；不增加 `Shape.Valid` 条件。
 - **新规格：** [FPEquiv.lean](../FPEquiv.lean)。两侧对每一行启动一个 program，以任意顺序（清空寄存器并设置 num_programs），并传入运行时 eps；IO 为 X 行与权重、以及 Y 行；旧定理无条件，故 admissible 为 True。
 - **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理在空规则集下对任意区域与尺寸证明两份单 program 源码等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
-
-## 本轮公开接口/旧证明边界核对
-
-- **当前实际 launch：**
-  - `original`: `fun _ => [.ofInvocations (rms_norm_fwd_fusedKernel "X" "Y" "W" shape.width shape.block) (jobs shape eps)]`。
-  - `candidate`: `fun _ => [.ofInvocations (rms_norm_fwd_fused_index_commutedKernel "X" "Y" "W" shape.width shape.block) (jobs shape eps)]`。
-- **候选源码说明（公开入口原文）：** The candidate writes `N*row` instead of `row*N` in the output pointer.
-- **保留的旧 headline：** `specification source_equivalence`。它们的类型/前提见原 Legacy 文件，未改变。
-- **当前未闭合义务：** 旧入口依赖 ProfiledRewrite/ProfiledMemory 的 execution/guarded 语义；即使两执行的 Option 结果相等，也须补齐实际 rounded 后端成功运行、公开 InBounds 导出的 TraceSafe、输出 cell 和外部 frame。 公开含 grid/ofJobs/ofInvocations 或映射完整 program 列表的 launch 构造。of_strict_launches 已可用，但需要两侧独立任取允许的 Serialization；若旧定理仅比较同一程序顺序，须额外证明每个顺序的输出均由同一初始输入确定。 当前没有证明需要新增某条数值规则，也没有可报告的无条件反例；这条 OPEN 是尚未完成上述证明义务。
-- **验收状态：** 本节是按实际公开声明和旧证明接口的缺口登记，不是不能证明的形式化结论，也没有整表反例或 GPU 性能证据。未登记公开新结论。
-
-## 本轮实际证明尝试
-
-已在 `Proofs/ConditionalEquivalence.lean` 证明 `conditional_equivalence (shape) (eps) (R) (valid : shape.Valid) : equivalenceProblem shape eps R`，直接使用原公开题面。候选完整源执行等式 `candidate_run` 不需要形状条件；使用 `KernelInterface.complete_typed` 及真实 TraceSafe/IO 连接完成公开的独立序列化等价时，旧 `Runtime.source_complete` 与 `Runtime.source_trace_safe` 仅覆盖 0 < width ≤ block 的单 tile 情形，且沿用了旧 `Shape.Valid`（另含 block ≤ 16384 与地址大小条件）。这些是当前条件证明的充分条件，不声称全部必需。公开 admissible 仍为 True；N > B 需要跨多个循环迭代的成功、安全及行读回/外部 frame 证明，N=0 或 B=0 也须分别处理，故保持 OPEN。条件结论通过 `#axiomsClean`，不计入无条件等价；无 GPU 实测。
+- **证明路线：** [RoundedLoops.lean](RoundedLoops.lean) 复用旧 `Runtime` 的实际精度化 load、accumulator 与写回定义，验证原始两次 range 的每个迭代、actual TraceSafe、准确读写、外部 frame 和运行时 eps。proof-only 指令分解逐项连接原源码（definitional equality），不替换 kernel。归一化值严格沿原来的 load、where、逐次乘加、sum、sqrt 和除法回调计算。对任意正 stride B，输出循环证明每个有效 k 的读回，并覆盖 B=0 时实际不写回的分支。
+- **范围：** 完整 row grid，任意 N、B（含多 tile、N=0、B=0）、运行时 eps、两侧独立序列化，不附加旧单 tile 的 width≤block、正宽度或 Shape.Valid 中其他界。使用 `schedule_writes` 的共同只读不变式和行 writer 唯一性、`of_strict_launches`。保留旧 [ConditionalEquivalence.lean](ConditionalEquivalence.lean) 的 `conditional_equivalence` 作为旧单 tile 辅助结论；新公开证明不依赖该前提。无新增数值规则；`legal_inputs` 提供整表准入、标准界内的非空输入。所有公开结论和见证通过 `#axiomsClean`。未提供 GPU 加速计时。

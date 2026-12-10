@@ -20,3 +20,11 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 旧 Interface.implements / candidate_grid_order_correct 需要 C 与 A/B 的区域分离；公开 admissible=True。旧源码固定同序比较没有覆盖任意别名和独立 CTA 顺序。还缺在实际分离或相容读写下的 dot adapter 连接。不能给公开题暗加 C≠A/B；未得到整表强反例。
+
+## 实际 rounded 源码完整 grid 的条件定理与合法顺序差异（仍 OPEN）
+
+`RoundedBridge.lean` 的 `source_agree` / `local_actual` 用真实 FP32 typed dotAcc、TF32 转换、MMA 计划和 FP16 store 实例化旧 `DotAcc`；对实际源码的前置/循环/后置分别证明 execution 和 TraceSafe 的连接。没有替换源码或规则。`RoundedConditional.lean` 的 `conditional_equivalence (g) (R) (g.C ≠ g.A) (g.C ≠ g.B)` 在旧鲜输出缓冲区条件下通过 `Whole.grid_order_correct` 证明整个现有公开 `equivalenceProblem g R`（任意两侧独立完整序列化、全部输出、安全、frame）。但公开 admissible 是 `True`，没有这两个分离条件，故不能声明无条件公开等价。
+
+现在已有形式化的具体缺口：`RoundedAliasOrder.lean` 的 `legal_alias` 取 M=1、N=257、K=1、cuda64、C=A、标准界内全 1 的 FP32 exact-cell 输入，两个 CTA；`nearestExactSingle` 承认整张表（含 MMA-ADD-ZERO）。`actual_read_changed` 证明第一个 CTA 的真实 FP16 写回覆盖了后续 CTA 读的 FP32 输入单元，读变为默认零。`different_orders` 进一步证明实际原版顺序 [0,1] 与候选顺序 [1,0] 是合法成功、安全的完整序列化，输出 A[256] 分别为 `.fp16 0` 与 `.fp16 1`，而非只碰巧重叠地址。`no_strong_refutation` 复用旧 `SourcePair.execution_equal` 证明选择同一顺序两边实际执行完全相等，故无法据上述两个不同顺序给出当前强 comparator 要求的反证。保持 OPEN，建议维护者明确输出分离/顺序合同；本轮没有改公开题面。
+
+上述定理均有 `#axiomsClean`，未新增规则表条目，未提供 GPU 加速计时。

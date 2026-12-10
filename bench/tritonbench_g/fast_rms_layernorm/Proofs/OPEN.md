@@ -1,8 +1,11 @@
-# 保留：公开 RoundedKernelPair 题目
+# 结论：证明等价
 
-## VeriTile.Bench.Repairs.FastRmsLayernorm.RoundedFP
+公开 `equivalence` 位于 [Proofs/FPEquiv.lean](FPEquiv.lean)，直接证明不变的 [公开入口](../FPEquiv.lean) `original h backward eps ≡[R] candidate h backward eps`（保留现有 epsilon runtime 参数及 native 域）。Legacy 旧证明原样保留。
 
-- **结论：保留。** 未声明 `fp_equivalence` 或 `fp_inequivalence`。
-- **新规格：** [FPEquiv.lean](../FPEquiv.lean)。完整调度：前向为一次行 grid launch（带 `eps`）；反向在行数为 0 时不启动，否则依次为权重梯度 grid 与输入梯度行 grid（沿用旧 native IO 的 program id、numPids 与清空寄存器）；IO 为旧 native IO 的五个输入与前向/反向输出窗口；admissible 为旧定理的 native 域（反向且无行时 dw 输入为 0）。
-- **旧规格：** [LegacyFPEquiv.lean](LegacyFPEquiv.lean)，原文完整保留。旧定理对任意归约拓扑 R 与 epsilon 项，在 native 域上证明完整前向/反向调度的执行等价。
-- **缺口：** 需把旧证明迁移到 rounded-real 模型：对每个承认规则表的舍入，证明两侧在每个可接受输入上安全执行、输出单元一致且外部 frame 不变。
+- `RoundedForwardRun`、`RoundedInputRun`、`RoundedWeightRun` 连接实际 rounded interpreter 和 Legacy 默认精度后端，核对两种 Gemma 分支、所有源操作及实际动态 weight-gradient 行循环；不另加舍入规则，不消除 cast。任意 Rounding / Plans。
+- `RoundedRowSafety`、`RoundedWeightSafety` 在实际后端证明所有源访问安全，从现有 IO 容量推出所有范围。
+- `RoundedPhases` 复用 `RuntimeForward.Grid`、`FPGridWeight`、`FPGridBackward`、`GridRun.complete`，对每个阶段的任意完整 CTA 顺序证明最终内存 readback 和精确 frame。实际 job 保留 runtime eps、clearRegisters 和 numPids。
+- `RoundedGridCompare` 对原/candidate 复用 Legacy `SourcePair.source_exec/source_safe`，仅交换整数下标乘法；`RoundedGrid:complete` 分别处理 forward、空 backward 和 weight 梯度 grid 后再执行 input 梯度 grid。两侧可各自独立选择所有 CTA 的合法排序，仍得到整个最终内存（含 exact tagged cells）一致及公共 IO frame。
+- `RoundedWitness:legal_inputs` 提供双方向的非空合法全表/标准输入见证。公开定理及关键引理均有 `#axiomsClean`。
+
+**范围：** 完整公开前向/反向 host 调度、已有 gemma/普通分支、零行空后向规则及 runtime epsilon，不增加前提。未提供 GPU 加速计时，不宣称 GPU 实测或速度优势。

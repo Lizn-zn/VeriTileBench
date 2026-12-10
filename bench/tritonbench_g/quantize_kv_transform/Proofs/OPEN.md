@@ -20,3 +20,11 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 旧 Arithmetic/Word backend 的缩放和整数码转换不是当前 actual rounded operator。还需证明非零除数/数值转换定义域及目标地址写入相容（公开 Destinations 不直接提供所有写回非干扰）；只迁移整数地址 CSE 不能证明成功执行。
+
+## 本轮实际 Lean 迁移证据
+
+- 复用旧 `KernelExecution.execution`、`Pair.kernel_run`、`Pair.kernel_safe`、`KernelGridResult` 与 `PublicIO.safe`。旧后端的 signed8 转换是总函数，当前 rounded 后端的真实 typed conversion 是 partial，不能无条件替换。
+- [RoundedConnection.lean](RoundedConnection.lean) 的 `Defined` 是逐 tile（包括 masked-store 的 lane）的真实 FP32 quotient 是否能转为 signed8；`source_run`、`candidate_run`、`source_safe`、`candidate_safe` 直接展开两份实际源码，证明在此条件下可复用旧执行和安全性，并非假设执行成功。
+- [RoundedConditionalGrid.lean](RoundedConditionalGrid.lean) 的 `equivalence_of_defined` 已证明完整公开 Pair 在额外 `ConversionDomain p count` 条件下的等价：用通用 `serialization_mapped` 恢复两侧各自任意 token 排列，逐次真实执行、复用旧输入保持和目标地址唯一性、输出代码及 scale 的完整覆盖读回、公开 IO frame。没有修改公开 admissible；唯一未闭合的数值义务是每个整表舍入、标准输入、公开合法 metadata 上的每个实际 quotient 有限且截断落在 [-128,127]。不能用 `quantize_copy_kv` 的 FP16 scale 下溢见证来替代本题的 FP32 scale。
+- [RoundedConversionFailure.lean](RoundedConversionFailure.lean) 证明若某 lane 的实际转换未定义，两份实际源码的执行均为 none。由此前后的情况以及 `Pair.kernel_run`，`same_execution`、`same_schedule`、`no_strong_refutation` 证明：任意成功原版序列化均可被候选选取同样 token 顺序重现，因此没有本库定义的整表强反证。不把同失败或条件等价计为公开无条件声明。
+- 条件结果、真实执行/安全连接、失败连接与无强反证均附 `#axiomsClean`；保留原完整 grid 范围和未提供 GPU 加速计时的说明，不宣称 GPU 结果。

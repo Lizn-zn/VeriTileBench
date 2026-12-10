@@ -1,5 +1,6 @@
 import bench.tritonbench_g.add_value.FPEquiv
 import bench.tritonbench_g.add_value.Proofs.LegacyFPEquiv
+import bench.support.FP.Rounded.Roundings
 
 namespace VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP
 open VeriTile Triton FP.Structural RoundedExt SingleLaunch
@@ -166,5 +167,48 @@ theorem conditional_equivalence (n : Nat) :
   exact congrArg (mapCell ((IO.FP.io Ext n).observe o j)) cell
 
 #axiomsClean conditional_equivalence
+end
+end VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP
+
+namespace VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP
+open VeriTile Triton FP.Structural RoundedExt
+open VeriTile.Bench.Repairs.AddValue.Contiguous
+noncomputable section
+
+/-- Representability in both actual literal slots is sufficient, without
+changing the public contract. -/
+theorem equivalence_of_literal_grid (n : Nat) :
+    ((original n).pair (candidate n)).EquivalentFor
+      (fun r=>AdmitsTable r ∧ (10:ℝ)∈r.grid (some .fp32) .real ∧ (10:ℝ)∈r.grid none .real) := by
+  intro r h
+  apply conditional_equivalence n r
+  refine ⟨h.1,?_⟩
+  rw [r.exactOn _ _ _ h.2.1,r.exactOn _ _ _ h.2.2]
+
+theorem nearest_literal_grid :
+    (10:ℝ)∈nearestExactSingle.grid (some .fp32) .real ∧
+      (10:ℝ)∈nearestExactSingle.grid none .real := by
+  constructor
+  · simp [nearestExactSingle,exactSingle]
+  · change VeriTile.Bench.Nearest.roundQ (format none .real).prec (format none .real).jmin 10=10 ∧
+      |(10:ℝ)|<(2:ℝ)^((format none .real).emax+1)
+    refine ⟨?_,?_⟩
+    · have h := VeriTile.Bench.Nearest.roundQ_of_int_mul
+        (p:=(format none .real).prec) (by decide) (format none .real).jmin 10 0 (by decide) (by decide)
+      simpa using h
+    · norm_num [format]
+
+/-- The actual public pair is equivalent on the existing full-table
+nearest/exact-single interpretation. This is not the universal headline. -/
+theorem equivalence_nearestExactSingle (n : Nat) :
+    ((original n).pair (candidate n)).EquivalentFor (fun r=>r=nearestExactSingle) := by
+  intro r hr
+  subst r
+  exact equivalence_of_literal_grid n nearestExactSingle
+    ⟨nearestExactSingle_admitsTable,nearest_literal_grid⟩
+
+#axiomsClean equivalence_of_literal_grid
+#axiomsClean nearest_literal_grid
+#axiomsClean equivalence_nearestExactSingle
 end
 end VeriTile.Bench.Repairs.AddValue.Contiguous.RoundedFP

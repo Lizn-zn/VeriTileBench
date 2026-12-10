@@ -20,3 +20,9 @@
 ## 本次实际 Legacy/bridge 迁移核对（仍 OPEN）
 
 旧 FPGrid.forward_complete 需要 d.N>0、c.B>0 等形状前提；公开 admissible=True 且 LaunchConfig 任意。必须覆盖公开零尺寸/无效配置和别名情况下的实际 TraceSafe、成功执行、frame 及独立序列化；旧固定来源完成性不能直接充当证明。
+
+## 实际合法零轴安全缺口（形式化，仍 OPEN）
+
+`RoundedZeroExtent.lean` 的 `zero_inner_extent` 给出公开允许的 `M=1,N=1,K=0, B=C=1, one=true, warps=4`，分别对前向和后向。输入/输出 IO 预期 `M*N*K=0` 个存储位置，故 `admissible=True`、`StandardInputs`、`InBounds`（真实容量均为 0）及 exact cell 绑定同时成立，并以 `nearestExactSingle_admitsTable` 登记整表舍入；但当前 host launch 选择 inner kernel，唯一 program 的第一个 active load 尝试访问 offset 0。直接对两边实际源码的选中分支前缀、安全语义和公开 serialization 证明 **全部允许序列均不安全**；`zero_extent_not_pair_equivalent` 证明这一输入足以否定完整 Pair.Equivalent（注意不是成功运行且输出不同的强反证）。前后向、原版和候选都包含，源码、公开命题和旧定理不动。
+
+因此不能以旧单-program ProfiledRewrite 的执行等式或任意数值模型推得当前无条件强等价。至少需要维护者确认公开 `0<K` 及 host 配置约束（旧 `GridSafety.forward_source_safe`、`backward_source_safe` 已要求正 K），然后尚需完整独立顺序及所有真实 typed arithmetic/IO 的桥接。两边此见证都不满足 TraceSafe，不符合 `Pair.Inequivalent`；没有将它伪装成 `refutation inequivalence`。本模块两条定理通过 `#axiomsClean`，无新增数值规则或 GPU 实测。
